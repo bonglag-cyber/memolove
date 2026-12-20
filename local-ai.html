@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="내 폰 AI">
-<meta name="description" content="스마트폰 브라우저 안에서만 도는 로컬 AI 채팅 (WebLLM · WebGPU)">
+<meta name="description" content="스마트폰 브라우저 안에서만 도는 로컬 AI 채팅 (WebGPU · CPU/WASM)">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b1320'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%234da3ff'>✦</text></svg>">
 <title>내 폰 AI — 스마트폰 로컬 AI</title>
@@ -407,6 +407,35 @@
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
+
+  /* ── 실행 모드 ── */
+  .mode-card{
+    border-radius:16px;padding:12px 14px 13px;margin:0 0 14px;
+    border:1px solid var(--line);background:var(--panel);
+  }
+  .mode-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .mode-title{font-size:13px;font-weight:800;color:var(--text)}
+  .mode-sub{font-size:11.5px;color:var(--muted-2);text-align:right}
+  .mode-card .seg button{
+    height:48px;line-height:1.25;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:13px;
+  }
+  .mode-card .seg button .sm{font-size:10.5px;font-weight:600;opacity:.85}
+  .mode-card .seg button:disabled{opacity:.45;color:var(--muted-2)}
+  .mode-card .seg button.on{color:#fff}
+  .mode-card .hint{margin-top:8px}
+  .diag.cpu{
+    border-color:rgba(77,163,255,.45);
+    background:linear-gradient(180deg, rgba(77,163,255,.16), rgba(15,24,40,.92));
+  }
+  .diag .notice{
+    margin-top:10px;padding:9px 11px;border-radius:11px;
+    background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.32);
+    color:#fde68a;font-size:12.5px;line-height:1.55;
+  }
+  .diag .notice b{color:#fff}
+
   @media (min-width:700px){
     #app{border-left:1px solid var(--line);border-right:1px solid var(--line)}
   }
@@ -435,6 +464,18 @@
     <section id="setupScreen">
       <div id="diagCard" class="diag checking"></div>
 
+      <div class="mode-card" id="modeCard">
+        <div class="mode-head">
+          <span class="mode-title">실행 모드</span>
+          <span class="mode-sub" id="modeSub"></span>
+        </div>
+        <div class="seg" id="modeSeg" role="group" aria-label="실행 모드 선택">
+          <button type="button" data-mode="webgpu">GPU (WebGPU)<span class="sm">빠름 · 최신 크롬</span></button>
+          <button type="button" data-mode="wasm">CPU (WASM)<span class="sm">어느 브라우저나 · 느림</span></button>
+        </div>
+        <div class="hint" id="modeHint"></div>
+      </div>
+
       <div class="sec-head">
         <h2>모델 고르기</h2>
         <span class="sec-sub">처음 한 번만 내려받으면 돼요</span>
@@ -443,7 +484,7 @@
 
       <button id="btnLoad" class="primary big" type="button" disabled>확인 중…</button>
       <p class="fine center">모델은 한 번 받으면 브라우저 캐시에 저장되어 인터넷 없이도 다시 열려요.<br>대화 내용은 서버로 보내지 않고 이 기기 안에서만 처리해요.</p>
-      <p class="fine center tiny">AI 엔진 WebLLM 0.2.89 · 모델 MLC-AI (Hugging Face) · 이 페이지는 인터넷에서 엔진·모델을 받아온 뒤 오프라인으로도 동작해요</p>
+      <p class="fine center tiny">AI 엔진 WebLLM 0.2.89 (WebGPU) · wllama 4.1.0 (CPU/WASM) · 모델 Hugging Face · 이 페이지는 인터넷에서 엔진·모델을 받아온 뒤 오프라인으로도 동작해요</p>
     </section>
 
     <!-- ▍채팅 화면 -->
@@ -468,13 +509,13 @@
       <div class="load-time" id="loadTime"></div>
       <div class="load-raw" id="loadRaw"></div>
       <button id="btnCancelLoad" class="ghost" type="button">취소</button>
-      <div class="load-tip">처음 받을 때만 오래 걸려요. 화면을 켜 둔 채로 잠시 기다려 주세요.<br>받은 모델은 폰 브라우저에 저장돼요.</div>
+      <div class="load-tip" id="loadTip">처음 받을 때만 오래 걸려요. 화면을 켜 둔 채로 잠시 기다려 주세요.<br>받은 모델은 폰 브라우저에 저장돼요.</div>
     </div>
     <div id="loadError" class="load-card" hidden>
       <div class="err-ico" aria-hidden="true">⚠️</div>
       <div class="load-title" id="loadErrorTitle">모델을 불러오지 못했어요</div>
       <div class="err-msg" id="loadErrorMsg"></div>
-      <ul class="err-tips">
+      <ul class="err-tips" id="errTips">
         <li>인터넷 연결을 확인해 주세요. (모델은 huggingface.co에서 받아요)</li>
         <li>저장 공간이 부족하면 더 작은 모델(예: Qwen2.5 0.5B)을 골라 보세요.</li>
         <li>메모리 부족으로 GPU 연결이 끊기면 탭을 새로 고침한 뒤 다시 시도해 보세요.</li>
@@ -527,7 +568,7 @@
         <button id="btnClearCache" class="ghost danger wide" type="button">저장된 모델 캐시 삭제</button>
       </div>
 
-      <p class="fine">모델 파일은 한 번 받으면 이 브라우저 캐시에 저장돼요. 인터넷이 없어도 다시 열 수 있고, 브라우저의 사이트 데이터를 지우면 함께 지워져요.<br>AI 엔진: WebLLM 0.2.89 · 계산은 전부 이 폰 안에서 해요.</p>
+      <p class="fine">모델 파일은 한 번 받으면 이 브라우저 캐시에 저장돼요. 인터넷이 없어도 다시 열 수 있고, 브라우저의 사이트 데이터를 지우면 함께 지워져요.<br>AI 엔진: WebLLM 0.2.89 (WebGPU) / wllama 4.1.0 (CPU/WASM) · 계산은 전부 이 폰 안에서 해요.</p>
     </div>
   </div>
 
@@ -536,7 +577,7 @@
 
 <script type="module">
 /* ==========================================================
-   내 폰 AI — WebLLM(@mlc-ai/web-llm 0.2.89) 로컬 AI 채팅
+   내 폰 AI — WebGPU(WebLLM) + CPU/WASM(wllama) 로컬 AI 채팅
    ========================================================== */
 
 /* ---------- 진단용 오류 수집 ---------- */
@@ -554,6 +595,17 @@ const WEBLLM_CDNS = [
   'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm',
   'https://esm.sh/@mlc-ai/web-llm@0.2.89'
 ];
+/* wllama 4.1.0 = llama.cpp 단일 스레드 WASM(GGUF).
+   SharedArrayBuffer / COOP·COEP 헤더 없이(GitHub Pages 같은 일반 호스팅)에서도 동작한다. */
+const WLLAMA_VERSION = '4.1.0';
+const WLLAMA_CDNS = [
+  'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/index.js',
+  'https://unpkg.com/@wllama/wllama@4.1.0/esm/index.js'
+];
+const WLLAMA_WASM_CDNS = [
+  'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm/wllama.wasm',
+  'https://unpkg.com/@wllama/wllama@4.1.0/esm/wasm/wllama.wasm'
+];
 const DEFAULT_SYSTEM = '당신은 사용자의 스마트폰 안에서 실행되는 친절한 한국어 AI 비서입니다. 항상 자연스러운 한국어로 간결하고 이해하기 쉽게 답하세요. 모르는 것은 솔직하게 모른다고 말하세요.';
 
 /* 2026-12-20 @mlc-ai/web-llm 0.2.89 의 prebuiltAppConfig.model_list 에서 확인한 모델들.
@@ -561,16 +613,16 @@ const DEFAULT_SYSTEM = '당신은 사용자의 스마트폰 안에서 실행되�
    - sizeMB  : Hugging Face 저장소 파일 크기 합계 (다운로드 용량)
    - vramMB  : 모델 목록의 vram_required_MB (실행 메모리 요구치)
    - 모두 q4f32_1 버전이라 shader-f16 기능이 없어도 동작 (모바일 GPU 호환성 ↑) */
-const MODELS = [
+const MODELS_GPU = [
   {
-    id: 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',
+    id: 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC', engine: 'webgpu',
     name: 'Qwen2.5 0.5B',
     tag: '초경량',
     desc: '가장 작고 빨라요. 짧은 대화·요약용. 한국어는 조금 어설플 수 있어요.',
     sizeMB: 290, vramMB: 1060, ctx: 4096
   },
   {
-    id: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC',
+    id: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC', engine: 'webgpu',
     name: 'Qwen2.5 1.5B',
     tag: '추천',
     tagHot: true,
@@ -578,20 +630,48 @@ const MODELS = [
     sizeMB: 880, vramMB: 1889, ctx: 4096
   },
   {
-    id: 'gemma-2-2b-it-q4f32_1-MLC',
+    id: 'gemma-2-2b-it-q4f32_1-MLC', engine: 'webgpu',
     name: 'Gemma 2 2B',
     tag: '한국어 강점',
     desc: '구글 Gemma 2. 한국어 표현이 자연스러워요. 메모리를 조금 더 써요.',
     sizeMB: 1493, vramMB: 2509, ctx: 4096
   },
   {
-    id: 'Qwen2.5-3B-Instruct-q4f32_1-MLC',
+    id: 'Qwen2.5-3B-Instruct-q4f32_1-MLC', engine: 'webgpu',
     name: 'Qwen2.5 3B',
     tag: '고품질',
     desc: '이 목록에서 가장 똑똑해요. 다운로드와 답변이 더 느려요.',
     sizeMB: 1748, vramMB: 2894, ctx: 4096
   }
 ];
+
+/* CPU(WASM) 모드용 GGUF 모델 (Hugging Face, llama.cpp Q4_K_M).
+   - sizeMB : GGUF 파일 크기 (다운로드 용량)
+   - ramMB  : 대략적인 실행 메모리 (모델 + KV 캐시)
+   - 웹 검증: 2026-12-20 헤드리스 Chrome(COOP/COEP 없음, SharedArrayBuffer 없음, single-thread)에서
+     Qwen2.5 0.5B Q4_K_M 로딩 + 한국어 스트리밍 답변 E2E 확인 */
+const MODELS_CPU = [
+  {
+    id: 'wasm-qwen2.5-0.5b-q4km', engine: 'wasm',
+    repo: 'Qwen/Qwen2.5-0.5B-Instruct-GGUF', file: 'qwen2.5-0.5b-instruct-q4_k_m.gguf',
+    name: 'Qwen2.5 0.5B',
+    tag: 'CPU 추천', tagHot: true,
+    desc: 'CPU에서도 가장 빠르고 가벼워요. 일상 대화·요약·간단한 질문에 좋아요. 한국어를 자연스럽게 답해요.',
+    sizeMB: 491, ramMB: 700, ctx: 4096, speedLabel: '보통'
+  },
+  {
+    id: 'wasm-qwen2.5-1.5b-q4km', engine: 'wasm',
+    repo: 'Qwen/Qwen2.5-1.5B-Instruct-GGUF', file: 'qwen2.5-1.5b-instruct-q4_k_m.gguf',
+    name: 'Qwen2.5 1.5B',
+    tag: '고품질 · 느림',
+    desc: '답변 품질이 더 좋아요. 다운로드가 1.1GB로 크고 CPU에서는 아주 느려요. 램 8GB 이상 폰에 권해요.',
+    sizeMB: 1117, ramMB: 1500, ctx: 4096, speedLabel: '아주 느림'
+  }
+];
+MODELS_CPU.forEach((m) => {
+  m.url = 'https://huggingface.co/' + m.repo + '/resolve/main/' + m.file;
+});
+
 const MAX_TOKENS_OPTIONS = [384, 768, 1536];
 const SUGGESTIONS = [
   '자기소개 해줘',
@@ -599,7 +679,14 @@ const SUGGESTIONS = [
   '라면 맛있게 끓이는 법',
   '힘들 때 힘이 되는 한마디 해줘'
 ];
-const K = { model: 'localai.model', system: 'localai.system', temp: 'localai.temp', maxtok: 'localai.maxtok' };
+const K = {
+  model: 'localai.model',
+  modelWasm: 'localai.model.wasm',
+  engine: 'localai.engine',
+  system: 'localai.system',
+  temp: 'localai.temp',
+  maxtok: 'localai.maxtok'
+};
 
 /* ---------- 작은 도구 ---------- */
 const $ = (sel, root) => (root || document).querySelector(sel);
@@ -642,25 +729,38 @@ function fmtGB(bytes) {
 }
 
 /* ---------- 상태 ---------- */
-const savedModelId = lsGet(K.model, '');
+const savedModelGpu = lsGet(K.model, '');
+const savedModelCpu = lsGet(K.modelWasm, '');
+const savedMode = lsGet(K.engine, 'auto');
 const savedMaxTok = parseInt(lsGet(K.maxtok, '768'), 10);
 const state = {
   webllm: null,
   webllmPromise: null,
   webllmSrc: null,
-  engine: null,
+  wllama: null,
+  wllamaPromise: null,
+  wllamaSrc: null,
+  engine: null,               // WebGPU 모드의 MLCEngine
   loadedModelId: null,
-  selectedModel: MODELS.some(m => m.id === savedModelId) ? savedModelId : MODELS[1].id,
+  loadedEngine: null,         // 'webgpu' | 'wasm' | null
+  selectedModelGpu: MODELS_GPU.some(m => m.id === savedModelGpu) ? savedModelGpu : MODELS_GPU[1].id,
+  selectedModelCpu: MODELS_CPU.some(m => m.id === savedModelCpu) ? savedModelCpu : MODELS_CPU[0].id,
+  modePref: (savedMode === 'webgpu' || savedMode === 'wasm') ? savedMode : 'auto',
+  engineMode: (savedMode === 'wasm') ? 'wasm' : 'webgpu',
+  autoSwitched: false,
   view: 'setup',
   loading: false,
   abortLoad: false,
+  loadAbort: null,
   generating: false,
   aborted: false,
+  abortGen: null,
   history: [],
   systemPrompt: lsGet(K.system, DEFAULT_SYSTEM),
   temperature: clampNum(lsGet(K.temp, '0.7'), 0, 1.3, 0.7),
   maxTokens: MAX_TOKENS_OPTIONS.includes(savedMaxTok) ? savedMaxTok : 768,
   diag: null,
+  wasmSupport: null,
   storage: null,
   cacheStatus: {},
   stick: true
@@ -675,6 +775,9 @@ const els = {
   setupScreen: $('#setupScreen'),
   chatScreen: $('#chatScreen'),
   diagCard: $('#diagCard'),
+  modeSeg: $('#modeSeg'),
+  modeSub: $('#modeSub'),
+  modeHint: $('#modeHint'),
   modelList: $('#modelList'),
   btnLoad: $('#btnLoad'),
   messages: $('#messages'),
@@ -691,6 +794,8 @@ const els = {
   loadPhase: $('#loadPhase'),
   loadTime: $('#loadTime'),
   loadRaw: $('#loadRaw'),
+  loadTip: $('#loadTip'),
+  errTips: $('#errTips'),
   btnCancelLoad: $('#btnCancelLoad'),
   loadErrorTitle: $('#loadErrorTitle'),
   loadErrorMsg: $('#loadErrorMsg'),
@@ -710,8 +815,30 @@ const els = {
   toast: $('#toast')
 };
 
+/* ---------- 모델 목록 도우미 ---------- */
+function allModels() { return MODELS_GPU.concat(MODELS_CPU); }
+function currentModels() { return state.engineMode === 'wasm' ? MODELS_CPU : MODELS_GPU; }
+function selectedModelId() { return state.engineMode === 'wasm' ? state.selectedModelCpu : state.selectedModelGpu; }
+function currentModel() {
+  const list = currentModels();
+  const id = selectedModelId();
+  return list.find((m) => m.id === id) || list[0];
+}
+function setSelectedModel(id) {
+  if (state.engineMode === 'wasm') { state.selectedModelCpu = id; lsSet(K.modelWasm, id); }
+  else { state.selectedModelGpu = id; lsSet(K.model, id); }
+}
+function isBlockedDiag(d) { return !!d && (d.code === 'file' || d.code === 'insecure'); }
+function engineUsable() {
+  const d = state.diag;
+  if (!d || d.level === 'checking') return false;
+  if (isBlockedDiag(d)) return false;
+  if (state.engineMode === 'wasm') return !!(state.wasmSupport && state.wasmSupport.ok);
+  return d.level === 'ok';
+}
+
 /* ==========================================================
-   환경 진단 (WebGPU / https / file://)
+   환경 진단 (WebGPU / WASM / https / file://)
    ========================================================== */
 async function runDiagnostics(env) {
   env = env || {
@@ -729,7 +856,7 @@ async function runDiagnostics(env) {
     return {
       level: 'block', code: 'file',
       title: '지금은 파일(file://)로 바로 열려 있어요',
-      lines: ['브라우저는 파일에서 바로 연 페이지에 모델 저장소(Cache API)와 일부 보안 기능을 허용하지 않아요. 그래서 AI 모델을 내려받아 저장할 수 없어요.'],
+      lines: ['브라우저는 파일에서 바로 연 페이지에 모델 저장소(OPFS·Cache API)와 일부 보안 기능을 허용하지 않아요. 그래서 CPU(WASM) 모드도 AI 모델을 내려받아 저장할 수 없어요.'],
       tipsTitle: '해결 방법',
       tips: [
         '이 HTML 파일을 GitHub Pages 같은 https:// 주소에 올려요. (구글 사이트 등 https:// 주소면 어디든 괜찮아요)',
@@ -743,7 +870,7 @@ async function runDiagnostics(env) {
     return {
       level: 'block', code: 'insecure',
       title: 'HTTPS 주소가 필요해요',
-      lines: ['지금은 ' + (protocol || 'http:') + ' 주소라 브라우저가 WebGPU와 저장소를 막고 있어요. https:// 주소로 열어 주세요.'],
+      lines: ['지금은 ' + (protocol || 'http:') + ' 주소라 브라우저가 GPU(WebGPU)와 모델 저장소를 막고 있어요. WebGPU가 없는 CPU(WASM) 모드도 https:// 주소가 필요해요.'],
       tips: [
         '이 파일을 GitHub Pages·Netlify 같은 https:// 주소에 올려요.',
         '폰 크롬에서 그 https:// 주소를 열어요.'
@@ -754,7 +881,7 @@ async function runDiagnostics(env) {
     return {
       level: 'block', code: 'no-webgpu',
       title: '이 브라우저는 WebGPU를 지원하지 않아요',
-      lines: ['로컬 AI(WebLLM)는 WebGPU 가속이 꼭 필요해요. 지금 브라우저에는 navigator.gpu가 없어서 실행할 수 없어요.'],
+      lines: ['GPU 모드(WebLLM)는 WebGPU 가속이 꼭 필요해요. 지금 브라우저에는 navigator.gpu가 없어서 GPU 모드는 실행할 수 없어요.'],
       tipsTitle: '해결 방법',
       tips: [
         '안드로이드 크롬을 최신 버전으로 업데이트하세요. (크롬 121 이상 + 안드로이드 12 이상에서 WebGPU가 기본으로 켜져요)',
@@ -818,20 +945,128 @@ async function runDiagnostics(env) {
   return { level: 'ok', code: 'ok', info, features };
 }
 
-function renderDiag(d) {
+/* WebAssembly SIMD(단일 스레드) 사용 가능 여부 — wllama WASM 빌드가 SIMD를 필요로 해요 */
+function checkWasmSupport() {
+  try {
+    if (typeof WebAssembly !== 'object' || typeof WebAssembly.instantiate !== 'function' || typeof WebAssembly.Memory !== 'function') {
+      return { ok: false, reason: '이 브라우저에는 WebAssembly가 없어요.' };
+    }
+    const simdBytes = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+    let simdOk = false;
+    try { simdOk = WebAssembly.validate(simdBytes); } catch (e) { simdOk = false; }
+    if (!simdOk) return { ok: false, reason: '이 브라우저는 WebAssembly SIMD를 지원하지 않아요.' };
+    const opfs = !!(navigator.storage && typeof navigator.storage.getDirectory === 'function');
+    const threads = (typeof SharedArrayBuffer !== 'undefined') && !!self.crossOriginIsolated;
+    return { ok: true, simd: true, opfs, threads };
+  } catch (e) {
+    return { ok: false, reason: String((e && e.message) || e) };
+  }
+}
+
+function resolveEngineMode() {
+  const d = state.diag;
+  if (!d || d.level === 'checking') return state.engineMode || 'webgpu';
+  if (isBlockedDiag(d)) return state.modePref === 'wasm' ? 'wasm' : 'webgpu';
+  const wgpuOk = d.level === 'ok';
+  const wasmOk = !!(state.wasmSupport && state.wasmSupport.ok);
+  if (state.modePref === 'wasm') return wasmOk ? 'wasm' : 'webgpu';
+  if (state.modePref === 'webgpu') return 'webgpu';
+  if (wgpuOk) return 'webgpu';
+  if (wasmOk) return 'wasm';
+  return 'webgpu';
+}
+
+function shortGpuReason(d) {
+  switch (d && d.code) {
+    case 'no-webgpu': return '이 브라우저에 navigator.gpu가 없어요';
+    case 'no-adapter': return 'WebGPU GPU 어댑터를 찾지 못했어요';
+    case 'adapter-error': return 'GPU 어댑터를 요청하다 오류가 났어요';
+    case 'no-device': return 'GPU 기기를 만들지 못했어요';
+    default: return 'WebGPU를 쓸 수 없어요';
+  }
+}
+
+function renderBlockDiag(card, d) {
+  card.appendChild(el('div', { class: 'diag-head' },
+    el('span', { class: 'diag-icon', text: '⚠️' }),
+    el('h2', { text: d.title })));
+  (d.lines || []).forEach((ln) => card.appendChild(el('p', { text: ln })));
+  if (d.tips && d.tips.length) {
+    card.appendChild(el('div', { class: 'tips-title', text: d.tipsTitle || '해결 방법' }));
+    card.appendChild(el('ol', null, ...d.tips.map((t) => el('li', { text: t }))));
+  }
+  if (d.note) card.appendChild(el('p', { class: 'fine', text: d.note }));
+  card.appendChild(el('p', { class: 'fine', text: '도움말: 이 페이지는 인터넷에서 AI 엔진과 모델 파일을 받아온 뒤, 계산은 전부 이 폰 안에서 해요.' }));
+}
+
+function renderDiag() {
   const card = els.diagCard;
   card.textContent = '';
-  card.className = 'diag ' + (d.level === 'checking' ? 'checking' : d.level);
+  const d = state.diag;
 
-  if (d.level === 'checking') {
+  if (!d || d.level === 'checking') {
+    card.className = 'diag checking';
     card.appendChild(el('div', { class: 'diag-head' },
       el('span', { class: 'diag-icon', text: '◌' }),
-      el('h2', { text: 'WebGPU 사용 가능 여부를 확인하고 있어요…' })));
-    card.appendChild(el('p', { text: '이 폰의 크롬에서 GPU(WebGPU)를 쓸 수 있는지 잠깐 확인합니다.' }));
+      el('h2', { text: 'GPU(WebGPU)와 CPU(WASM) 모드를 확인하고 있어요…' })));
+    card.appendChild(el('p', { text: '이 폰의 브라우저에서 GPU(WebGPU)를 쓸 수 있는지, GPU가 없어도 CPU(WASM)로 돌릴 수 있는지 잠깐 확인합니다.' }));
     return;
   }
 
-  if (d.code === 'ok') {
+  if (isBlockedDiag(d)) {
+    card.className = 'diag block';
+    renderBlockDiag(card, d);
+    return;
+  }
+
+  const mode = state.engineMode;
+  const ws = state.wasmSupport || { ok: false, reason: '확인 중' };
+
+  if (mode === 'wasm') {
+    if (!ws.ok) {
+      card.className = 'diag block';
+      renderBlockDiag(card, {
+        title: '이 브라우저에서는 CPU(WASM) 모드도 쓸 수 없어요',
+        lines: [ws.reason || 'WebAssembly를 쓸 수 없어요.', '최신 크롬(또는 최신 브라우저)으로 업데이트한 뒤 다시 열어 주세요.'],
+        tipsTitle: '해결 방법',
+        tips: ['안드로이드 크롬·삼성 인터넷·Edge·Firefox를 최신 버전으로 업데이트해 주세요.', '그래도 안 되면 다른 브라우저(크롬)에서 열어 보세요.']
+      });
+      return;
+    }
+    card.className = 'diag cpu ok';
+    card.appendChild(el('div', { class: 'diag-head' },
+      el('span', { class: 'diag-icon', text: '✅' }),
+      el('h2', { text: 'CPU(WASM) 모드로 실행할 준비가 됐어요' })));
+    card.appendChild(el('p', {
+      text: state.autoSwitched
+        ? '이 브라우저에서는 WebGPU를 쓸 수 없어서 CPU(WASM) 모드로 자동 전환했어요. WebGPU가 없어도 스마트폰 브라우저 안에서 그대로 돌아가요.'
+        : 'GPU(WebGPU) 없이 CPU와 WebAssembly로 AI가 돌아가요. 어느 최신 브라우저에서든 똑같이 동작해요.'
+    }));
+
+    const kv = el('div', { class: 'kv' });
+    kv.appendChild(el('span', { class: 'k', text: '엔진' }));
+    kv.appendChild(el('span', { text: 'wllama ' + WLLAMA_VERSION + ' (llama.cpp · WebAssembly)' }));
+    kv.appendChild(el('span', { class: 'k', text: 'WebGPU' }));
+    kv.appendChild(el('span', { text: d.level === 'ok' ? '사용 가능 — GPU 모드로 바꿀 수 있어요' : '사용 불가 — ' + shortGpuReason(d) }));
+    kv.appendChild(el('span', { class: 'k', text: '실행 스레드' }));
+    kv.appendChild(el('span', { text: '1개 · COOP/COEP 헤더 없이도 동작' }));
+    if (state.storage && state.storage.quota) {
+      const free = Math.max(0, state.storage.quota - (state.storage.usage || 0));
+      kv.appendChild(el('span', { class: 'k', text: '저장 공간' }));
+      kv.appendChild(el('span', { text: '여유 약 ' + fmtGB(free) }));
+    }
+    card.appendChild(kv);
+
+    if (state.storage && state.storage.quota && state.storage.quota < 1.2e9) {
+      card.appendChild(el('p', { class: 'warn-line', text: '⚠ 브라우저 저장 공간이 넉넉하지 않아요. 0.5B 모델(약 491MB)을 받다가 실패할 수 있어요.' }));
+    }
+    card.appendChild(el('p', { class: 'fine', text: 'CPU 모드는 GPU보다 느려요. 처음엔 아래의 가장 가벼운 Qwen2.5 0.5B를 추천해요. 답변을 기다리는 동안 화면을 켜 둔 채로 잠시만 기다려 주세요.' }));
+    return;
+  }
+
+  /* GPU(WebGPU) 모드 */
+  if (d.level === 'ok') {
+    card.className = 'diag ok';
     card.appendChild(el('div', { class: 'diag-head' },
       el('span', { class: 'diag-icon', text: '✅' }),
       el('h2', { text: '로컬 AI를 켤 준비가 됐어요' })));
@@ -858,27 +1093,27 @@ function renderDiag(d) {
     return;
   }
 
-  card.appendChild(el('div', { class: 'diag-head' },
-    el('span', { class: 'diag-icon', text: '⚠️' }),
-    el('h2', { text: d.title })));
-  (d.lines || []).forEach((ln) => card.appendChild(el('p', { text: ln })));
-  if (d.tips && d.tips.length) {
-    card.appendChild(el('div', { class: 'tips-title', text: d.tipsTitle || '해결 방법' }));
-    card.appendChild(el('ol', null, ...d.tips.map((t) => el('li', { text: t }))));
+  /* WebGPU를 쓸 수 없는데 GPU 모드를 고른 경우 (직접 선택했거나 WASM도 불가) */
+  card.className = 'diag block';
+  renderBlockDiag(card, d);
+  if (ws.ok) {
+    card.appendChild(el('div', { class: 'notice' },
+      el('b', { text: 'CPU(WASM) 모드로 바꾸면 지금도 AI를 쓸 수 있어요. ' }),
+      '위의 실행 모드에서 “CPU (WASM)”를 눌러 보세요. WebGPU 없이도 바로 돌아가요.'));
   }
-  if (d.note) card.appendChild(el('p', { class: 'fine', text: d.note }));
-  card.appendChild(el('p', { class: 'fine', text: '도움말: 이 페이지는 인터넷에서 AI 엔진과 모델 파일을 받아온 뒤, 계산은 전부 이 폰 안에서 해요.' }));
 }
 
 /* ==========================================================
-   모델 목록 · 로딩 버튼 · 헤더
+   모델 목록 · 실행 모드 · 로딩 버튼 · 헤더
    ========================================================== */
 function renderModelList() {
   const list = els.modelList;
   list.textContent = '';
-  const usable = state.diag && state.diag.level === 'ok';
-  MODELS.forEach((m) => {
-    const selected = state.selectedModel === m.id;
+  const usable = engineUsable();
+  const models = currentModels();
+  const selId = selectedModelId();
+  models.forEach((m) => {
+    const selected = selId === m.id;
     const disabled = !usable || state.loading;
     const top = el('div', { class: 'mc-top' },
       el('span', { class: 'mc-name', text: m.name }),
@@ -886,6 +1121,13 @@ function renderModelList() {
     );
     if (state.cacheStatus[m.id]) top.appendChild(el('span', { class: 'mc-saved', text: '폰에 저장됨' }));
     top.appendChild(el('span', { class: 'mc-check', text: '✓' }));
+
+    const meta = el('div', { class: 'mc-meta' },
+      el('span', { text: '다운로드 약 ' + fmtMB(m.sizeMB) }),
+      el('span', { text: '실행 메모리 약 ' + fmtMB(m.ramMB != null ? m.ramMB : m.vramMB) }),
+      el('span', { text: '컨텍스트 ' + (m.ctx / 1024) + 'K' })
+    );
+    if (m.engine === 'wasm') meta.appendChild(el('span', { text: 'CPU 속도 ' + m.speedLabel }));
 
     const card = el('button', {
       class: 'model-card' + (selected ? ' selected' : '') + (disabled ? ' disabled' : ''),
@@ -897,46 +1139,87 @@ function renderModelList() {
     },
       top,
       el('div', { class: 'mc-desc', text: m.desc }),
-      el('div', { class: 'mc-meta' },
-        el('span', { text: '다운로드 약 ' + fmtMB(m.sizeMB) }),
-        el('span', { text: '실행 메모리 약 ' + fmtMB(m.vramMB) }),
-        el('span', { text: '컨텍스트 ' + (m.ctx / 1024) + 'K' })
-      )
+      meta
     );
     list.appendChild(card);
   });
 }
 
 function selectModel(id) {
-  if (state.loading || !(state.diag && state.diag.level === 'ok')) return;
-  state.selectedModel = id;
-  lsSet(K.model, id);
+  if (state.loading || !engineUsable()) return;
+  setSelectedModel(id);
   renderModelList();
   updateLoadButton();
 }
 
+function updateModeUI() {
+  const d = state.diag;
+  const wd = d && d.level !== 'checking' ? d : null;
+  const blocked = wd && isBlockedDiag(wd);
+  const wgpuOk = !!wd && wd.level === 'ok';
+  const wasmOk = !!(state.wasmSupport && state.wasmSupport.ok);
+  $$('button', els.modeSeg).forEach((b) => {
+    const m = b.dataset.mode;
+    b.classList.toggle('on', m === state.engineMode);
+    const unusable = blocked || (m === 'webgpu' ? !wgpuOk : !wasmOk);
+    b.disabled = !!state.loading || unusable;
+  });
+  if (!wd) { els.modeSub.textContent = '확인 중…'; els.modeHint.textContent = ''; return; }
+  if (blocked) { els.modeSub.textContent = '지금 주소에서는 쓸 수 없어요'; els.modeHint.textContent = ''; return; }
+  if (state.modePref === 'auto') {
+    els.modeSub.textContent = state.autoSwitched ? '자동 선택 · WebGPU가 없어 CPU로 전환' : '자동 선택';
+  } else {
+    els.modeSub.textContent = '직접 선택';
+  }
+  els.modeHint.textContent = state.engineMode === 'wasm'
+    ? 'CPU(WASM)는 GPU보다 느리지만, WebGPU가 없는 폰·브라우저에서도 똑같이 동작해요.'
+    : 'WebGPU는 GPU를 써서 빠르지만, 최신 크롬(안드로이드 12 이상)에서만 동작해요.';
+}
+
+function selectMode(mode) {
+  if (state.loading || state.generating) return;
+  if (mode !== 'webgpu' && mode !== 'wasm') return;
+  const wd = state.diag;
+  if (wd && isBlockedDiag(wd)) return;
+  if (mode === 'webgpu' && !(wd && wd.level === 'ok')) { showToast('이 브라우저에서는 WebGPU를 쓸 수 없어요'); return; }
+  if (mode === 'wasm' && !(state.wasmSupport && state.wasmSupport.ok)) { showToast('이 브라우저에서는 CPU(WASM)를 쓸 수 없어요'); return; }
+  if (state.modePref === mode && state.engineMode === mode) return;
+  state.modePref = mode;
+  lsSet(K.engine, mode);
+  state.autoSwitched = false;
+  state.engineMode = resolveEngineMode();
+  renderDiag(); updateModeUI(); renderModelList(); updateLoadButton(); updateHeaderSub();
+  if (state.engineMode === 'wasm') prefetchWllama(); else prefetchWebLLM();
+}
+
 function updateLoadButton() {
   const btn = els.btnLoad;
-  const m = MODELS.find((x) => x.id === state.selectedModel) || MODELS[0];
+  const m = currentModel();
   if (state.loading) {
     btn.disabled = true;
     btn.textContent = '불러오는 중…';
     return;
   }
-  if (!state.diag) {
+  if (!state.diag || state.diag.level === 'checking') {
     btn.disabled = true;
     btn.textContent = '확인 중…';
     return;
   }
-  if (state.diag.level !== 'ok') {
+  if (isBlockedDiag(state.diag)) {
     btn.disabled = true;
-    btn.textContent = 'WebGPU를 쓸 수 있어야 불러올 수 있어요';
+    btn.textContent = '지금 주소에서는 불러올 수 없어요';
+    return;
+  }
+  if (!engineUsable()) {
+    btn.disabled = true;
+    btn.textContent = state.engineMode === 'webgpu' ? 'WebGPU를 쓸 수 없어요 · CPU 모드로 바꿔 보세요' : 'CPU(WASM)를 쓸 수 없어요';
     return;
   }
   btn.disabled = false;
-  if (state.engine && state.loadedModelId === state.selectedModel) {
+  const sameLoaded = state.loadedModelId === m.id && state.loadedEngine === state.engineMode;
+  if (sameLoaded) {
     btn.textContent = '대화로 돌아가기 · ' + m.name;
-  } else if (state.engine && state.loadedModelId) {
+  } else if (state.loadedModelId) {
     btn.textContent = '모델 바꾸기 · ' + m.name;
   } else {
     btn.textContent = 'AI 불러오기 · ' + m.name;
@@ -945,24 +1228,29 @@ function updateLoadButton() {
 
 function updateHeaderSub() {
   if (state.view === 'chat') {
-    els.headerSub.textContent = '● 이 폰 안에서 실행 중';
+    els.headerSub.textContent = '● 이 폰 안에서 실행 중 · ' + (state.loadedEngine === 'wasm' ? 'CPU' : 'GPU');
   } else if (!state.diag) {
-    els.headerSub.textContent = 'WebGPU 확인 중…';
+    els.headerSub.textContent = 'GPU·CPU 모드 확인 중…';
+  } else if (isBlockedDiag(state.diag)) {
+    els.headerSub.textContent = '아래 안내를 확인하세요';
+  } else if (state.engineMode === 'wasm') {
+    els.headerSub.textContent = (state.autoSwitched ? 'CPU(WASM)로 자동 전환됨' : 'CPU(WASM) 모드') + ' · 모델을 골라 불러오세요';
   } else if (state.diag.level === 'ok') {
     els.headerSub.textContent = 'WebGPU 사용 가능 · 모델을 골라 불러오세요';
   } else {
-    els.headerSub.textContent = 'WebGPU 사용 불가 · 아래 안내를 확인하세요';
+    els.headerSub.textContent = 'WebGPU 사용 불가 · CPU 모드로 바꿔 보세요';
   }
 }
 
 function updateModelChip() {
-  const m = MODELS.find((x) => x.id === state.loadedModelId);
+  const m = allModels().find((x) => x.id === state.loadedModelId);
   els.modelChip.hidden = state.view !== 'chat';
-  els.modelChip.textContent = (m ? m.name : '모델') + ' ▾';
+  const tag = state.loadedEngine === 'wasm' ? ' · CPU' : (state.loadedEngine === 'webgpu' ? ' · GPU' : '');
+  els.modelChip.textContent = (m ? m.name : '모델') + tag + ' ▾';
 }
 
 /* ==========================================================
-   WebLLM 모듈 불러오기 (CDN 지연 import + fallback)
+   WebLLM 모듈 불러오기 (WebGPU · CDN 지연 import + fallback)
    ========================================================== */
 async function ensureWebLLM() {
   if (state.webllm) return state.webllm;
@@ -997,15 +1285,68 @@ async function prefetchWebLLM() {
   }
 }
 
+/* ==========================================================
+   wllama 모듈 불러오기 (CPU/WASM · CDN 지연 import + fallback)
+   ========================================================== */
+async function ensureWllama() {
+  if (state.wllama) return state.wllama;
+  if (state.wllamaPromise) return state.wllamaPromise;
+  state.wllamaPromise = (async () => {
+    const errors = [];
+    for (let i = 0; i < WLLAMA_CDNS.length; i++) {
+      const url = WLLAMA_CDNS[i];
+      const wasmUrl = WLLAMA_WASM_CDNS[i] || WLLAMA_WASM_CDNS[0];
+      try {
+        const mod = await import(url);
+        if (!mod || typeof mod.Wllama !== 'function') throw new Error('wllama 모듈 형식이 예상과 달라요');
+        const logger = mod.LoggerWithoutDebug || {
+          debug() {}, log() {}, warn: console.warn.bind(console), error: console.error.bind(console)
+        };
+        const w = new mod.Wllama({ default: wasmUrl }, { logger });
+        state.wllama = w;
+        state.wllamaSrc = url;
+        return w;
+      } catch (e) {
+        errors.push(url + ' → ' + ((e && e.message) || e));
+      }
+    }
+    state.wllamaPromise = null;
+    throw new Error('CPU AI 엔진(wllama)을 모든 CDN에서 불러오지 못했어요.\n' + errors.join('\n'));
+  })();
+  return state.wllamaPromise;
+}
+
+async function prefetchWllama() {
+  try {
+    await ensureWllama();
+    await refreshCacheStatus();
+    updateCacheInfo();
+  } catch (e) {
+    // 불러오기 버튼을 누를 때 다시 시도하므로 여기서는 조용히 넘어감
+  }
+}
+
 async function refreshCacheStatus() {
-  if (!state.webllm) return;
   let changed = false;
-  for (const m of MODELS) {
+  if (state.webllm) {
+    for (const m of MODELS_GPU) {
+      try {
+        const has = await state.webllm.hasModelInCache(m.id);
+        if (state.cacheStatus[m.id] !== has) changed = true;
+        state.cacheStatus[m.id] = has;
+      } catch (e) { /* 이전 값 유지 */ }
+    }
+  }
+  if (state.wllama) {
     try {
-      const has = await state.webllm.hasModelInCache(m.id);
-      if (state.cacheStatus[m.id] !== has) changed = true;
-      state.cacheStatus[m.id] = has;
-    } catch (e) { /* 이전 값 유지 */ }
+      const entries = await state.wllama.cacheManager.list();
+      const urls = new Set(entries.map((e) => (e.metadata && e.metadata.originalURL) || ''));
+      for (const m of MODELS_CPU) {
+        const has = urls.has(m.url);
+        if (state.cacheStatus[m.id] !== has) changed = true;
+        state.cacheStatus[m.id] = has;
+      }
+    } catch (e) { /* OPFS를 못 읽으면 이전 값 유지 */ }
   }
   if (changed) {
     renderModelList();
@@ -1039,6 +1380,42 @@ function onProgress(report) {
   els.loadTime.textContent = (typeof report.timeElapsed === 'number') ? report.timeElapsed.toFixed(1) + '초 경과' : '';
 }
 
+function setTipLines(node, lines) {
+  node.textContent = '';
+  lines.forEach((ln, i) => {
+    if (i) node.appendChild(document.createElement('br'));
+    node.appendChild(document.createTextNode(ln));
+  });
+}
+
+function setLoadTips(mode) {
+  if (mode === 'wasm') {
+    setTipLines(els.loadTip, [
+      '처음 받을 때만 오래 걸려요. 0.5B 모델은 약 491MB를 내려받고, 받은 뒤 CPU 메모리에 올리는 데 수십 초 더 걸려요.',
+      '화면을 켜 둔 채로 잠시 기다려 주세요. 받은 모델은 폰 브라우저에 저장돼 다음부터는 바로 열려요.'
+    ]);
+  } else {
+    setTipLines(els.loadTip, [
+      '처음 받을 때만 오래 걸려요. 화면을 켜 둔 채로 잠시 기다려 주세요.',
+      '받은 모델은 폰 브라우저에 저장돼요.'
+    ]);
+  }
+}
+
+function setErrorTips(mode) {
+  const items = mode === 'wasm' ? [
+    '인터넷 연결을 확인해 주세요. (모델은 huggingface.co에서 받아요)',
+    '저장 공간이 부족하면 설정에서 저장된 모델을 지우거나 더 작은 모델(Qwen2.5 0.5B)을 골라 보세요.',
+    'CPU 모드에서 메모리가 부족하면 다른 탭을 닫고 다시 시도해 보세요. 1.5B 모델은 램 8GB 이상 폰에 권해요.'
+  ] : [
+    '인터넷 연결을 확인해 주세요. (모델은 huggingface.co에서 받아요)',
+    '저장 공간이 부족하면 더 작은 모델(예: Qwen2.5 0.5B)을 골라 보세요.',
+    '메모리 부족으로 GPU 연결이 끊기면 탭을 새로 고침한 뒤 다시 시도해 보세요.'
+  ];
+  els.errTips.textContent = '';
+  items.forEach((t) => els.errTips.appendChild(el('li', { text: t })));
+}
+
 function showLoader(title) {
   els.loadOverlay.hidden = false;
   els.loadNormal.hidden = false;
@@ -1058,7 +1435,8 @@ function hideLoader() {
   els.loadOverlay.hidden = true;
 }
 
-function showLoadError(title, err) {
+function showLoadError(title, err, mode) {
+  setErrorTips(mode || state.engineMode);
   els.loadOverlay.hidden = false;
   els.loadNormal.hidden = true;
   els.loadError.hidden = false;
@@ -1073,23 +1451,47 @@ function cancelLoad() {
   els.btnCancelLoad.textContent = '취소하는 중…';
   els.loadPhase.textContent = '취소하는 중…';
   try {
-    if (state.engine) state.engine.unload();
+    if (state.engineMode === 'wasm') {
+      if (state.loadAbort) state.loadAbort.abort();
+    } else if (state.engine) {
+      state.engine.unload();
+    }
   } catch (e) {}
+}
+
+function finishCancelLoad() {
+  state.loading = false;
+  state.abortLoad = false;
+  hideLoader();
+  updateLoadButton();
+  updateModeUI();
+  renderModelList();
+  updateHeaderSub();
+  showToast('불러오기를 취소했어요');
 }
 
 async function loadModel(modelId) {
   if (state.loading) return;
-  if (!state.diag || state.diag.level !== 'ok') return;
-  if (state.engine && state.loadedModelId === modelId) { enterChat(); return; }
+  if (!engineUsable()) return;
+  const mode = state.engineMode;
+  const model = currentModels().find((m) => m.id === modelId) || currentModel();
+  if (!model) return;
+  if (state.loadedModelId === model.id && state.loadedEngine === mode) { enterChat(); return; }
 
-  state.selectedModel = modelId;
-  lsSet(K.model, modelId);
+  setSelectedModel(model.id);
   state.loading = true;
   state.abortLoad = false;
   updateLoadButton();
+  updateModeUI();
   renderModelList();
 
+  if (mode === 'wasm') await loadWasmModel(model);
+  else await loadGpuModel(model);
+}
+
+async function loadGpuModel(model) {
   showLoader('AI 엔진(WebLLM)을 불러오는 중…');
+  setLoadTips('webgpu');
   els.loadModelName.textContent = '잠시만 기다려 주세요';
   els.loadPhase.textContent = '인터넷에서 AI 엔진을 받아오는 중…';
 
@@ -1100,24 +1502,24 @@ async function loadModel(modelId) {
     state.loading = false;
     hideLoader();
     updateLoadButton();
+    updateModeUI();
     renderModelList();
-    showLoadError('AI 엔진(WebLLM)을 불러오지 못했어요', err);
+    showLoadError('AI 엔진(WebLLM)을 불러오지 못했어요', err, 'webgpu');
     return;
   }
-  if (state.abortLoad) {
-    state.loading = false;
-    hideLoader();
-    updateLoadButton();
-    renderModelList();
-    showToast('불러오기를 취소했어요');
-    return;
-  }
+  if (state.abortLoad) { finishCancelLoad(); return; }
 
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
-  const model = MODELS.find((m) => m.id === modelId);
+  /* CPU(WASM) 모델이 올라가 있으면 내림 */
+  if (state.loadedEngine === 'wasm' && state.wllama) {
+    try { await state.wllama.exit(); } catch (e) {}
+    state.loadedModelId = null;
+    state.loadedEngine = null;
+  }
+
   els.loadTitle.textContent = '모델을 준비하고 있어요';
-  els.loadModelName.textContent = model ? model.name + ' · 다운로드 약 ' + fmtMB(model.sizeMB) : modelId;
+  els.loadModelName.textContent = model.name + ' · 다운로드 약 ' + fmtMB(model.sizeMB);
   els.loadBar.style.width = '0%';
   els.loadPct.textContent = '0%';
   els.loadPhase.textContent = '시작하는 중…';
@@ -1132,36 +1534,158 @@ async function loadModel(modelId) {
       state.engine.setInitProgressCallback(onProgress);
     }
     state.loadedModelId = null;
-    await state.engine.reload(modelId); // 이전 모델이 있으면 먼저 내리고 새 모델을 올림
+    state.loadedEngine = null;
+    await state.engine.reload(model.id); // 이전 모델이 있으면 먼저 내리고 새 모델을 올림
 
-    if (state.abortLoad) {
-      state.loading = false;
-      hideLoader();
-      updateLoadButton();
-      renderModelList();
-      updateHeaderSub();
-      showToast('불러오기를 취소했어요');
-      return;
-    }
+    if (state.abortLoad) { finishCancelLoad(); return; }
 
-    state.loadedModelId = modelId;
+    state.loadedModelId = model.id;
+    state.loadedEngine = 'webgpu';
     state.loading = false;
-    state.cacheStatus[modelId] = true;
+    state.cacheStatus[model.id] = true;
     hideLoader();
     renderModelList();
     updateCacheInfo();
     updateLoadButton();
+    updateModeUI();
     enterChat();
-    showToast((model ? model.name : '모델') + ' 준비 완료!');
+    showToast(model.name + ' 준비 완료!');
   } catch (err) {
     console.error(err);
     state.loading = false;
     state.loadedModelId = null;
+    state.loadedEngine = null;
     hideLoader();
     updateLoadButton();
+    updateModeUI();
     renderModelList();
     updateHeaderSub();
-    showLoadError('모델을 불러오지 못했어요', err);
+    showLoadError('모델을 불러오지 못했어요', err, 'webgpu');
+  }
+}
+
+async function loadWasmModel(model) {
+  showLoader('CPU AI 엔진(wllama)을 불러오는 중…');
+  setLoadTips('wasm');
+  els.loadModelName.textContent = '잠시만 기다려 주세요';
+  els.loadPhase.textContent = '인터넷에서 AI 엔진을 받아오는 중…';
+
+  let w;
+  try {
+    w = await ensureWllama();
+  } catch (err) {
+    state.loading = false;
+    hideLoader();
+    updateLoadButton();
+    updateModeUI();
+    renderModelList();
+    showLoadError('CPU AI 엔진(wllama)을 불러오지 못했어요', err, 'wasm');
+    return;
+  }
+  if (state.abortLoad) { finishCancelLoad(); return; }
+
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+  /* 다른 모델이 올라가 있으면 내림 */
+  if (state.loadedEngine === 'webgpu' && state.engine) {
+    try { await state.engine.unload(); } catch (e) {}
+    state.loadedModelId = null;
+    state.loadedEngine = null;
+  } else if (state.loadedEngine === 'wasm' && state.loadedModelId) {
+    try { await w.exit(); } catch (e) {}
+    state.loadedModelId = null;
+    state.loadedEngine = null;
+  }
+
+  els.loadTitle.textContent = 'CPU용 모델을 준비하고 있어요';
+  els.loadModelName.textContent = model.name + ' · 다운로드 약 ' + fmtMB(model.sizeMB);
+  els.loadBar.style.width = '0%';
+  els.loadPct.textContent = '0%';
+  els.loadPhase.textContent = '모델 파일을 준비하는 중…';
+  els.loadRaw.textContent = '';
+  els.loadTime.textContent = '0.0초 경과';
+
+  const ac = new AbortController();
+  state.loadAbort = ac;
+  const startedAt = performance.now();
+  let phase = 'fetch';       // fetch(내려받기) → init(CPU 메모리에 올리기)
+  let gotProgress = false;
+  const ticker = setInterval(() => {
+    const secs = ((performance.now() - startedAt) / 1000).toFixed(1);
+    if (phase === 'fetch' && !gotProgress && (performance.now() - startedAt) > 1500) {
+      phase = 'init';
+    }
+    if (phase === 'init') {
+      els.loadPhase.textContent = '모델을 CPU 메모리에 올리는 중… 잠시만 기다려 주세요';
+      els.loadTime.textContent = secs + '초 경과 · CPU 메모리에 올리는 중';
+    } else {
+      els.loadTime.textContent = secs + '초 경과';
+    }
+  }, 250);
+
+  const onDownload = (p) => {
+    if (!p || !p.total) return;
+    gotProgress = true;
+    const loaded = Math.max(0, p.loaded || 0);
+    const total = Math.max(1, p.total || 0);
+    const prog = clampNum(loaded / total, 0, 1, 0);
+    const pct = Math.min(100, Math.round(prog * 100));
+    els.loadBar.style.width = pct + '%';
+    els.loadPct.textContent = pct + '%';
+    els.loadRaw.textContent = '받은 용량 ' + fmtMB(loaded / 1e6) + ' / ' + fmtMB(total / 1e6);
+    if (loaded >= total) {
+      phase = 'init';
+      els.loadPhase.textContent = '다운로드 완료 · 모델을 CPU 메모리에 올리는 중…';
+    } else {
+      els.loadPhase.textContent = '모델 파일 내려받는 중…';
+    }
+  };
+
+  try {
+    await w.loadModelFromHF({ repo: model.repo, file: model.file }, {
+      n_threads: 1,        // COOP/COEP 없이 동작하도록 단일 스레드
+      n_gpu_layers: 0,     // CPU(WASM) 모드이므로 GPU를 쓰지 않음
+      n_ctx: model.ctx,
+      n_batch: 512,
+      useCache: true,
+      progressCallback: onDownload,
+      signal: ac.signal
+    });
+    clearInterval(ticker);
+    if (state.abortLoad) {
+      try { await w.exit(); } catch (e) {}
+      finishCancelLoad();
+      return;
+    }
+    state.loadedModelId = model.id;
+    state.loadedEngine = 'wasm';
+    state.loading = false;
+    state.cacheStatus[model.id] = true;
+    hideLoader();
+    renderModelList();
+    updateCacheInfo();
+    updateLoadButton();
+    updateModeUI();
+    enterChat();
+    showToast(model.name + ' 준비 완료!');
+  } catch (err) {
+    clearInterval(ticker);
+    console.error(err);
+    state.loading = false;
+    state.loadedModelId = null;
+    state.loadedEngine = null;
+    hideLoader();
+    updateLoadButton();
+    updateModeUI();
+    renderModelList();
+    updateHeaderSub();
+    if (state.abortLoad || (err && err.name === 'AbortError')) {
+      showToast('불러오기를 취소했어요');
+    } else {
+      showLoadError('모델을 불러오지 못했어요', err, 'wasm');
+    }
+  } finally {
+    state.loadAbort = null;
   }
 }
 
@@ -1188,6 +1712,7 @@ function showSetup() {
   els.composer.hidden = true;
   updateModelChip();
   updateHeaderSub();
+  updateModeUI();
   renderModelList();
   updateLoadButton();
   els.main.scrollTop = 0;
@@ -1263,8 +1788,8 @@ function appendUserMessage(text) {
   return root;
 }
 
-function appendAiMessage() {
-  const contentEl = el('div', { class: 'content', text: '생각하는 중…' });
+function appendAiMessage(placeholder) {
+  const contentEl = el('div', { class: 'content', text: placeholder || '생각하는 중…' });
   contentEl.classList.add('placeholder');
   const metaEl = el('div', { class: 'meta' });
   const bubble = el('div', { class: 'bubble' }, contentEl, metaEl);
@@ -1278,8 +1803,8 @@ function scrollBottom(force) {
   if (force || state.stick) els.main.scrollTop = els.main.scrollHeight;
 }
 
-function buildRequestMessages(system) {
-  const ctx = 4096;
+function buildRequestMessages(system, ctx) {
+  ctx = ctx || 4096;
   const maxOut = state.maxTokens || 768;
   let budget = Math.max(500, ctx - maxOut - 192 - system.length); // 한국어는 글자≈토큰에 가깝게 보수적으로 계산
   const picked = [];
@@ -1308,12 +1833,18 @@ function stopGeneration() {
   if (!state.generating) return;
   state.aborted = true;
   els.btnSend.textContent = '멈추는 중…';
-  try { if (state.engine) state.engine.interruptGenerate(); } catch (e) {}
+  try {
+    if (state.abortGen) state.abortGen.abort();
+    else if (state.engine) state.engine.interruptGenerate();
+  } catch (e) {}
 }
 
 async function sendMessage(text) {
   text = String(text || '').trim();
-  if (!text || state.generating || state.loading || state.view !== 'chat' || !state.engine) return;
+  if (!text || state.generating || state.loading || state.view !== 'chat') return;
+  const useWasm = state.loadedEngine === 'wasm' && !!state.wllama;
+  const useGpu = state.loadedEngine === 'webgpu' && !!state.engine;
+  if (!useWasm && !useGpu) return;
 
   removeEmptyState();
   state.history.push({ role: 'user', content: text });
@@ -1321,48 +1852,89 @@ async function sendMessage(text) {
   state.stick = true;
   scrollBottom(true);
 
-  const aiMsg = appendAiMessage();
+  const aiMsg = appendAiMessage(useWasm ? '질문을 읽는 중…' : '생각하는 중…');
   state.generating = true;
   state.aborted = false;
   setComposerGenerating(true);
 
   const system = (state.systemPrompt || '').trim() || DEFAULT_SYSTEM;
-  const messages = buildRequestMessages(system);
+  const loaded = allModels().find((m) => m.id === state.loadedModelId);
+  const messages = buildRequestMessages(system, loaded ? loaded.ctx : 4096);
   const started = performance.now();
   let reply = '';
   let usage = null;
+  let timings = null;
   let failed = null;
   let rafId = 0;
+  let dirty = false;
+  const paint = () => {
+    rafId = 0;
+    if (!dirty) return;
+    dirty = false;
+    renderRich(aiMsg.contentEl, reply);
+    scrollBottom(false);
+  };
 
   try {
-    const chunks = await state.engine.chat.completions.create({
-      messages,
-      stream: true,
-      temperature: state.temperature,
-      max_tokens: state.maxTokens,
-      stream_options: { include_usage: true }
-    });
-    let dirty = false;
-    const paint = () => {
-      rafId = 0;
-      if (!dirty) return;
-      dirty = false;
-      renderRich(aiMsg.contentEl, reply);
-      scrollBottom(false);
-    };
-    for await (const chunk of chunks) {
-      const delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
-      if (delta) {
-        reply += delta;
-        dirty = true;
-        if (!rafId) rafId = requestAnimationFrame(paint);
+    if (useWasm) {
+      const ac = new AbortController();
+      state.abortGen = ac;
+      const stream = await state.wllama.createChatCompletion({
+        messages,
+        max_tokens: state.maxTokens,
+        temperature: state.temperature,
+        top_p: 0.9,
+        top_k: 40,
+        stream: true,
+        abortSignal: ac.signal,
+        return_progress: true
+      });
+      for await (const chunk of stream) {
+        if (chunk && chunk.prompt_progress && !reply) {
+          const pp = chunk.prompt_progress;
+          if (pp.total && pp.processed < pp.total) {
+            aiMsg.metaEl.textContent = '질문을 읽는 중… ' + Math.round((pp.processed / pp.total) * 100) + '%';
+          } else if (pp.total) {
+            aiMsg.metaEl.textContent = '답변을 쓰기 시작해요…';
+          }
+        }
+        const delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
+        if (delta) {
+          if (!reply) aiMsg.metaEl.textContent = '';
+          reply += delta;
+          dirty = true;
+          if (!rafId) rafId = requestAnimationFrame(paint);
+        }
+        if (chunk && chunk.timings) timings = chunk.timings;
+        if (chunk && chunk.usage) usage = chunk.usage;
       }
-      if (chunk && chunk.usage) usage = chunk.usage;
+    } else {
+      const chunks = await state.engine.chat.completions.create({
+        messages,
+        stream: true,
+        temperature: state.temperature,
+        max_tokens: state.maxTokens,
+        stream_options: { include_usage: true }
+      });
+      for await (const chunk of chunks) {
+        const delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
+        if (delta) {
+          reply += delta;
+          dirty = true;
+          if (!rafId) rafId = requestAnimationFrame(paint);
+        }
+        if (chunk && chunk.usage) usage = chunk.usage;
+      }
     }
     if (rafId) cancelAnimationFrame(rafId);
   } catch (err) {
-    failed = err;
+    if (useWasm && err && (err.name === 'AbortError' || /abort/i.test(String(err.message || '')))) {
+      state.aborted = true;
+    } else {
+      failed = err;
+    }
   }
+  state.abortGen = null;
 
   const aborted = state.aborted;
   state.generating = false;
@@ -1399,9 +1971,11 @@ async function sendMessage(text) {
   state.history.push({ role: 'assistant', content: reply });
 
   let metaText = secs.toFixed(1) + '초';
-  if (usage && usage.completion_tokens != null) {
-    metaText = usage.completion_tokens + '토큰 · ' + metaText;
-  }
+  const compTokens = (usage && usage.completion_tokens != null)
+    ? usage.completion_tokens
+    : (timings && timings.predicted_n != null ? timings.predicted_n : null);
+  if (compTokens != null) metaText = compTokens + '토큰 · ' + metaText;
+  if (timings && timings.predicted_per_second != null) metaText += ' · 초당 ' + timings.predicted_per_second.toFixed(1) + '토큰';
   if (aborted) metaText = '⏹ 중단됨 · ' + metaText;
   aiMsg.metaEl.appendChild(document.createTextNode(metaText));
   const copyBtn = el('button', {
@@ -1454,16 +2028,17 @@ function updateTempHint() {
 }
 
 function updateCacheInfo() {
-  const cached = MODELS.filter((m) => state.cacheStatus[m.id]);
+  const all = allModels();
+  const cached = all.filter((m) => state.cacheStatus[m.id]);
   if (!cached.length) {
-    els.cacheInfo.textContent = state.webllm ? '저장된 모델이 없어요.' : '아직 확인하기 전이에요. (WebGPU를 쓸 수 있으면 모델 목록을 불러와 확인해요)';
+    els.cacheInfo.textContent = (state.webllm || state.wllama) ? '저장된 모델이 없어요.' : '아직 확인하기 전이에요.';
   } else {
     const total = cached.reduce((a, m) => a + m.sizeMB, 0);
     els.cacheInfo.textContent = cached
-      .map((m) => m.name + ' (' + fmtMB(m.sizeMB) + ')' + (m.id === state.loadedModelId ? ' · 사용 중' : ''))
+      .map((m) => m.name + ' [' + (m.engine === 'wasm' ? 'CPU' : 'GPU') + '] (' + fmtMB(m.sizeMB) + ')' + (m.id === state.loadedModelId ? ' · 사용 중' : ''))
       .join(' · ') + ' — 합계 약 ' + fmtMB(total);
   }
-  const removable = MODELS.filter((m) => state.cacheStatus[m.id] && m.id !== state.loadedModelId);
+  const removable = all.filter((m) => state.cacheStatus[m.id] && m.id !== state.loadedModelId);
   els.btnClearCache.disabled = removable.length === 0;
 }
 
@@ -1487,7 +2062,9 @@ function closeSheet() {
 
 async function resetConversation() {
   if (state.generating) stopGeneration();
-  try { if (state.engine) await state.engine.resetChat(); } catch (e) {}
+  try {
+    if (state.loadedEngine === 'webgpu' && state.engine) await state.engine.resetChat();
+  } catch (e) {}
   state.history = [];
   els.messages.textContent = '';
   ensureEmptyState();
@@ -1496,11 +2073,15 @@ async function resetConversation() {
 }
 
 async function clearModelCache() {
-  if (!state.webllm) {
+  if (state.engineMode === 'wasm' && !state.wllama) {
+    try { await ensureWllama(); } catch (e) {}
+  }
+  if (state.engineMode !== 'wasm' && !state.webllm) {
     try { await ensureWebLLM(); } catch (e) {}
   }
-  if (!state.webllm) { showToast('AI 엔진을 불러온 뒤에 할 수 있어요'); return; }
-  const targets = MODELS.filter((m) => state.cacheStatus[m.id] && m.id !== state.loadedModelId);
+  await refreshCacheStatus();
+  const all = allModels();
+  const targets = all.filter((m) => state.cacheStatus[m.id] && m.id !== state.loadedModelId);
   if (!targets.length) {
     showToast(state.loadedModelId ? '지금 쓰는 모델 빼고는 저장된 모델이 없어요' : '저장된 모델이 없어요');
     return;
@@ -1510,7 +2091,14 @@ async function clearModelCache() {
   if (!ok) return;
   let n = 0;
   for (const m of targets) {
-    try { await state.webllm.deleteModelAllInfoInCache(m.id); n++; } catch (e) { console.warn(e); }
+    try {
+      if (m.engine === 'wasm') {
+        if (state.wllama) { await state.wllama.cacheManager.delete(m.url); n++; }
+      } else if (state.webllm) {
+        await state.webllm.deleteModelAllInfoInCache(m.id);
+        n++;
+      }
+    } catch (e) { console.warn(e); }
   }
   await refreshCacheStatus();
   updateCacheInfo();
@@ -1532,11 +2120,15 @@ function showToast(msg) {
    이벤트 연결 · 시작
    ========================================================== */
 function bindEvents() {
-  els.btnLoad.addEventListener('click', () => loadModel(state.selectedModel));
+  els.btnLoad.addEventListener('click', () => loadModel(selectedModelId()));
   els.btnSettings.addEventListener('click', openSheet);
   els.btnCloseSheet.addEventListener('click', closeSheet);
   els.sheetBackdrop.addEventListener('click', (e) => { if (e.target === els.sheetBackdrop) closeSheet(); });
   els.modelChip.addEventListener('click', showSetup);
+
+  $$('button', els.modeSeg).forEach((b) => {
+    b.addEventListener('click', () => selectMode(b.dataset.mode));
+  });
 
   els.btnSend.addEventListener('click', onSendClick);
   els.input.addEventListener('input', autoGrow);
@@ -1556,7 +2148,7 @@ function bindEvents() {
   els.btnCancelLoad.addEventListener('click', cancelLoad);
   els.btnCloseError.addEventListener('click', hideLoader);
   els.btnRetryLoad.addEventListener('click', () => {
-    const id = state.selectedModel;
+    const id = selectedModelId();
     hideLoader();
     loadModel(id);
   });
@@ -1589,7 +2181,11 @@ function bindEvents() {
 async function refreshDiag(env) {
   const diag = await runDiagnostics(env);
   state.diag = diag;
-  renderDiag(diag);
+  if (!state.wasmSupport) state.wasmSupport = checkWasmSupport();
+  state.engineMode = resolveEngineMode();
+  state.autoSwitched = state.modePref === 'auto' && state.engineMode === 'wasm' && diag.level !== 'ok';
+  renderDiag();
+  updateModeUI();
   updateLoadButton();
   updateHeaderSub();
   renderModelList();
@@ -1599,7 +2195,8 @@ async function refreshDiag(env) {
 async function init() {
   bindEvents();
   renderModelList();
-  renderDiag({ level: 'checking' });
+  renderDiag();
+  updateModeUI();
   updateLoadButton();
   updateHeaderSub();
   updateCacheInfo();
@@ -1608,14 +2205,21 @@ async function init() {
     if (navigator.storage && navigator.storage.estimate) state.storage = await navigator.storage.estimate();
   } catch (e) { state.storage = null; }
 
+  state.wasmSupport = checkWasmSupport();
   const diag = await refreshDiag();
-  if (diag.level === 'ok') prefetchWebLLM(); // 엔진을 미리 받아 두고 저장된 모델 표시를 확인
+  if (state.engineMode === 'wasm') prefetchWllama();
+  else if (diag.level === 'ok') prefetchWebLLM();
 }
 
 /* 테스트용 훅 (페이지 동작에는 영향 없음) */
-window.__localAi = { state, diagnose: runDiagnostics, refreshDiag, ensureWebLLM, loadModel, sendMessage, MODELS, WEBLLM_VERSION };
+window.__localAi = {
+  state, diagnose: runDiagnostics, refreshDiag, ensureWebLLM, ensureWllama,
+  loadModel, sendMessage, selectMode, MODELS_GPU, MODELS_CPU,
+  WEBLLM_VERSION, WLLAMA_VERSION
+};
 
 init();
+
 </script>
 </body>
 </html>
