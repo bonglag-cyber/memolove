@@ -1238,6 +1238,114 @@
             .reader-sheet, .rd-sheet-panel { transition-duration: .01ms !important; animation-duration: .01ms !important; }
         }
 
+
+        /* ===================== EPUB 메모 페이지 · 북마크 (v1.1.2) ===================== */
+        .epub-entry-pill {
+            display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+            min-height: 30px; padding: 0 10px; border-radius: 9999px;
+            border: 1px solid var(--paper-border); background: var(--paper-card);
+            color: var(--paper-accent); font-size: 11px; font-weight: 700; line-height: 1;
+            white-space: nowrap; transition: transform .15s ease, background-color .2s ease;
+        }
+        .epub-entry-pill:active { transform: scale(.95); }
+        .epub-pick-btn {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            width: 100%; min-height: 46px; padding: 0 14px; border-radius: 14px;
+            background: var(--paper-accent); color: #ffffff;
+            font-size: 13px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .12); transition: transform .15s ease, opacity .2s ease;
+        }
+        .epub-pick-btn:active { transform: scale(.98); }
+
+        .memo-epub-view { display: flex; flex-direction: column; flex: 1 1 0%; min-height: 0; overflow: hidden; }
+        .memo-epub-bar {
+            flex: 0 0 auto; display: flex; align-items: center; gap: 4px;
+            padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px dashed var(--paper-border);
+        }
+        .memo-epub-chip {
+            flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+            min-height: 28px; min-width: 28px; padding: 0 8px; border-radius: 9999px;
+            border: 1px solid var(--paper-border); background: var(--paper-card);
+            color: var(--paper-accent); font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap;
+            transition: transform .15s ease, background-color .2s ease;
+        }
+        .memo-epub-chip:active { transform: scale(.94); }
+        .memo-epub-chip:disabled { opacity: .32; }
+        .memo-epub-bm-btn { position: relative; padding: 0 6px; font-size: 13px; }
+        .memo-epub-bm-btn.is-active { background: var(--paper-accent); color: #ffffff; border-color: var(--paper-accent); }
+        .memo-epub-bm-badge { font-size: 9.5px; font-weight: 800; margin-left: 1px; letter-spacing: -.02em; }
+        .memo-epub-chapter-name {
+            flex: 1 1 0%; min-width: 0; text-align: center;
+            font-size: 11px; font-weight: 700; color: var(--paper-subtext);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .memo-epub-progress {
+            flex: 0 0 auto; min-width: 28px; text-align: right;
+            font-size: 11px; font-weight: 800; color: var(--paper-accent);
+        }
+        .memo-epub-track { flex: 0 0 auto; height: 2px; border-radius: 9999px; background: var(--paper-border); overflow: hidden; margin-bottom: 6px; }
+        .memo-epub-track span { display: block; height: 100%; width: 0%; border-radius: 9999px; background: var(--paper-accent); transition: width .12s linear; }
+
+        /* 본문은 기존 메모의 .lined-paper-area(줄노트·글꼴·테마)를 그대로 이어받는다 */
+        .memo-epub-scroll {
+            flex: 1 1 0%; min-height: 0; overflow-y: auto; overflow-x: hidden;
+            overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+            touch-action: pan-y; padding-right: 4px;
+        }
+        .memo-epub-content { position: relative; }
+        .memo-epub-chapter { padding-top: var(--memo-line-height); }
+        .memo-epub-chapter:first-child { padding-top: 0; }
+        .memo-epub-p { margin: 0; padding: 0; text-indent: 1em; }
+        .memo-epub-h { margin: 0; padding: 0; text-indent: 0; font-weight: 800; }
+        .memo-epub-h1 { letter-spacing: .01em; }
+        .memo-epub-end { padding-top: var(--memo-line-height); text-align: center; opacity: .55; text-indent: 0; }
+        .memo-epub-loading, .memo-epub-missing { text-indent: 0; opacity: .75; padding: var(--memo-line-height) 0; }
+        .memo-epub-missing p { margin: 0; }
+
+        /* 목차 · 북마크 패널 */
+        .memo-epub-panel-modal { display: flex; align-items: flex-end; justify-content: center; }
+        .memo-epub-panel-box { width: 100%; max-width: 24rem; max-height: 78dvh; display: flex; flex-direction: column; }
+        .memo-epub-panel-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex: 0 0 auto; }
+        .memo-epub-panel-tab {
+            flex: 1 1 0%; min-height: 34px; border-radius: 10px; border: 1px solid var(--paper-border);
+            font-size: 11.5px; font-weight: 700; color: var(--paper-subtext); background: transparent;
+        }
+        .memo-epub-panel-tab.active { background: var(--paper-accent); border-color: var(--paper-accent); color: #ffffff; }
+        .memo-epub-panel-list { flex: 1 1 0%; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+        .memo-epub-toc-item {
+            display: flex; align-items: center; justify-content: flex-start; gap: 8px;
+            width: 100%; text-align: left; padding: 9px 10px; border-radius: 10px;
+            border: 1px solid transparent; color: var(--paper-text); font-size: 12.5px; font-weight: 600;
+        }
+        .memo-epub-toc-item:active { background: rgba(120, 113, 108, .12); }
+        .memo-epub-toc-item.active { border-color: var(--paper-accent); background: rgba(180, 83, 9, .1); color: var(--paper-accent); font-weight: 800; }
+        .memo-epub-toc-no { flex: 0 0 auto; min-width: 16px; font-size: 10px; font-weight: 700; opacity: .6; text-align: right; }
+        .memo-epub-toc-title { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .memo-epub-bm-item {
+            display: flex; align-items: stretch; gap: 0; border-radius: 12px;
+            border: 1px solid var(--paper-border); background: var(--paper-card); overflow: hidden;
+        }
+        .memo-epub-bm-main { flex: 1 1 0%; min-width: 0; text-align: left; padding: 9px 10px; display: flex; flex-direction: column; gap: 2px; }
+        .memo-epub-bm-main:active { background: rgba(120, 113, 108, .12); }
+        .memo-epub-bm-meta { font-size: 11px; font-weight: 800; color: var(--paper-accent); }
+        .memo-epub-bm-preview { font-size: 12px; color: var(--paper-text); opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .memo-epub-bm-del { flex: 0 0 auto; width: 40px; font-size: 12px; font-weight: 700; color: #e11d48; border-left: 1px solid var(--paper-border); }
+        .memo-epub-empty { padding: 18px 6px; text-align: center; font-size: 11.5px; color: var(--paper-subtext); line-height: 1.7; }
+
+        /* 모달의 서재 EPUB 목록 */
+        .memo-epub-lib-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px;
+            border: 1px solid var(--paper-border); background: var(--paper-card); color: var(--paper-text);
+        }
+        .memo-epub-lib-row:active { transform: scale(.99); }
+        .memo-epub-lib-info { display: flex; flex-direction: column; min-width: 0; flex: 1 1 0%; gap: 2px; }
+        .memo-epub-lib-title { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .memo-epub-lib-meta { font-size: 10.5px; font-weight: 600; color: var(--paper-subtext); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .memo-epub-lib-go {
+            flex: 0 0 auto; font-size: 11px; font-weight: 800; padding: 5px 9px; border-radius: 9999px;
+            color: #ffffff; background: var(--paper-accent); white-space: nowrap;
+        }
     </style>
 </head>
 <body data-theme="hanji">
@@ -1307,7 +1415,10 @@
                 <div id="toc-view" class="flex-1 flex flex-col overflow-hidden pt-4 pb-2">
                     <div class="flex items-center justify-between mb-3">
                         <p class="text-[11px] uppercase tracking-[0.2em] font-semibold" style="color: var(--paper-accent);">INDEX &amp; ARCHIVE</p>
-                        <span id="toc-count-label" class="text-xs font-medium" style="color: var(--paper-subtext);">총 0장</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="toc-epub-btn" data-action="open-epub-memo" class="epub-entry-pill" title="EPUB 파일을 줄노트 메모 페이지로 불러와 읽기" aria-label="EPUB 메모로 불러오기">📚 EPUB</button>
+                            <span id="toc-count-label" class="text-xs font-medium" style="color: var(--paper-subtext);">총 0장</span>
+                        </div>
                     </div>
 
                     <!-- 1주일간 고정 유지되는 파스텔 톤 행운 로또 번호 위젯 -->
@@ -1417,6 +1528,22 @@
 
                     <div id="memo-read-view" data-action="edit-memo" title="탭하여 내용 입력·수정"
                         class="lined-paper-area custom-scroll flex-1 overflow-y-auto whitespace-pre-wrap break-words cursor-text pr-1 select-text"></div>
+
+                    <!-- EPUB을 줄노트 메모 페이지로 읽기 (상하 연속 스크롤 · v1.1.2) -->
+                    <div id="memo-epub-view" class="hidden memo-epub-view" role="region" aria-label="EPUB 메모 읽기">
+                        <div id="memo-epub-bar" class="memo-epub-bar">
+                            <button type="button" data-action="memo-epub-panel" id="memo-epub-toc-btn" class="memo-epub-chip" title="목차 · 북마크" aria-label="목차와 북마크">☰ 목차</button>
+                            <button type="button" data-action="memo-epub-toggle-bm" id="memo-epub-bm-btn" class="memo-epub-chip memo-epub-bm-btn" title="현재 위치를 북마크" aria-label="현재 위치 북마크" aria-pressed="false">🔖<span id="memo-epub-bm-badge" class="memo-epub-bm-badge"></span></button>
+                            <span id="memo-epub-chapter" class="memo-epub-chapter-name">불러오는 중…</span>
+                            <span id="memo-epub-progress" class="memo-epub-progress">0%</span>
+                            <button type="button" data-action="memo-epub-prev-ch" id="memo-epub-prev-ch-btn" class="memo-epub-chip" title="이전 장" aria-label="이전 장">‹</button>
+                            <button type="button" data-action="memo-epub-next-ch" id="memo-epub-next-ch-btn" class="memo-epub-chip" title="다음 장" aria-label="다음 장">›</button>
+                        </div>
+                        <div class="memo-epub-track"><span id="memo-epub-progress-fill"></span></div>
+                        <div id="memo-epub-scroll" class="lined-paper-area custom-scroll memo-epub-scroll select-text">
+                            <div id="memo-epub-content" class="memo-epub-content"></div>
+                        </div>
+                    </div>
 
                     <textarea id="memo-content-input" placeholder="탭하여 자유롭게 기록하세요... (인터넷 주소 입력 시 자동 링크)"
                         class="lined-paper-area custom-scroll hidden flex-1 w-full bg-transparent resize-none focus:outline-none pr-1"></textarea>
@@ -1588,6 +1715,12 @@
                 </button>
             </div>
 
+            <div class="mb-4 pb-4 border-b border-stone-400/25">
+                <label class="block text-xs font-bold mb-2 opacity-80">📚 EPUB 책을 메모 페이지로</label>
+                <button type="button" data-action="open-epub-memo" id="settings-epub-memo-btn" class="epub-pick-btn">📚 EPUB 메모로 불러오기</button>
+                <p class="text-[11px] opacity-65 leading-relaxed mt-2">EPUB을 줄노트 메모 페이지로 담아 위아래로 이어 읽습니다. 서재에 저장된 EPUB도 여기서 바로 열 수 있습니다.</p>
+            </div>
+
             <div class="mb-4">
                 <label class="block text-xs font-bold mb-2 opacity-80">글꼴 종류</label>
                 <div class="grid grid-cols-2 gap-2">
@@ -1638,6 +1771,49 @@
                     </label>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== EPUB을 줄노트 메모 페이지로 불러오기 모달 (v1.1.2) ==================== -->
+    <div id="epub-memo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4">
+        <div class="glass-modal w-full max-w-sm rounded-2xl p-5 shadow-2xl max-h-[88dvh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-stone-400/25">
+                <h3 class="text-base font-bold">📚 EPUB을 메모 페이지로</h3>
+                <button type="button" data-action="close-epub-memo" class="p-1.5 rounded-lg hover:bg-stone-500/15" aria-label="닫기">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <label class="epub-pick-btn" id="memo-epub-pick-label">
+                <span>＋ EPUB 파일 불러오기</span>
+                <input type="file" id="memo-epub-input" accept=".epub,application/epub+zip" class="hidden">
+            </label>
+            <p class="text-[11px] opacity-65 leading-relaxed mt-2">고른 EPUB은 줄노트 메모 페이지로 펼쳐져 위아래로 이어 읽을 수 있습니다. 지금 고른 종이 테마와 글꼴(태백은하수체 포함)이 그대로 적용됩니다.</p>
+            <div style="margin-top: 14px;">
+                <label class="block text-xs font-bold mb-2 opacity-80">서재에 저장된 EPUB 책</label>
+                <div id="epub-memo-lib-list" class="flex flex-col gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== EPUB 메모 목차 · 북마크 패널 (v1.1.2) ==================== -->
+    <div id="memo-epub-panel-modal" class="fixed inset-0 z-50 hidden bg-black/45 p-4 memo-epub-panel-modal">
+        <div class="glass-modal rounded-2xl p-4 shadow-2xl memo-epub-panel-box">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-stone-400/25">
+                <h3 id="memo-epub-panel-title" class="text-base font-bold truncate">목차</h3>
+                <button type="button" data-action="close-memo-epub-panel" class="p-1.5 rounded-lg hover:bg-stone-500/15" aria-label="닫기">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="memo-epub-panel-tabs">
+                <button type="button" data-action="memo-epub-tab" data-tab="toc" id="memo-epub-tab-toc" class="memo-epub-panel-tab active">☰ 목차</button>
+                <button type="button" data-action="memo-epub-tab" data-tab="bookmarks" id="memo-epub-tab-bm" class="memo-epub-panel-tab">🔖 북마크 <span id="memo-epub-bm-count">0</span></button>
+            </div>
+            <div id="memo-epub-toc-list" class="memo-epub-panel-list custom-scroll"></div>
+            <div id="memo-epub-bm-list" class="memo-epub-panel-list custom-scroll hidden"></div>
         </div>
     </div>
 
@@ -1890,6 +2066,8 @@
         let isTurning = false;
         let isEditingMemo = false;
         let currentLightboxIndex = 0;
+        const MEMO_EPUB_POS_KEY = 'memolove_memo_epub_pos_v1';
+        const MEMO_EPUB_BM_KEY = 'memolove_memo_epub_bookmarks_v1';
 
         function loadCalendarMemos() {
             try {
@@ -2444,6 +2622,7 @@
         // ==================== 뷰 렌더링 및 편집/읽기 전환 ====================
         function renderCurrentView() {
             if (typeof stopMgTimer === 'function' && mgState && mgState.timerId) stopMgTimer();
+            if (memoEpubState && memoEpubState.dirty) flushMemoEpubPos();
             exitTitleEditMode(true);
             exitEditMode(true);
 
@@ -2498,18 +2677,31 @@
                 renderTitleView(page.title || '');
 
                 const isGamePage = page.type === 'memory_game';
+                const isEpubPage = page.type === 'epub_book';
                 const embeddedGameEl = document.getElementById('embedded-game-view');
                 const photosContainerEl = document.getElementById('memo-photos-container');
+                const epubViewEl = document.getElementById('memo-epub-view');
 
                 if (isGamePage) {
                     addPhotoBtn.classList.add('hidden');
                     photosContainerEl.classList.add('hidden');
                     readViewEl.classList.add('hidden');
                     contentInputEl.classList.add('hidden');
+                    if (epubViewEl) epubViewEl.classList.add('hidden');
                     embeddedGameEl.classList.remove('hidden');
                     initMemoryGame();
+                } else if (isEpubPage) {
+                    addPhotoBtn.classList.add('hidden');
+                    photosContainerEl.classList.add('hidden');
+                    readViewEl.classList.add('hidden');
+                    contentInputEl.classList.add('hidden');
+                    embeddedGameEl.classList.add('hidden');
+                    if (epubViewEl) epubViewEl.classList.remove('hidden');
+                    deletePageBtn.classList.remove('hidden');
+                    renderMemoEpubPage(page);
                 } else {
                     embeddedGameEl.classList.add('hidden');
+                    if (epubViewEl) epubViewEl.classList.add('hidden');
                     readViewEl.classList.remove('hidden');
                     contentInputEl.value = page.content || '';
                     renderMemoPhotos();
@@ -2543,16 +2735,22 @@
 
                 const titleText = p.title && p.title.trim() ? p.title.trim() : `제목 없는 메모 #${idx + 1}`;
                 const photoCount = Array.isArray(p.photos) ? p.photos.length : 0;
+                const isEpubMemo = p.type === 'epub_book';
+                const epubPos = isEpubMemo ? memoEpubPositions[p.bookId] : null;
                 const previewText = p.type === 'memory_game'
                     ? '🎮 미니게임 · 같은 그림 카드 짝 맞추기'
-                    : (p.content && p.content.trim()
-                        ? p.content.trim().replace(/\n+/g, ' ')
-                        : (photoCount > 0 ? `사진 ${photoCount}장 첨부됨` : '내용 없음 (터치하여 열기)'));
+                    : (isEpubMemo
+                        ? ['📚 EPUB', p.author || '', (epubPos && typeof epubPos.pct === 'number' ? epubPos.pct + '% 읽음' : '위아래로 이어 읽기')].filter(Boolean).join(' · ')
+                        : (p.content && p.content.trim()
+                            ? p.content.trim().replace(/\n+/g, ' ')
+                            : (photoCount > 0 ? `사진 ${photoCount}장 첨부됨` : '내용 없음 (터치하여 열기)')));
                 const photoBadge = p.type === 'memory_game'
                     ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 shrink-0">GAME</span>`
-                    : (photoCount > 0
-                        ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-500/15 shrink-0">사진 ${photoCount}</span>`
-                        : '');
+                    : (isEpubMemo
+                        ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0" style="background: rgba(180,83,9,0.12); color: var(--paper-accent);">📚 EPUB</span>`
+                        : (photoCount > 0
+                            ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-500/15 shrink-0">사진 ${photoCount}</span>`
+                            : ''));
 
                 card.innerHTML = `
                     <div class="min-w-0 flex-1">
@@ -2723,6 +2921,10 @@
 
         function enterTitleEditMode() {
             if (currentPageIndex < 0 || isEditingTitle) return;
+            if (pages[currentPageIndex] && pages[currentPageIndex].type === 'epub_book') {
+                showToast('책 제목은 EPUB에서 가져옵니다.');
+                return;
+            }
             isEditingTitle = true;
             titleReadViewEl.classList.add('hidden');
             titleInputEl.classList.remove('hidden');
@@ -2734,7 +2936,7 @@
         function exitTitleEditMode(silent = false) {
             if (!isEditingTitle && silent) return;
             isEditingTitle = false;
-            if (currentPageIndex >= 0 && pages[currentPageIndex]) {
+            if (currentPageIndex >= 0 && pages[currentPageIndex] && pages[currentPageIndex].type !== 'epub_book') {
                 pages[currentPageIndex].title = titleInputEl.value;
                 savePages();
                 renderTitleView(titleInputEl.value);
@@ -2757,6 +2959,11 @@
         function exitEditMode(silent = false) {
             if (!isEditingMemo && silent) return;
             isEditingMemo = false;
+            if (currentPageIndex >= 0 && pages[currentPageIndex] && pages[currentPageIndex].type === 'epub_book') {
+                contentInputEl.classList.add('hidden');
+                readViewEl.classList.add('hidden');
+                return;
+            }
             if (currentPageIndex >= 0 && pages[currentPageIndex]) {
                 pages[currentPageIndex].title = titleInputEl.value;
                 if (pages[currentPageIndex].type !== 'memory_game') {
@@ -2901,7 +3108,19 @@
 
         function openDeleteModal() {
             if (currentPageIndex < 0) return;
+            const page = pages[currentPageIndex];
+            const isEpubPage = !!(page && page.type === 'epub_book');
             const modal = document.getElementById('delete-modal');
+            if (modal) {
+                const titleEl = modal.querySelector('h3');
+                const descEl = modal.querySelector('p');
+                const okBtn = modal.querySelector('[data-action="confirm-delete"]');
+                if (titleEl) titleEl.textContent = isEpubPage ? '이 책을 메모에서 내릴까요?' : '이 페이지를 찢어낼까요?';
+                if (descEl) descEl.textContent = isEpubPage
+                    ? '메모에서 책이 사라집니다. 서재에 저장된 책과 북마크는 그대로 남습니다.'
+                    : '삭제된 페이지는 다시 복구할 수 없습니다.';
+                if (okBtn) okBtn.textContent = isEpubPage ? '메모에서 내리기' : '찢어내기';
+            }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -2915,17 +3134,25 @@
         function confirmDeletePage() {
             closeDeleteModal();
             if (currentPageIndex < 0 || !pages[currentPageIndex]) return;
+            const wasEpub = pages[currentPageIndex].type === 'epub_book';
+            if (wasEpub && memoEpubState.dirty) flushMemoEpubPos();
 
             pages.splice(currentPageIndex, 1);
             savePages();
 
+            if (wasEpub) {
+                memoEpubState.bookId = null;
+                memoEpubState.book = null;
+                memoEpubState.chapters = [];
+                memoEpubState.dirty = false;
+            }
             if (pages.length === 0) {
                 currentPageIndex = -2;
             } else if (currentPageIndex >= pages.length) {
                 currentPageIndex = pages.length - 1;
             }
             renderCurrentView();
-            showToast('페이지를 찢어냈습니다.');
+            showToast(wasEpub ? '메모에서 책을 내렸습니다.' : '페이지를 찢어냈습니다.');
         }
 
         // ==================== 설정 및 JSON 백업/복원 ====================
@@ -2957,6 +3184,7 @@
                 const active = btn.dataset.themeBtn === settings.theme;
                 btn.style.outline = active ? '2px solid var(--paper-accent)' : 'none';
             });
+            if (typeof refreshMemoEpubLayout === 'function') refreshMemoEpubLayout();
         }
 
         function setFontFamily(font) {
@@ -2997,7 +3225,9 @@
                 app: 'page_turn_memo',
                 exportedAt: new Date().toISOString(),
                 settings,
-                pages
+                pages,
+                memoEpubPositions,
+                memoEpubBookmarks
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -3024,7 +3254,9 @@
                     if (!Array.isArray(importedPages)) throw new Error('Invalid format');
                     pages = importedPages.map(p => ({
                         id: (p && p.id) || Date.now() + Math.random(),
-                        type: p && p.type === 'memory_game' ? 'memory_game' : undefined,
+                        type: p && (p.type === 'memory_game' || p.type === 'epub_book') ? p.type : undefined,
+                        bookId: p && p.bookId ? String(p.bookId) : undefined,
+                        author: p && p.author ? String(p.author) : undefined,
                         title: (p && p.title) || '',
                         content: (p && p.content) || '',
                         photos: p && Array.isArray(p.photos) ? p.photos : [],
@@ -3047,6 +3279,23 @@
                         settings = Object.assign({ fontFamily: 'sans', fontSize: 16, theme: 'hanji' }, parsed.settings);
                         saveSettings();
                         applySettings();
+                    }
+                    if (parsed && parsed.memoEpubPositions && typeof parsed.memoEpubPositions === 'object' && !Array.isArray(parsed.memoEpubPositions)) {
+                        memoEpubPositions = Object.assign({}, parsed.memoEpubPositions, memoEpubPositions);
+                        saveMemoEpubStore(MEMO_EPUB_POS_KEY, memoEpubPositions);
+                    }
+                    if (parsed && parsed.memoEpubBookmarks && typeof parsed.memoEpubBookmarks === 'object' && !Array.isArray(parsed.memoEpubBookmarks)) {
+                        Object.keys(parsed.memoEpubBookmarks).forEach(function (bid) {
+                            const incoming = parsed.memoEpubBookmarks[bid];
+                            if (!Array.isArray(incoming)) return;
+                            const cur = memoEpubByBook(memoEpubBookmarks, bid).slice();
+                            const have = new Set(cur.map(function (b) { return b && b.id; }));
+                            incoming.forEach(function (b) {
+                                if (b && b.id && !have.has(b.id)) { cur.push(b); have.add(b.id); }
+                            });
+                            memoEpubBookmarks[bid] = cur;
+                        });
+                        saveMemoEpubStore(MEMO_EPUB_BM_KEY, memoEpubBookmarks);
                     }
                     isEditingTitle = false;
                     isEditingMemo = false;
@@ -3447,18 +3696,583 @@
             initMemoryGame();
         }
 
+        // ==================== EPUB을 메모 페이지로 읽기 · 북마크 (v1.1.2) ====================
+        let memoEpubPositions = loadMemoEpubStore(MEMO_EPUB_POS_KEY);
+        let memoEpubBookmarks = loadMemoEpubStore(MEMO_EPUB_BM_KEY);
+        let memoEpubRenderToken = 0;
+        let memoEpubSaveTimer = null;
+        let memoEpubScrollTicking = false;
+        let memoEpubPanelTab = 'toc';
+        let memoEpubState = {
+            bookId: null, pageIndex: -1, book: null,
+            chapters: [],
+            ratio: 0, pct: 0, chapter: 0, scrollTop: 0, maxScroll: 0,
+            dirty: false
+        };
+
+        function loadMemoEpubStore(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+                }
+            } catch (e) {}
+            return {};
+        }
+        function saveMemoEpubStore(key, val) {
+            try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+        }
+        function clamp01(n) { return Math.max(0, Math.min(1, Number(n) || 0)); }
+        function memoEpubByBook(store, bookId) {
+            const list = store && bookId ? store[bookId] : null;
+            return Array.isArray(list) ? list : [];
+        }
+
+        /* ---------- EPUB 불러오기 ---------- */
+        async function handleMemoEpubFileSelected(event) {
+            const input = event && event.target;
+            const file = input && input.files && input.files[0];
+            if (input) input.value = '';
+            if (!file) return;
+            await importEpubFileToMemo(file);
+        }
+
+        async function importEpubFileToMemo(file) {
+            if (!window.MLReader || typeof window.MLReader.importMemoBook !== 'function') {
+                showToast('EPUB 기능을 사용할 수 없습니다.');
+                return;
+            }
+            showToast('EPUB을 메모 페이지로 불러오는 중…');
+            let info = null;
+            try {
+                info = await window.MLReader.importMemoBook(file);
+            } catch (err) {
+                showToast('EPUB을 읽지 못했습니다. ' + ((err && err.message) ? err.message : '파일을 확인해 주세요.'));
+                return;
+            }
+            if (!info) { showToast('EPUB을 읽지 못했습니다.'); return; }
+            closeEpubMemoModal();
+            closeSettingsModal();
+            openEpubMemoBookPage(info.id, info);
+        }
+
+        async function openMemoEpubFromLibrary(bookId) {
+            if (!bookId) return;
+            let info = null;
+            try {
+                if (window.MLReader && typeof window.MLReader.getMemoBook === 'function') {
+                    const book = await window.MLReader.getMemoBook(bookId);
+                    if (book) info = { id: book.id, title: book.title, author: book.author };
+                }
+            } catch (e) {}
+            if (!info) { showToast('책을 찾을 수 없습니다.'); return; }
+            closeEpubMemoModal();
+            closeSettingsModal();
+            openEpubMemoBookPage(info.id, info);
+        }
+
+        function openEpubMemoBookPage(bookId, info) {
+            if (!bookId) return;
+            if (isEditingTitle) exitTitleEditMode();
+            if (isEditingMemo) exitEditMode();
+            let idx = pages.findIndex(p => p && p.type === 'epub_book' && p.bookId === bookId);
+            if (idx < 0) {
+                const newPage = {
+                    id: Date.now(),
+                    type: 'epub_book',
+                    bookId: String(bookId),
+                    title: (info && info.title) || 'EPUB 책',
+                    author: (info && info.author) || '',
+                    content: '',
+                    photos: [],
+                    date: formatHeaderDateHtml(new Date()),
+                    ribbonIndex: pages.length % RIBBON_COLORS.length
+                };
+                pages.push(newPage);
+                if (!savePages()) {
+                    pages.pop();
+                    showToast('저장 공간이 부족해 책을 추가하지 못했습니다.');
+                    return;
+                }
+                idx = pages.length - 1;
+                showToast('EPUB을 메모 페이지에 담았습니다.');
+            }
+            if (currentPageIndex === idx) {
+                renderMemoEpubPage(pages[idx]);
+                return;
+            }
+            if (isTurning) return;
+            animatePageTurn(idx > currentPageIndex ? 'next' : 'prev', idx);
+        }
+
+        /* ---------- EPUB 불러오기 모달 ---------- */
+        async function openEpubMemoModal() {
+            const modal = document.getElementById('epub-memo-modal');
+            if (!modal) return;
+            closeSettingsModal();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const listEl = document.getElementById('epub-memo-lib-list');
+            if (listEl) listEl.innerHTML = '<p class="memo-epub-empty">서재를 살펴보는 중…</p>';
+            let list = [];
+            try {
+                if (window.MLReader && typeof window.MLReader.listMemoBooks === 'function') {
+                    list = (await window.MLReader.listMemoBooks()) || [];
+                }
+            } catch (e) { list = []; }
+            renderEpubMemoLibList(list);
+        }
+        function closeEpubMemoModal() {
+            const modal = document.getElementById('epub-memo-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        function renderEpubMemoLibList(list) {
+            const listEl = document.getElementById('epub-memo-lib-list');
+            if (!listEl) return;
+            if (!list || !list.length) {
+                listEl.innerHTML = '<p class="memo-epub-empty">서재에 저장된 EPUB이 없습니다.<br>위의 「＋ EPUB 파일 불러오기」로 첫 책을 담아 보세요.</p>';
+                return;
+            }
+            listEl.innerHTML = list.map(function (b) {
+                const inMemo = pages.some(function (p) { return p && p.type === 'epub_book' && p.bookId === b.id; });
+                const pos = memoEpubPositions[b.id];
+                const bits = [];
+                if (b.author) bits.push(b.author);
+                bits.push('EPUB');
+                bits.push((b.chapters || 0) + '장');
+                if (pos && typeof pos.pct === 'number') bits.push(pos.pct + '% 읽음');
+                return '<button type="button" class="memo-epub-lib-row" data-action="memo-epub-from-lib" data-book-id="' + escapeHtml(b.id) + '">' +
+                    '<span class="memo-epub-lib-info">' +
+                        '<span class="memo-epub-lib-title">' + escapeHtml(b.title || '제목 없는 책') + '</span>' +
+                        '<span class="memo-epub-lib-meta">' + escapeHtml(bits.join(' · ')) + '</span>' +
+                    '</span>' +
+                    '<span class="memo-epub-lib-go">' + (inMemo ? '이어 읽기' : '메모로 열기') + '</span>' +
+                '</button>';
+            }).join('');
+        }
+
+        /* ---------- EPUB 본문 렌더 (줄노트 메모 페이지) ---------- */
+        function getBookChapterTitle(book, i) {
+            const chapters = (book && Array.isArray(book.chapters)) ? book.chapters : [];
+            if (i < 0 || i >= chapters.length) return '';
+            const toc = (book && Array.isArray(book.toc)) ? book.toc : [];
+            for (let k = 0; k < toc.length; k++) {
+                if (toc[k] && Number(toc[k].chapterIndex) === Number(i) && toc[k].title) return String(toc[k].title);
+            }
+            return String(chapters[i].title || ('제 ' + (i + 1) + '장'));
+        }
+
+        function buildMemoEpubContentHtml(book) {
+            const chapters = (book && Array.isArray(book.chapters)) ? book.chapters : [];
+            const parts = [];
+            for (let i = 0; i < chapters.length; i++) {
+                const ch = chapters[i] || {};
+                const paras = Array.isArray(ch.paragraphs) ? ch.paragraphs : [];
+                const title = getBookChapterTitle(book, i) || ('제 ' + (i + 1) + '장');
+                parts.push('<section class="memo-epub-chapter" data-ch="' + i + '" id="memo-epub-ch-' + i + '">');
+                let hasTitleHeading = false;
+                for (let k = 0; k < Math.min(paras.length, 4); k++) {
+                    const p = paras[k];
+                    if (p && p.h >= 1 && p.t && (p.t === title || p.t.indexOf(title) >= 0 || title.indexOf(p.t) >= 0)) { hasTitleHeading = true; break; }
+                }
+                if (!hasTitleHeading && title) parts.push('<div class="memo-epub-h memo-epub-h1">' + escapeHtml(title) + '</div>');
+                for (let p = 0; p < paras.length; p++) {
+                    const pp = paras[p];
+                    if (!pp || !pp.t) continue;
+                    const t = escapeHtml(pp.t);
+                    if (pp.h === 1) parts.push('<div class="memo-epub-h memo-epub-h1">' + t + '</div>');
+                    else if (pp.h === 2) parts.push('<div class="memo-epub-h memo-epub-h2">' + t + '</div>');
+                    else if (pp.h === 3) parts.push('<div class="memo-epub-h memo-epub-h3">' + t + '</div>');
+                    else parts.push('<p class="memo-epub-p">' + t + '</p>');
+                }
+                parts.push('</section>');
+            }
+            if (chapters.length) parts.push('<div class="memo-epub-end">— 《' + escapeHtml(book.title || '') + '》 끝 —</div>');
+            return parts.join('');
+        }
+
+        function setMemoEpubBarText(title, pctText) {
+            const tEl = document.getElementById('memo-epub-chapter');
+            const pEl = document.getElementById('memo-epub-progress');
+            if (tEl) { tEl.textContent = title || ''; tEl.title = title || ''; }
+            if (pEl) pEl.textContent = pctText || '0%';
+        }
+
+        async function renderMemoEpubPage(page) {
+            const token = ++memoEpubRenderToken;
+            const scrollEl = document.getElementById('memo-epub-scroll');
+            const contentEl = document.getElementById('memo-epub-content');
+            if (!scrollEl || !contentEl) return;
+            const bookId = page && page.bookId ? page.bookId : '';
+            memoEpubState.bookId = bookId;
+            memoEpubState.pageIndex = currentPageIndex;
+            memoEpubState.book = null;
+            memoEpubState.chapters = [];
+            memoEpubState.ratio = 0; memoEpubState.pct = 0; memoEpubState.chapter = 0;
+            memoEpubState.scrollTop = 0; memoEpubState.maxScroll = 0; memoEpubState.dirty = false;
+            contentEl.innerHTML = '<p class="memo-epub-loading">책을 펼치는 중…</p>';
+            scrollEl.scrollTop = 0;
+            setMemoEpubBarText('불러오는 중…', '0%');
+            const fill0 = document.getElementById('memo-epub-progress-fill');
+            if (fill0) fill0.style.width = '0%';
+            updateMemoEpubBookmarkUi();
+
+            let book = null;
+            try {
+                if (window.MLReader && typeof window.MLReader.getMemoBook === 'function') {
+                    book = await window.MLReader.getMemoBook(bookId);
+                }
+            } catch (e) { book = null; }
+            if (token !== memoEpubRenderToken || currentPageIndex !== memoEpubState.pageIndex) return;
+
+            if (!book) {
+                contentEl.innerHTML = '<div class="memo-epub-missing">' +
+                    '<p>『' + escapeHtml(page && page.title ? page.title : '책') + '』의 본문을 찾을 수 없습니다.</p>' +
+                    '<p>「📚 EPUB」에서 이 책을 다시 불러와 주세요.</p></div>';
+                setMemoEpubBarText('본문 없음', '–');
+                return;
+            }
+            memoEpubState.book = book;
+            contentEl.innerHTML = buildMemoEpubContentHtml(book);
+            memoEpubState.chapters = Array.from(contentEl.querySelectorAll('.memo-epub-chapter'));
+
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            if (token !== memoEpubRenderToken || currentPageIndex !== memoEpubState.pageIndex) return;
+
+            const savedPos = memoEpubPositions[bookId];
+            const max = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+            let target = 0;
+            if (savedPos) {
+                if (typeof savedPos.scrollTop === 'number' && typeof savedPos.maxScroll === 'number' && Math.abs(savedPos.maxScroll - max) <= 4) {
+                    target = savedPos.scrollTop;
+                } else if (typeof savedPos.ratio === 'number') {
+                    target = savedPos.ratio * max;
+                } else if (typeof savedPos.scrollTop === 'number') {
+                    target = savedPos.scrollTop;
+                }
+            }
+            scrollEl.scrollTop = Math.max(0, Math.min(max, target));
+            updateMemoEpubMeta();
+            memoEpubState.dirty = false;
+            updateMemoEpubBookmarkUi();
+        }
+
+        /* ---------- 스크롤 · 진행률 · 위치 저장 ---------- */
+        function onMemoEpubScroll() {
+            if (memoEpubScrollTicking) return;
+            memoEpubScrollTicking = true;
+            requestAnimationFrame(function () {
+                memoEpubScrollTicking = false;
+                if (currentPageIndex < 0 || !pages[currentPageIndex] || pages[currentPageIndex].type !== 'epub_book') return;
+                if (!memoEpubState.book) return;
+                updateMemoEpubMeta();
+                scheduleSaveMemoEpubPos();
+            });
+        }
+
+        function updateMemoEpubMeta() {
+            const scrollEl = document.getElementById('memo-epub-scroll');
+            if (!scrollEl) return;
+            const max = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+            const st = Math.max(0, Math.min(max, scrollEl.scrollTop));
+            const ratio = max > 0 ? st / max : 0;
+            const pct = Math.round(ratio * 100);
+            const chapters = memoEpubState.chapters || [];
+            let curCh = 0;
+            for (let i = 0; i < chapters.length; i++) {
+                if (chapters[i].offsetTop <= st + 24) curCh = i; else break;
+            }
+            memoEpubState.ratio = ratio;
+            memoEpubState.pct = pct;
+            memoEpubState.chapter = curCh;
+            memoEpubState.scrollTop = st;
+            memoEpubState.maxScroll = max;
+            const chapterTitle = getBookChapterTitle(memoEpubState.book, curCh) || '';
+            setMemoEpubBarText(chapterTitle, pct + '%');
+            const fill = document.getElementById('memo-epub-progress-fill');
+            if (fill) fill.style.width = (max > 0 ? ratio * 100 : 100).toFixed(1) + '%';
+            const prevBtn = document.getElementById('memo-epub-prev-ch-btn');
+            const nextBtn = document.getElementById('memo-epub-next-ch-btn');
+            if (prevBtn) prevBtn.disabled = chapters.length === 0 || curCh <= 0;
+            if (nextBtn) nextBtn.disabled = chapters.length === 0 || curCh >= chapters.length - 1;
+            updateMemoEpubBookmarkUi();
+            const tocList = document.getElementById('memo-epub-toc-list');
+            if (tocList) {
+                tocList.querySelectorAll('.memo-epub-toc-item').forEach(function (btn) {
+                    btn.classList.toggle('active', Number(btn.dataset.ch) === curCh);
+                });
+            }
+        }
+
+        function scheduleSaveMemoEpubPos() {
+            memoEpubState.dirty = true;
+            if (memoEpubSaveTimer) clearTimeout(memoEpubSaveTimer);
+            memoEpubSaveTimer = setTimeout(function () {
+                memoEpubSaveTimer = null;
+                flushMemoEpubPos();
+            }, 220);
+        }
+
+        function flushMemoEpubPos() {
+            if (!memoEpubState.bookId) { memoEpubState.dirty = false; return; }
+            memoEpubPositions[memoEpubState.bookId] = {
+                ratio: memoEpubState.ratio,
+                pct: memoEpubState.pct,
+                chapter: memoEpubState.chapter,
+                scrollTop: Math.round(memoEpubState.scrollTop),
+                maxScroll: Math.round(memoEpubState.maxScroll),
+                updatedAt: Date.now()
+            };
+            saveMemoEpubStore(MEMO_EPUB_POS_KEY, memoEpubPositions);
+            memoEpubState.dirty = false;
+        }
+
+        function refreshMemoEpubLayout() {
+            if (currentPageIndex < 0 || !pages[currentPageIndex] || pages[currentPageIndex].type !== 'epub_book') return;
+            if (!memoEpubState.book) return;
+            const scrollEl = document.getElementById('memo-epub-scroll');
+            if (!scrollEl) return;
+            const ratio = typeof memoEpubState.ratio === 'number' ? memoEpubState.ratio : 0;
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    if (currentPageIndex < 0 || !pages[currentPageIndex] || pages[currentPageIndex].type !== 'epub_book') return;
+                    const max2 = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+                    scrollEl.scrollTop = Math.round(ratio * max2);
+                    updateMemoEpubMeta();
+                    scheduleSaveMemoEpubPos();
+                });
+            });
+        }
+
+        /* ---------- 장 이동 (연속 상하 스크롤 위에서 장머리로 이동) ---------- */
+        function jumpToMemoEpubChapter(idx) {
+            const chapters = memoEpubState.chapters || [];
+            if (!chapters.length) return;
+            const target = Math.max(0, Math.min(chapters.length - 1, idx));
+            const scrollEl = document.getElementById('memo-epub-scroll');
+            if (!scrollEl) return;
+            const max = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+            const top = Math.max(0, Math.min(max, chapters[target].offsetTop - 2));
+            scrollEl.scrollTop = top;
+            updateMemoEpubMeta();
+            scheduleSaveMemoEpubPos();
+        }
+        function stepMemoEpubChapter(delta) {
+            const chapters = memoEpubState.chapters || [];
+            if (!chapters.length) return;
+            const cur = typeof memoEpubState.chapter === 'number' ? memoEpubState.chapter : 0;
+            jumpToMemoEpubChapter(cur + delta);
+        }
+
+        /* ---------- 북마크 ---------- */
+        function memoEpubPreviewText() {
+            const scrollEl = document.getElementById('memo-epub-scroll');
+            const contentEl = document.getElementById('memo-epub-content');
+            if (!scrollEl || !contentEl) return '';
+            const st = scrollEl.scrollTop;
+            const nodes = contentEl.querySelectorAll('.memo-epub-p, .memo-epub-h');
+            let text = '';
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                if (n.offsetTop + n.offsetHeight > st + 4) {
+                    text = String(n.textContent || '').replace(/\s+/g, ' ').trim();
+                    break;
+                }
+            }
+            if (!text) {
+                const first = contentEl.querySelector('.memo-epub-p, .memo-epub-h');
+                text = first ? String(first.textContent || '').replace(/\s+/g, ' ').trim() : '';
+            }
+            if (text.length > 46) text = text.slice(0, 45) + '…';
+            return text;
+        }
+
+        function findMemoEpubBookmarkNear(list, ratio, scrollTop) {
+            const tolRatio = 0.012;
+            for (let i = 0; i < list.length; i++) {
+                const b = list[i];
+                if (!b) continue;
+                if (typeof b.ratio === 'number' && Math.abs(b.ratio - ratio) <= tolRatio) return b;
+                if (typeof b.scrollTop === 'number' && Math.abs(b.scrollTop - scrollTop) <= 40) return b;
+            }
+            return null;
+        }
+
+        function toggleMemoEpubBookmark() {
+            if (!memoEpubState.bookId || !memoEpubState.book) return;
+            const bookId = memoEpubState.bookId;
+            const list = memoEpubByBook(memoEpubBookmarks, bookId).slice();
+            const existing = findMemoEpubBookmarkNear(list, memoEpubState.ratio, memoEpubState.scrollTop);
+            if (existing) {
+                memoEpubBookmarks[bookId] = list.filter(function (b) { return b && b.id !== existing.id; });
+                saveMemoEpubStore(MEMO_EPUB_BM_KEY, memoEpubBookmarks);
+                updateMemoEpubBookmarkUi();
+                showToast('🔖 북마크를 해제했습니다.');
+                return;
+            }
+            const chapterIdx = memoEpubState.chapter || 0;
+            const bm = {
+                id: 'bm-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36),
+                bookId: bookId,
+                ratio: memoEpubState.ratio,
+                pct: memoEpubState.pct,
+                chapter: chapterIdx,
+                chapterTitle: getBookChapterTitle(memoEpubState.book, chapterIdx),
+                scrollTop: Math.round(memoEpubState.scrollTop),
+                maxScroll: Math.round(memoEpubState.maxScroll),
+                preview: memoEpubPreviewText(),
+                createdAt: Date.now()
+            };
+            list.push(bm);
+            list.sort(function (a, b) { return (a.ratio || 0) - (b.ratio || 0); });
+            memoEpubBookmarks[bookId] = list;
+            saveMemoEpubStore(MEMO_EPUB_BM_KEY, memoEpubBookmarks);
+            updateMemoEpubBookmarkUi();
+            showToast('🔖 북마크를 추가했습니다. (' + list.length + '개)');
+        }
+
+        function updateMemoEpubBookmarkUi() {
+            const btn = document.getElementById('memo-epub-bm-btn');
+            const badge = document.getElementById('memo-epub-bm-badge');
+            const list = memoEpubState.bookId ? memoEpubByBook(memoEpubBookmarks, memoEpubState.bookId) : [];
+            const near = (memoEpubState.book && list.length) ? findMemoEpubBookmarkNear(list, memoEpubState.ratio, memoEpubState.scrollTop) : null;
+            if (btn) {
+                btn.classList.toggle('is-active', !!near);
+                btn.setAttribute('aria-pressed', near ? 'true' : 'false');
+                btn.title = near ? '현재 위치 북마크 해제' : '현재 위치를 북마크';
+            }
+            if (badge) badge.textContent = list.length > 0 ? String(list.length) : '';
+            const countEl = document.getElementById('memo-epub-bm-count');
+            if (countEl) countEl.textContent = String(list.length);
+        }
+
+        function jumpToMemoEpubBookmark(bmId) {
+            const list = memoEpubByBook(memoEpubBookmarks, memoEpubState.bookId);
+            const bm = list.find(function (b) { return b && b.id === bmId; });
+            if (!bm) return;
+            const scrollEl = document.getElementById('memo-epub-scroll');
+            if (!scrollEl) return;
+            const max = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+            let target;
+            if (typeof bm.scrollTop === 'number' && typeof bm.maxScroll === 'number' && Math.abs(bm.maxScroll - max) <= 4) target = bm.scrollTop;
+            else if (typeof bm.ratio === 'number') target = bm.ratio * max;
+            else target = bm.scrollTop || 0;
+            target = Math.max(0, Math.min(max, target));
+            closeMemoEpubPanel();
+            scrollEl.scrollTop = target;
+            updateMemoEpubMeta();
+            scheduleSaveMemoEpubPos();
+            showToast('🔖 북마크 위치로 이동했습니다.');
+        }
+
+        function deleteMemoEpubBookmark(bmId) {
+            const bookId = memoEpubState.bookId;
+            if (!bookId) return;
+            const list = memoEpubByBook(memoEpubBookmarks, bookId);
+            memoEpubBookmarks[bookId] = list.filter(function (b) { return b && b.id !== bmId; });
+            saveMemoEpubStore(MEMO_EPUB_BM_KEY, memoEpubBookmarks);
+            updateMemoEpubBookmarkUi();
+            renderMemoEpubBookmarkList();
+            showToast('🔖 북마크를 삭제했습니다.');
+        }
+
+        /* ---------- 목차 · 북마크 패널 ---------- */
+        function openMemoEpubPanel(tab) {
+            const modal = document.getElementById('memo-epub-panel-modal');
+            if (!modal || !memoEpubState.book) return;
+            const titleEl = document.getElementById('memo-epub-panel-title');
+            if (titleEl) titleEl.textContent = '『' + (memoEpubState.book.title || '책') + '』';
+            renderMemoEpubTocList();
+            renderMemoEpubBookmarkList();
+            setMemoEpubPanelTab(tab || 'toc');
+            modal.classList.remove('hidden');
+        }
+        function closeMemoEpubPanel() {
+            const modal = document.getElementById('memo-epub-panel-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+        function setMemoEpubPanelTab(tab) {
+            memoEpubPanelTab = tab === 'bookmarks' ? 'bookmarks' : 'toc';
+            const tocTab = document.getElementById('memo-epub-tab-toc');
+            const bmTab = document.getElementById('memo-epub-tab-bm');
+            const tocList = document.getElementById('memo-epub-toc-list');
+            const bmList = document.getElementById('memo-epub-bm-list');
+            if (tocTab) tocTab.classList.toggle('active', memoEpubPanelTab === 'toc');
+            if (bmTab) bmTab.classList.toggle('active', memoEpubPanelTab === 'bookmarks');
+            if (tocList) tocList.classList.toggle('hidden', memoEpubPanelTab !== 'toc');
+            if (bmList) bmList.classList.toggle('hidden', memoEpubPanelTab !== 'bookmarks');
+            if (memoEpubPanelTab === 'bookmarks') renderMemoEpubBookmarkList();
+        }
+        function renderMemoEpubTocList() {
+            const listEl = document.getElementById('memo-epub-toc-list');
+            if (!listEl) return;
+            const book = memoEpubState.book;
+            const chapters = (book && Array.isArray(book.chapters)) ? book.chapters : [];
+            const items = [];
+            const seen = {};
+            if (book && Array.isArray(book.toc) && book.toc.length) {
+                book.toc.forEach(function (t) {
+                    if (!t || t.chapterIndex == null) return;
+                    const ci = Number(t.chapterIndex);
+                    if (isNaN(ci) || ci < 0 || ci >= chapters.length || seen[ci]) return;
+                    seen[ci] = true;
+                    items.push({ ch: ci, title: String(t.title || getBookChapterTitle(book, ci)) });
+                });
+            }
+            for (let i = 0; i < chapters.length; i++) {
+                if (!seen[i]) items.push({ ch: i, title: getBookChapterTitle(book, i) });
+            }
+            if (!items.length) {
+                listEl.innerHTML = '<p class="memo-epub-empty">목차 정보가 없습니다.</p>';
+                return;
+            }
+            const curCh = memoEpubState.chapter || 0;
+            listEl.innerHTML = items.map(function (it) {
+                return '<button type="button" class="memo-epub-toc-item' + (it.ch === curCh ? ' active' : '') + '" data-action="memo-epub-jump" data-ch="' + it.ch + '">' +
+                    '<span class="memo-epub-toc-no">' + (it.ch + 1) + '</span>' +
+                    '<span class="memo-epub-toc-title">' + escapeHtml(it.title) + '</span></button>';
+            }).join('');
+        }
+        function renderMemoEpubBookmarkList() {
+            const listEl = document.getElementById('memo-epub-bm-list');
+            const countEl = document.getElementById('memo-epub-bm-count');
+            const list = memoEpubState.bookId ? memoEpubByBook(memoEpubBookmarks, memoEpubState.bookId) : [];
+            if (countEl) countEl.textContent = String(list.length);
+            if (!listEl) return;
+            if (!list.length) {
+                listEl.innerHTML = '<p class="memo-epub-empty">아직 북마크가 없습니다.<br>읽는 중에 책갈피(🔖) 버튼을 누르면<br>지금 위치가 여기에 저장됩니다.</p>';
+                return;
+            }
+            listEl.innerHTML = list.map(function (b) {
+                const chTitle = b.chapterTitle || getBookChapterTitle(memoEpubState.book, b.chapter || 0);
+                const meta = '🔖 ' + chTitle + ' · ' + (typeof b.pct === 'number' ? b.pct : 0) + '%';
+                return '<div class="memo-epub-bm-item" data-bm-id="' + escapeHtml(b.id) + '">' +
+                    '<button type="button" class="memo-epub-bm-main" data-action="memo-epub-bm-jump" data-bm="' + escapeHtml(b.id) + '">' +
+                        '<span class="memo-epub-bm-meta">' + escapeHtml(meta) + '</span>' +
+                        '<span class="memo-epub-bm-preview">' + escapeHtml(b.preview || '') + '</span>' +
+                    '</button>' +
+                    '<button type="button" class="memo-epub-bm-del" data-action="memo-epub-bm-del" data-bm="' + escapeHtml(b.id) + '" aria-label="북마크 삭제" title="북마크 삭제">✕</button>' +
+                '</div>';
+            }).join('');
+        }
+
         // ==================== 이벤트 위임 · 제스처 · 초기화 ====================
         function closeAllTransientModals() {
             closeDeleteModal();
             closeSettingsModal();
             closePhotoLightbox();
+            closeEpubMemoModal();
+            closeMemoEpubPanel();
             const winModal = document.getElementById('mg-win-modal');
             if (winModal && !winModal.classList.contains('hidden')) closeMgWinModal();
             else hideMgWinModal();
         }
 
         function isOverlayOpen() {
-            return ['delete-modal', 'mg-win-modal', 'photo-lightbox-modal', 'settings-modal'].some(id => {
+            return ['delete-modal', 'mg-win-modal', 'photo-lightbox-modal', 'settings-modal', 'epub-memo-modal', 'memo-epub-panel-modal'].some(id => {
                 const el = document.getElementById(id);
                 return el && !el.classList.contains('hidden');
             });
@@ -3506,7 +4320,19 @@
             'select-date': (el) => selectCalendarDate(el.dataset.date),
             'prev-page': () => turnPrevPage(),
             'next-page': () => turnNextPage(),
-            'open-reader': () => { if (window.MLReader) window.MLReader.open(); }
+            'open-reader': () => { if (window.MLReader) window.MLReader.open(); },
+            'open-epub-memo': () => openEpubMemoModal(),
+            'close-epub-memo': () => closeEpubMemoModal(),
+            'memo-epub-from-lib': (el) => openMemoEpubFromLibrary(el.dataset.bookId),
+            'memo-epub-panel': () => openMemoEpubPanel('toc'),
+            'memo-epub-tab': (el) => setMemoEpubPanelTab(el.dataset.tab),
+            'close-memo-epub-panel': () => closeMemoEpubPanel(),
+            'memo-epub-toggle-bm': () => toggleMemoEpubBookmark(),
+            'memo-epub-bm-jump': (el) => jumpToMemoEpubBookmark(el.dataset.bm),
+            'memo-epub-bm-del': (el) => deleteMemoEpubBookmark(el.dataset.bm),
+            'memo-epub-jump': (el) => { jumpToMemoEpubChapter(Number(el.dataset.ch)); closeMemoEpubPanel(); },
+            'memo-epub-prev-ch': () => stepMemoEpubChapter(-1),
+            'memo-epub-next-ch': () => stepMemoEpubChapter(1)
         };
 
         function findActionTarget(node) {
@@ -3647,17 +4473,23 @@
 
         const photoInput = document.getElementById('memo-photo-input');
         if (photoInput) photoInput.addEventListener('change', handlePhotoFilesSelected);
+        const memoEpubInput = document.getElementById('memo-epub-input');
+        if (memoEpubInput) memoEpubInput.addEventListener('change', handleMemoEpubFileSelected);
+        const memoEpubScrollEl = document.getElementById('memo-epub-scroll');
+        if (memoEpubScrollEl) memoEpubScrollEl.addEventListener('scroll', onMemoEpubScroll, { passive: true });
         const importInput = document.getElementById('import-json-input');
         if (importInput) importInput.addEventListener('change', importBackupJson);
 
         window.addEventListener('pagehide', function () {
             if (isEditingTitle) exitTitleEditMode();
             if (isEditingMemo) exitEditMode();
+            if (memoEpubState.dirty) flushMemoEpubPos();
         });
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) {
                 if (isEditingTitle) exitTitleEditMode();
                 if (isEditingMemo) exitEditMode();
+                if (memoEpubState.dirty) flushMemoEpubPos();
             }
         });
         document.addEventListener('fullscreenchange', updateFullscreenIcon);
@@ -3937,6 +4769,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (!body) return { paragraphs: [], title: '' };
         var junk = body.querySelectorAll('script,style,noscript,iframe,object,embed,form,input,button,select,textarea,svg,video,audio,canvas,nav');
         for (var j = 0; j < junk.length; j++) { try { junk[j].remove(); } catch (e) { } }
+        var brs = body.querySelectorAll('br');
+        for (var b = 0; b < brs.length; b++) { try { brs[b].parentNode.replaceChild(document.createTextNode(' '), brs[b]); } catch (e) { } }
         var blocks = body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote,pre');
         var paragraphs = [];
         var blockTags = { p: 1, h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1, li: 1, blockquote: 1, pre: 1 };
@@ -5840,12 +6674,78 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         try { await ensureLibraryLoaded(); } catch (e) { books = [buildSampleBook()]; }
     }
 
+    /* ======================================================================
+       메모 페이지 EPUB 불러오기(v1.1.2)용 API — 파서·서재(IndexedDB) 재사용
+       ====================================================================== */
+    function memoBookIdFrom(filename, size, title) {
+        var s = String(filename || '') + '|' + String(size || 0) + '|' + String(title || '');
+        var h = 5381;
+        for (var i = 0; i < s.length; i++) { h = (((h << 5) + h) + s.charCodeAt(i)) >>> 0; }
+        return 'epub-memo-' + h.toString(16) + '-' + (Number(size) || 0).toString(16);
+    }
+
+    async function importMemoBook(file) {
+        if (!file) throw new Error('파일이 없습니다.');
+        var buf = await file.arrayBuffer();
+        var parsed = await parseEpubBook(buf, file.name || 'book.epub');
+        var id = memoBookIdFrom(file.name, file.size, parsed.title);
+        await ensureLibraryLoaded();
+        var existing = null;
+        for (var i = 0; i < books.length; i++) { if (books[i] && books[i].id === id) { existing = books[i]; break; } }
+        var book = {
+            id: id,
+            title: parsed.title,
+            author: parsed.author || '',
+            format: parsed.format || 'epub',
+            filename: file.name || '',
+            size: file.size || 0,
+            addedAt: existing ? (existing.addedAt || Date.now()) : Date.now(),
+            lastReadAt: Date.now(),
+            chapters: parsed.chapters,
+            toc: parsed.toc,
+            totalChars: parsed.totalChars || 0
+        };
+        var ok = await storeBook(book);
+        if (!ok) throw new Error('책을 저장하지 못했습니다.');
+        books = books.filter(function (b) { return b.id !== id; });
+        books.push(book);
+        return {
+            id: book.id, title: book.title, author: book.author, format: book.format,
+            chapters: book.chapters.length, toc: book.toc ? book.toc.length : 0, totalChars: book.totalChars
+        };
+    }
+
+    async function getMemoBook(id) {
+        if (!id) return null;
+        await ensureLibraryLoaded();
+        for (var i = 0; i < books.length; i++) { if (books[i] && books[i].id === id) return books[i]; }
+        try { await refreshLibrary(); } catch (e) { }
+        for (var j = 0; j < books.length; j++) { if (books[j] && books[j].id === id) return books[j]; }
+        return null;
+    }
+
+    async function listMemoBooks() {
+        await ensureLibraryLoaded();
+        return books.filter(function (b) { return b && !b.builtin && b.format === 'epub'; })
+            .map(function (b) {
+                return {
+                    id: b.id, title: b.title, author: b.author || '',
+                    chapters: b.chapters ? b.chapters.length : 0,
+                    totalChars: b.totalChars || 0, addedAt: b.addedAt || 0
+                };
+            })
+            .sort(function (a, b) { return (b.addedAt || 0) - (a.addedAt || 0); });
+    }
+
     window.MLReader = {
         open: openReader,
         close: closeReader,
         isOpen: isOpen,
         setMode: function (m) { setMode(m); if (m === 'book') ensureBookOpened(); },
         openBook: function (id, opt) { return openBook(id, opt); },
+        importMemoBook: importMemoBook,
+        getMemoBook: getMemoBook,
+        listMemoBooks: listMemoBooks,
         showLibrary: showLibrary,
         hideLibrary: hideLibrary,
         openToc: openTocPanel,
