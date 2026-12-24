@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 웹 폰트/외부 링크 대비 -->
+    <!-- RSS 피드 조회 및 외부 링크 대비 (메모·책·RSS 캐시는 앱 안에만 저장) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -11,7 +11,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:hardwareAccelerated="true"
-        android:usesCleartextTraffic="false"
+        android:usesCleartextTraffic="true"
         android:enableOnBackInvokedCallback="false"
         android:theme="@style/Theme.MEMOLOVE">
 
