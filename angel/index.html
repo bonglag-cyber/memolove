@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#9fd9ff">
+<meta name="description" content="소리에 반응하는 천사 캐릭터 — 마이크나 데모 소리에 맞춰 날개, 후광, 표정이 살아 움직여요.">
+<title>소리에 반응하는 천사</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2385cfff'/%3E%3Ccircle cx='50' cy='34' r='22' fill='none' stroke='%23ffd866' stroke-width='7'/%3E%3Ccircle cx='50' cy='62' r='24' fill='%23ffe7d6'/%3E%3Ccircle cx='41' cy='60' r='4' fill='%2333296e'/%3E%3Ccircle cx='59' cy='60' r='4' fill='%2333296e'/%3E%3C/svg%3E">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  html { background: #070b26; }
+
+  body {
+    position: fixed; inset: 0; overflow: hidden;
+    font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "맑은 고딕", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    transition: color .5s ease;
+  }
+  body[data-theme="sky"]{
+    --ink:#273855; --ink-soft:#4f6488;
+    --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.82); --glass-border:rgba(255,255,255,.85);
+    --shadow:0 10px 28px rgba(50,90,150,.18); --accent:#f2a93b;
+  }
+  body[data-theme="greentea"]{
+    --ink:#31402c; --ink-soft:#5f6d56;
+    --glass:rgba(252,253,247,.62); --glass-strong:rgba(252,253,247,.88); --glass-border:rgba(255,255,255,.9);
+    --shadow:0 10px 26px rgba(80,100,60,.16); --accent:#8aa55a;
+  }
+  body[data-theme="sunset"]{
+    --ink:#3b2145; --ink-soft:#613e62;
+    --glass:rgba(255,240,236,.52); --glass-strong:rgba(255,244,238,.82); --glass-border:rgba(255,255,255,.72);
+    --shadow:0 10px 30px rgba(120,50,90,.25); --accent:#ff8f6b;
+  }
+  body[data-theme="night"]{
+    --ink:#f2f1ff; --ink-soft:#c3c9ee;
+    --glass:rgba(30,38,92,.5); --glass-strong:rgba(28,36,88,.8); --glass-border:rgba(160,180,255,.28);
+    --shadow:0 12px 34px rgba(0,0,20,.5); --accent:#ffd479;
+  }
+
+  /* ───────── background layers ───────── */
+  .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #070b26; pointer-events: none; }
+  .bg-layer { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; }
+  .bg-layer.on { opacity: 1; }
+  .bg-sky {
+    background:
+      radial-gradient(120% 70% at 50% 4%, #fff9e6 0%, rgba(255,249,230,0) 55%),
+      radial-gradient(90% 60% at 86% 18%, rgba(255,255,255,.8), rgba(255,255,255,0) 60%),
+      radial-gradient(70% 50% at 10% 70%, rgba(255,255,255,.4), rgba(255,255,255,0) 70%),
+      linear-gradient(180deg, #7fcbff 0%, #b7e4ff 36%, #e6f6ff 66%, #fff4e2 100%);
+  }
+  .bg-greentea {
+    background:
+      radial-gradient(100% 70% at 50% 0%, #fbfcf6 0%, rgba(251,252,246,0) 60%),
+      radial-gradient(80% 50% at 12% 82%, rgba(205,224,190,.6), rgba(205,224,190,0) 70%),
+      radial-gradient(70% 45% at 90% 74%, rgba(220,232,200,.55), rgba(220,232,200,0) 70%),
+      linear-gradient(180deg, #f6f8f0 0%, #edf0e7 55%, #dfe7d4 100%);
+  }
+  .bg-sunset {
+    background:
+      radial-gradient(70% 45% at 50% 62%, rgba(255,228,160,.92) 0%, rgba(255,228,160,0) 70%),
+      radial-gradient(90% 55% at 82% 16%, rgba(255,170,170,.5), rgba(255,170,170,0) 60%),
+      linear-gradient(180deg, #6e5aa8 0%, #b05f96 30%, #f18d7a 58%, #ffbf85 82%, #ffe3ae 100%);
+  }
+  .bg-night {
+    background:
+      radial-gradient(85% 55% at 50% 68%, rgba(120,140,255,.28) 0%, rgba(120,140,255,0) 65%),
+      radial-gradient(60% 40% at 18% 10%, rgba(120,90,220,.34), rgba(120,90,220,0) 70%),
+      linear-gradient(180deg, #070b26 0%, #121a4a 42%, #24306e 78%, #3a4485 100%);
+  }
+  .bg-night::after {
+    content: ""; position: absolute; top: calc(9% + env(safe-area-inset-top, 0px)); right: 10%;
+    width: 58px; height: 58px; border-radius: 50%;
+    background: radial-gradient(circle at 36% 34%, #fffbe6 0%, #ffe9a8 55%, #f7d27a 100%);
+    box-shadow: 0 0 42px 12px rgba(255,240,180,.35), 0 0 130px 44px rgba(180,190,255,.18);
+    opacity: .92;
+  }
+  .bg-sunset::after {
+    content: ""; position: absolute; top: 36%; left: 50%; width: 210px; height: 210px; margin-left: -105px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,246,214,.95) 0%, rgba(255,224,160,.75) 32%, rgba(255,190,120,0) 70%);
+    filter: blur(1px);
+  }
+
+  /* ───────── canvases & angel ───────── */
+  #fxBack, #fxFront { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #fxBack { z-index: 1; }
+  #fxFront { z-index: 4; }
+
+  #angel {
+    position: fixed; z-index: 3; left: 50%; top: 46%;
+    width: min(100vw, 460px, 58dvh);
+    height: auto; aspect-ratio: 400 / 520;
+    transform: translate(-50%, -50%);
+    overflow: visible; pointer-events: none;
+    filter: drop-shadow(0 16px 22px rgba(60,80,130,.16));
+    transition: top .45s cubic-bezier(.2,.8,.3,1), filter .5s ease;
+  }
+  #angelRoot { pointer-events: visiblePainted; cursor: pointer; }
+  body[data-theme="sunset"] #angel { filter: drop-shadow(0 16px 26px rgba(90,40,80,.28)); }
+  body[data-theme="night"] #angel { filter: drop-shadow(0 0 28px rgba(255,222,145,.24)) drop-shadow(0 16px 28px rgba(0,0,30,.5)); }
+  body.hud-hidden #angel { top: 50%; }
+  body.sheet-open #angel { top: 38%; }
+  @media (min-width: 600px) { body.sheet-open #angel { top: 33%; } }
+
+  /* ───────── HUD ───────── */
+  .top-hud {
+    position: fixed; z-index: 10; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%;
+    transform: translateX(-50%); transition: opacity .3s ease, transform .3s ease;
+  }
+  .title-pill {
+    display: flex; align-items: center; gap: 8px; padding: 8px 15px 8px 13px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--glass-border);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: var(--shadow); font-size: 13px; font-weight: 800; letter-spacing: -.01em;
+    color: var(--ink); white-space: nowrap; transition: background .5s ease, border-color .5s ease, color .5s ease;
+  }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .4; flex: 0 0 auto; transition: background .3s ease; }
+  body[data-mode="demo"] .live-dot, body[data-mode="mic"] .live-dot {
+    background: #ffb02e; opacity: 1; box-shadow: 0 0 0 4px rgba(255,176,46,.28); animation: pulseDot 1.1s ease-in-out infinite;
+  }
+  body[data-theme="night"] .live-dot { background: #aeb9e8; }
+  body[data-theme="night"][data-mode="demo"] .live-dot, body[data-theme="night"][data-mode="mic"] .live-dot { background: #ffd479; }
+  @keyframes pulseDot { 50% { box-shadow: 0 0 0 8px rgba(255,176,46,0); } }
+
+  .bottom-hud {
+    position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 12px;
+    pointer-events: none; transition: opacity .3s ease, transform .3s ease;
+  }
+  .bottom-hud > * { pointer-events: auto; }
+  body.hud-hidden .top-hud { opacity: 0; transform: translateX(-50%) translateY(-10px); pointer-events: none; }
+  body.hud-hidden .bottom-hud { opacity: 0; transform: translateY(14px); pointer-events: none; }
+  body.hud-hidden .bottom-hud > * { pointer-events: none; }
+
+  .primary-row { display: flex; align-items: center; gap: 7px; width: 100%; max-width: 460px; }
+  .btn {
+    appearance: none; -webkit-appearance: none; border: 1px solid var(--glass-border); outline: none; cursor: pointer;
+    font: inherit; font-weight: 800; color: var(--ink); letter-spacing: -.03em;
+    background: var(--glass-strong); box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-radius: 999px; height: 50px; padding: 0 11px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+    transition: transform .12s ease, background .25s ease, color .25s ease, box-shadow .25s ease, opacity .2s ease, border-color .5s ease;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn.primary {
+    flex: 1 1 auto; min-width: 0; font-size: 14px;
+    background: linear-gradient(180deg, #ffe38f 0%, #f7b54c 100%); color: #4a3210; border-color: rgba(255,255,255,.65);
+    box-shadow: 0 10px 24px rgba(230,150,40,.35), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  .btn.primary.on {
+    background: linear-gradient(180deg, #93ecc2 0%, #3fca92 100%); color: #0b3d28;
+    box-shadow: 0 10px 24px rgba(40,180,120,.32), inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .btn.primary.busy { opacity: .72; }
+  .btn.secondary { flex: 0 1 auto; font-size: 13px; background: var(--glass-strong); }
+  .btn.secondary.on {
+    background: linear-gradient(180deg, #d3d9ff 0%, #9aa8ff 100%); color: #1f2a6b; border-color: rgba(255,255,255,.6);
+  }
+  body[data-theme="night"] .btn.secondary.on { background: linear-gradient(180deg, #8b99ff 0%, #5a6bea 100%); color: #fff; box-shadow: 0 10px 24px rgba(90,110,255,.35); }
+  .btn.icon { flex: 0 0 50px; width: 50px; padding: 0; font-size: 19px; transition: transform .3s cubic-bezier(.3,1.5,.5,1), background .25s ease; }
+  .btn.icon.open { transform: rotate(40deg); }
+  .btn:focus-visible, .chip:focus-visible, .mini-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .sheet {
+    width: 100%; max-width: 460px; padding: 13px 13px 12px; border-radius: 22px;
+    background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    display: grid; gap: 11px; color: var(--ink);
+    transition: background .5s ease, border-color .5s ease;
+  }
+  @keyframes sheetIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+  .sheet:not([hidden]) { animation: sheetIn .26s cubic-bezier(.2,.8,.3,1.05); }
+  .sheet-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .sheet-row .lbl { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); min-width: 32px; letter-spacing: -.01em; flex: 0 0 auto; }
+  input[type="range"] { flex: 1 1 auto; min-width: 0; height: 28px; accent-color: var(--accent); background: transparent; cursor: pointer; }
+  .val { font-size: 12.5px; font-weight: 800; min-width: 40px; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+  .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: 1 1 auto; min-width: 0; }
+  .chip {
+    appearance: none; -webkit-appearance: none; border: 1.5px solid transparent; background: rgba(255,255,255,.5);
+    border-radius: 14px; padding: 7px 1px 5px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font: inherit; font-size: 11px; font-weight: 800; color: var(--ink); cursor: pointer; letter-spacing: -.03em; white-space: nowrap;
+    transition: transform .12s ease, border-color .2s ease, background .2s ease;
+  }
+  body[data-theme="night"] .chip { background: rgba(255,255,255,.08); }
+  .chip i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.9); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  .chip.on { border-color: var(--accent); background: rgba(255,255,255,.8); }
+  body[data-theme="night"] .chip.on { background: rgba(255,255,255,.18); }
+  .chip:active { transform: scale(.95); }
+  .sheet-row.between { justify-content: space-between; gap: 8px; }
+  .mini-toggle {
+    appearance: none; -webkit-appearance: none; font: inherit; font-size: 12px; font-weight: 800; color: var(--ink);
+    background: rgba(255,255,255,.5); border: 1px solid var(--glass-border); border-radius: 999px;
+    padding: 9px 12px; cursor: pointer; white-space: nowrap; letter-spacing: -.02em; transition: transform .12s ease, background .2s ease;
+  }
+  body[data-theme="night"] .mini-toggle { background: rgba(255,255,255,.08); }
+  .mini-toggle.strong { background: linear-gradient(180deg, #ffe38f, #f7b54c); color: #4a3210; border-color: transparent; }
+  .mini-toggle:active { transform: scale(.95); }
+
+  .toast {
+    position: fixed; z-index: 12; top: calc(56px + env(safe-area-inset-top, 0px)); left: 50%;
+    transform: translate(-50%, -8px); width: max-content; max-width: min(92vw, 430px);
+    padding: 10px 14px; border-radius: 15px; text-align: center;
+    background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    font-size: 12.5px; line-height: 1.5; font-weight: 600; color: var(--ink);
+    opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { background: rgba(255,240,240,.94); color: #8a1f2e; border-color: rgba(255,160,160,.8); }
+  body[data-theme="night"] .toast.error { background: rgba(84,26,42,.92); color: #ffd9de; border-color: rgba(255,140,150,.45); }
+
+  @media (min-width: 600px) {
+    .top-hud { top: calc(16px + env(safe-area-inset-top, 0px)); }
+    .title-pill { font-size: 14px; padding: 9px 17px 9px 15px; }
+    .primary-row { max-width: 500px; gap: 9px; }
+    .btn { height: 55px; padding: 0 16px; }
+    .btn.primary { font-size: 15.5px; }
+    .btn.secondary { font-size: 14.5px; }
+    .btn.icon { flex-basis: 55px; width: 55px; font-size: 21px; }
+    .sheet { max-width: 500px; padding: 15px 16px 14px; }
+    .bottom-hud { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-height: 520px) {
+    #angel { width: min(70vw, 52dvh, 320px); top: 44%; }
+    .btn { height: 42px; }
+    .bottom-hud { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  }
+</style>
+</head>
+<body data-theme="sky" data-mode="idle" data-happy="0" data-hud-hidden="0">
+
+<div class="bg" aria-hidden="true">
+  <div class="bg-layer bg-sky on" data-bg="sky"></div>
+  <div class="bg-layer bg-greentea" data-bg="greentea"></div>
+  <div class="bg-layer bg-sunset" data-bg="sunset"></div>
+  <div class="bg-layer bg-night" data-bg="night"></div>
+</div>
+
+<canvas id="fxBack" aria-hidden="true"></canvas>
+
+<svg id="angel" viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="소리에 반응하는 천사 캐릭터">
+  <defs>
+    <radialGradient id="skinGrad" cx="50%" cy="40%" r="68%">
+      <stop offset="0%" stop-color="#fff7f0"/>
+      <stop offset="55%" stop-color="#ffe8d8"/>
+      <stop offset="100%" stop-color="#f9cfb6"/>
+    </radialGradient>
+    <radialGradient id="cheekGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff7b93" stop-opacity=".95"/>
+      <stop offset="55%" stop-color="#ff8fa3" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#ff8fa3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hairGrad" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0%" stop-color="#cf8d58"/>
+      <stop offset="45%" stop-color="#a8653b"/>
+      <stop offset="100%" stop-color="#804625"/>
+    </linearGradient>
+    <linearGradient id="hairBackGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9c5a34"/>
+      <stop offset="100%" stop-color="#6e3a1e"/>
+    </linearGradient>
+    <linearGradient id="robeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffef9"/>
+      <stop offset="55%" stop-color="#fdf5e2"/>
+      <stop offset="100%" stop-color="#f0ddba"/>
+    </linearGradient>
+    <linearGradient id="robeShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f9edd6"/>
+      <stop offset="100%" stop-color="#ead5ad"/>
+    </linearGradient>
+    <linearGradient id="robeSleeveGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffaf1"/>
+      <stop offset="60%" stop-color="#f8ead0"/>
+      <stop offset="100%" stop-color="#edd9b3"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff3b8"/>
+      <stop offset="45%" stop-color="#ffd866"/>
+      <stop offset="100%" stop-color="#e9a93a"/>
+    </linearGradient>
+    <linearGradient id="wingBackGrad" gradientUnits="userSpaceOnUse" x1="166" y1="290" x2="26" y2="125">
+      <stop offset="0%" stop-color="#d7e6fa"/>
+      <stop offset="55%" stop-color="#aec9ec"/>
+      <stop offset="100%" stop-color="#86a8d9"/>
+    </linearGradient>
+    <linearGradient id="wingMidGrad" gradientUnits="userSpaceOnUse" x1="166" y1="290" x2="40" y2="150">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#e9f2ff"/>
+      <stop offset="100%" stop-color="#c6dbf6"/>
+    </linearGradient>
+    <linearGradient id="wingTopGrad" gradientUnits="userSpaceOnUse" x1="166" y1="292" x2="80" y2="200">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#fffcf3"/>
+      <stop offset="100%" stop-color="#ffeeC4"/>
+    </linearGradient>
+    <radialGradient id="haloGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe58a" stop-opacity=".6"/>
+      <stop offset="55%" stop-color="#ffd25e" stop-opacity=".22"/>
+      <stop offset="100%" stop-color="#ffd25e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="haloGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f4b63f"/>
+      <stop offset="30%" stop-color="#ffe694"/>
+      <stop offset="55%" stop-color="#fff9d6"/>
+      <stop offset="80%" stop-color="#ffd866"/>
+      <stop offset="100%" stop-color="#e8a536"/>
+    </linearGradient>
+    <radialGradient id="eyeGrad" cx="50%" cy="36%" r="72%">
+      <stop offset="0%" stop-color="#5b4aa8"/>
+      <stop offset="55%" stop-color="#33296e"/>
+      <stop offset="100%" stop-color="#1d1846"/>
+    </radialGradient>
+    <radialGradient id="irisGrad" cx="50%" cy="72%" r="62%">
+      <stop offset="0%" stop-color="#cbbaff"/>
+      <stop offset="55%" stop-color="#8a78e0"/>
+      <stop offset="100%" stop-color="#5a49b0"/>
+    </radialGradient>
+    <linearGradient id="mouthGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#872c45"/>
+      <stop offset="100%" stop-color="#b24661"/>
+    </linearGradient>
+    <clipPath id="mouthClip"><path id="mouthClipPath" d="M -10 -10 H 10 V 10 H -10 Z"/></clipPath>
+    <clipPath id="faceClip"><path d="M 200 147 C 238 147 263 174 262 207 C 261 242 235 267 200 267 C 165 267 139 242 138 207 C 137 174 162 147 200 147 Z"/></clipPath>
+  </defs>
+
+  <g id="angelRoot">
+    <!-- 후광 -->
+    <g id="haloGroup">
+      <ellipse id="haloAura" cx="200" cy="100" rx="106" ry="66" fill="url(#haloGlow)"/>
+      <ellipse id="haloOuter" cx="200" cy="100" rx="52" ry="12.5" fill="none" stroke="#ffd25e" stroke-width="15" stroke-linecap="round" opacity=".25"/>
+      <ellipse cx="200" cy="100" rx="52" ry="12.5" fill="none" stroke="url(#haloGrad)" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="200" cy="99.2" rx="52" ry="12.5" fill="none" stroke="#fffbe0" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+      <g id="haloSparkles"></g>
+    </g>
+
+    <!-- 날개 (JS가 깃털을 생성) -->
+    <g id="wingL"></g>
+    <g id="wingR" transform="translate(400 0) scale(-1 1)"></g>
+
+    <!-- 옷 · 팔 · 손 -->
+    <g id="robeGroup">
+      <path d="M 188 252 L 188 285 Q 200 293 212 285 L 212 252 Z" fill="#f6c8ad"/>
+      <path d="M 190 260 Q 200 269 210 260 L 210 276 Q 200 282 190 276 Z" fill="#e9b293" opacity=".6"/>
+      <path id="robeBody" d="M 200 276 C 176 276 161 289 155 310 C 147 340 137 370 123 402 C 112 428 107 450 117 463 C 142 477 171 481 200 481 C 229 481 258 477 283 463 C 293 450 288 428 277 402 C 263 370 253 340 245 310 C 239 289 224 276 200 276 Z" fill="url(#robeGrad)"/>
+      <path d="M 164 338 C 156 372 146 412 136 452 C 143 457 148 459 153 460 C 159 420 167 380 174 342 Z" fill="#e9d3ab" opacity=".26"/>
+      <path d="M 236 338 C 244 372 254 412 264 452 C 257 457 252 459 247 460 C 241 420 233 380 226 342 Z" fill="#e9d3ab" opacity=".26"/>
+      <path d="M 179 352 C 172 398 164 438 154 472" fill="none" stroke="#e7d1a8" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+      <path d="M 221 352 C 228 398 236 438 246 472" fill="none" stroke="#e7d1a8" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+      <path d="M 200 300 C 190 344 184 418 186 478 L 214 478 C 216 418 210 344 200 300 Z" fill="#fffdf6" opacity=".8"/>
+      <path d="M 200 310 C 193 350 188 420 190 475" fill="none" stroke="#f0d79d" stroke-width="2" opacity=".8"/>
+      <!-- 작은 금빛 별 자수 -->
+      <path d="M 166 398 Q 167.2 402.8 172 404 Q 167.2 405.2 166 410 Q 164.8 405.2 160 404 Q 164.8 402.8 166 398 Z" fill="#f3c869" opacity=".85"/>
+      <path d="M 234 396 Q 235 400 239 401 Q 235 402 234 406 Q 233 402 229 401 Q 233 400 234 396 Z" fill="#f3c869" opacity=".85"/>
+      <path d="M 170 446 Q 171 449.5 174.5 450.5 Q 171 451.5 170 455 Q 169 451.5 165.5 450.5 Q 169 449.5 170 446 Z" fill="#f3c869" opacity=".8"/>
+      <path d="M 242 438 Q 243 441.5 246.5 442.5 Q 243 443.5 242 447 Q 241 443.5 237.5 442.5 Q 241 441.5 242 438 Z" fill="#f3c869" opacity=".8"/>
+      <!-- 밑단 금테 -->
+      <path d="M 117 463 C 142 477 171 481 200 481 C 229 481 258 477 283 463" fill="none" stroke="url(#goldGrad)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M 122 455 C 145 467 172 471 200 471 C 228 471 255 467 278 455" fill="none" stroke="#ffe9ae" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+      <!-- 깃단 장식 · 목걸이 -->
+      <path d="M 183 280 Q 200 296 217 280" fill="none" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="200" cy="292" r="4.6" fill="#ffe08a" stroke="#e2a83b" stroke-width="1.5"/>
+      <circle cx="198.6" cy="290.6" r="1.4" fill="#ffffff" opacity=".85"/>
+      <!-- 소매와 모은 손 -->
+      <g id="handsGroup">
+        <path d="M 178 284 C 162 292 152 314 158 334 C 163 348 178 352 191 344 C 184 332 180 315 182 296 Z" fill="url(#robeSleeveGrad)" stroke="#e6cfa6" stroke-width="1.4"/>
+        <path d="M 222 284 C 238 292 248 314 242 334 C 237 348 222 352 209 344 C 216 332 220 315 218 296 Z" fill="url(#robeSleeveGrad)" stroke="#e6cfa6" stroke-width="1.4"/>
+        <path d="M 160 333 C 167 344 180 349 190 343" fill="none" stroke="url(#goldGrad)" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M 240 333 C 233 344 220 349 210 343" fill="none" stroke="url(#goldGrad)" stroke-width="3.4" stroke-linecap="round"/>
+        <ellipse cx="192.5" cy="338" rx="9.5" ry="10.5" fill="url(#skinGrad)" stroke="#e9b79a" stroke-width="1.1"/>
+        <ellipse cx="207.5" cy="338" rx="9.5" ry="10.5" fill="url(#skinGrad)" stroke="#e9b79a" stroke-width="1.1"/>
+        <path d="M 189.5 340 Q 192.5 344 195.5 340" fill="none" stroke="#e0a98c" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+        <path d="M 204.5 340 Q 207.5 344 210.5 340" fill="none" stroke="#e0a98c" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+      </g>
+    </g>
+
+    <!-- 머리 -->
+    <g id="headGroup">
+      <g id="hairBack">
+        <ellipse cx="200" cy="196" rx="79" ry="66" fill="url(#hairBackGrad)"/>
+        <path d="M 138 200 C 116 212 106 238 111 258 C 115 272 127 282 143 286 C 134 271 132 251 137 233 C 139 222 141 210 144 200 Z" fill="url(#hairBackGrad)"/>
+        <path d="M 262 200 C 284 212 294 238 289 258 C 285 272 273 282 257 286 C 266 271 268 251 263 233 C 261 222 259 210 256 200 Z" fill="url(#hairBackGrad)"/>
+      </g>
+      <ellipse cx="139" cy="214" rx="9" ry="11.5" fill="#ffdfca"/>
+      <ellipse cx="261" cy="214" rx="9" ry="11.5" fill="#ffdfca"/>
+      <path id="faceShape" d="M 200 147 C 238 147 263 174 262 207 C 261 242 235 267 200 267 C 165 267 139 242 138 207 C 137 174 162 147 200 147 Z" fill="url(#skinGrad)"/>
+
+      <!-- 볼터치 -->
+      <ellipse id="cheekL" cx="158" cy="238" rx="15.5" ry="10" fill="url(#cheekGrad)" opacity=".3"/>
+      <ellipse id="cheekR" cx="242" cy="238" rx="15.5" ry="10" fill="url(#cheekGrad)" opacity=".3"/>
+
+      <!-- 눈 (평소) -->
+      <g id="eyesNormal">
+        <g id="eyeL">
+          <ellipse cx="176" cy="214" rx="12.5" ry="15.5" fill="url(#eyeGrad)"/>
+          <ellipse cx="176" cy="218" rx="8.5" ry="10" fill="url(#irisGrad)"/>
+          <ellipse cx="176" cy="213" rx="5.2" ry="6.8" fill="#15123a"/>
+          <circle cx="171.5" cy="207.5" r="4.6" fill="#ffffff"/>
+          <circle cx="181" cy="221" r="2.2" fill="#ffffff" opacity=".85"/>
+        </g>
+        <g id="eyeR">
+          <ellipse cx="224" cy="214" rx="12.5" ry="15.5" fill="url(#eyeGrad)"/>
+          <ellipse cx="224" cy="218" rx="8.5" ry="10" fill="url(#irisGrad)"/>
+          <ellipse cx="224" cy="213" rx="5.2" ry="6.8" fill="#15123a"/>
+          <circle cx="219.5" cy="207.5" r="4.6" fill="#ffffff"/>
+          <circle cx="229" cy="221" r="2.2" fill="#ffffff" opacity=".85"/>
+        </g>
+      </g>
+      <!-- 눈 (깜빡) -->
+      <g id="eyesClosed" opacity="0">
+        <path d="M 163 215 Q 176 224 189 215" fill="none" stroke="#3b2433" stroke-width="4" stroke-linecap="round"/>
+        <path d="M 211 215 Q 224 224 237 215" fill="none" stroke="#3b2433" stroke-width="4" stroke-linecap="round"/>
+      </g>
+      <!-- 눈 (웃는 ^ ^) -->
+      <g id="eyesHappy" opacity="0">
+        <path d="M 163 219 Q 176 203 189 219" fill="none" stroke="#3b2433" stroke-width="4.6" stroke-linecap="round"/>
+        <path d="M 211 219 Q 224 203 237 219" fill="none" stroke="#3b2433" stroke-width="4.6" stroke-linecap="round"/>
+      </g>
+
+      <!-- 코 -->
+      <path d="M 197 226 Q 200 229 203 226" fill="none" stroke="#e0a17f" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+
+      <!-- 입 -->
+      <g id="mouthGroup">
+        <path id="mouthOpenShape" d="" fill="url(#mouthGrad)" stroke="#9c3a54" stroke-width="2.4" stroke-linejoin="round" opacity="0"/>
+        <g clip-path="url(#mouthClip)"><ellipse id="mouthTongue" cx="200" cy="250" rx="8" ry="4" fill="#ff9db2" opacity="0"/></g>
+        <path id="mouthSmile" d="M 189 241 Q 200 250 211 241" fill="none" stroke="#b3546a" stroke-width="3" stroke-linecap="round"/>
+      </g>
+
+      <!-- 앞머리 그림자 & 앞머리 -->
+      <path d="M 261 206 C 267 161 238 128 200 128 C 162 128 133 161 139 206 C 146 191 154 178 163 187 C 168 168 182 163 190 181 C 198 160 212 161 218 183 C 228 165 240 169 245 185 C 252 179 257 191 261 206 Z" transform="translate(0 5)" fill="#d9a085" opacity=".4" clip-path="url(#faceClip)"/>
+      <path id="bangs" d="M 261 206 C 267 161 238 128 200 128 C 162 128 133 161 139 206 C 146 191 154 178 163 187 C 168 168 182 163 190 181 C 198 160 212 161 218 183 C 228 165 240 169 245 185 C 252 179 257 191 261 206 Z" fill="url(#hairGrad)"/>
+
+      <!-- 눈썹 -->
+      <path d="M 164 194 Q 176 187 188 193" fill="none" stroke="#8f5334" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <path d="M 236 194 Q 224 187 212 193" fill="none" stroke="#8f5334" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+
+      <!-- 옆머리 갈래 -->
+      <path d="M 144 194 C 131 220 131 249 144 273 C 146 260 146 246 146 234 C 146 220 145 206 148 193 Z" fill="url(#hairGrad)"/>
+      <path d="M 256 194 C 269 220 269 249 256 273 C 254 260 254 246 254 234 C 254 220 255 206 252 193 Z" fill="url(#hairGrad)"/>
+      <!-- 머리카락 하이라이트 -->
+      <path d="M 159 173 C 172 149 200 139 227 145" fill="none" stroke="#e9b083" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+      <path d="M 178 151 C 188 145 200 143 210 144" fill="none" stroke="#f3c69e" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+      <!-- 삐죽머리 -->
+      <g id="ahoge"><path d="M 197 133 C 191 112 207 99 231 104 C 216 110 209 120 208 136 Z" fill="url(#hairGrad)"/></g>
+    </g>
+  </g>
+</svg>
+
+<canvas id="fxFront" aria-hidden="true"></canvas>
+
+<header class="top-hud hud">
+  <div class="title-pill"><span class="live-dot"></span>소리에 반응하는 천사</div>
+</header>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<footer class="bottom-hud hud">
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-row">
+      <label for="sens" class="lbl">감도</label>
+      <input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1">
+      <output id="sensVal" class="val" for="sens">1.0×</output>
+    </div>
+    <div class="sheet-row">
+      <span class="lbl">배경</span>
+      <div class="theme-grid" role="group" aria-label="배경 테마">
+        <button class="chip on" type="button" data-theme-btn="sky" aria-pressed="true"><i style="background:linear-gradient(180deg,#7fcbff,#fff4e2)"></i>하늘</button>
+        <button class="chip" type="button" data-theme-btn="greentea" aria-pressed="false"><i style="background:#edf0e7"></i>미색 녹차</button>
+        <button class="chip" type="button" data-theme-btn="sunset" aria-pressed="false"><i style="background:linear-gradient(180deg,#6e5aa8,#ffbf85)"></i>노을</button>
+        <button class="chip" type="button" data-theme-btn="night" aria-pressed="false"><i style="background:linear-gradient(180deg,#070b26,#3a4485)"></i>밤하늘</button>
+      </div>
+    </div>
+    <div class="sheet-row between">
+      <button id="demoAudioBtn" class="mini-toggle" type="button" aria-pressed="true">♪ 데모 소리 켬</button>
+      <button id="cleanBtn" class="mini-toggle strong" type="button">🖼 화면만 보기</button>
+    </div>
+  </div>
+  <div class="primary-row">
+    <button id="micBtn" class="btn primary" type="button">🎤 마이크 켜기</button>
+    <button id="demoBtn" class="btn secondary" type="button">♪ 데모 보기</button>
+    <button id="settingsBtn" class="btn icon" type="button" aria-label="설정" aria-expanded="false">⚙️</button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ══════════════════ helpers ══════════════════ */
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  function $(s, r) { return (r || document).querySelector(s); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function expLerp(cur, target, tau, dt) { return cur + (target - cur) * (1 - Math.exp(-dt / tau)); }
+  function smooth(x) { return x * x * (3 - 2 * x); }
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+
+  var body = document.body;
+  var svg = $('#angel');
+
+  /* ══════════════════ themes ══════════════════ */
+  var THEMES = {
+    sky:      { label: '하늘',      glow: '255, 236, 170', ring: '255, 205, 92',  note: '#e39524', feather: '#ffffff', meta: '#9fd9ff' },
+    greentea: { label: '미색 녹차', glow: '196, 214, 150', ring: '150, 172, 92',  note: '#8d9c45', feather: '#ffffff', meta: '#edf0e7' },
+    sunset:   { label: '노을',      glow: '255, 196, 138', ring: '255, 190, 112', note: '#b85a3c', feather: '#fff6ec', meta: '#f18d7a' },
+    night:    { label: '밤하늘',    glow: '150, 172, 255', ring: '176, 194, 255', note: '#ffe9a8', feather: '#dbe5ff', meta: '#0b1030' }
+  };
+
+  /* ══════════════════ state ══════════════════ */
+  var BARS = 64;
+  var DEMO_CYCLE = 7.4;
+  var PENTA = [0, 2, 4, 7, 9, 12, 9, 7, 4, 2, 0, 4];
+  var S = {
+    t: 0, lastT: 0, frame: 0,
+    theme: 'sky',
+    mode: 'idle',            // idle | demo | mic
+    micState: 'off',         // off | requesting | on
+    micError: '',
+    demoAudioOn: true,
+    sensitivity: 1.0,
+    hudHidden: false, sheetOpen: false,
+    /* audio levels */
+    volume: 0, bass: 0, mid: 0, treble: 0, energy: 0,
+    mouthOpen: 0,
+    wingAngle: 4, wingAmp: 3, flapPhase: 0, flapBoost: 0,
+    haloY: 0, haloScale: 1,
+    eyeOpen: 1, blinkTimer: 1.8, blinkT: 0,
+    happy: 0, happyTimer: 0, blush: 0.28, blushKick: 0,
+    bounce: 0, bounceV: 0, floatY: 0,
+    tapCount: 0, clapCount: 0, totalSpawned: 0,
+    bars: new Float32Array(BARS),
+    onsetHist: [], lastOnset: -10,
+    demoStart: 0, demoClapCycle: -1, lastChimeIdx: -1,
+    paused: false, pauseReq: false,
+    rect: null, k: 1
+  };
+  var specT = new Float32Array(BARS);
+
+  /* ══════════════════ element refs ══════════════════ */
+  var el = {
+    root: $('#angelRoot'), robe: $('#robeGroup'), head: $('#headGroup'),
+    halo: $('#haloGroup'), haloAura: $('#haloAura'), haloOuter: $('#haloOuter'),
+    wingL: $('#wingL'), wingR: $('#wingR'),
+    eyeL: $('#eyeL'), eyeR: $('#eyeR'), eyesNormal: $('#eyesNormal'), eyesClosed: $('#eyesClosed'), eyesHappy: $('#eyesHappy'),
+    cheekL: $('#cheekL'), cheekR: $('#cheekR'),
+    mouthSmile: $('#mouthSmile'), mouthOpenShape: $('#mouthOpenShape'), mouthTongue: $('#mouthTongue'), mouthClipPath: $('#mouthClipPath'),
+    ahoge: $('#ahoge'), handsGroup: $('#handsGroup')
+  };
+
+  /* ══════════════════ golden wing builder ══════════════════ */
+  function quadPt(p0, p1, p2, t) {
+    var u = 1 - t;
+    return [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]];
+  }
+  function quadTan(p0, p1, p2, t) {
+    var dx = 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+    var dy = 2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+    var l = Math.hypot(dx, dy) || 1;
+    return [dx / l, dy / l];
+  }
+  function smoothClosed(pts) {
+    var n = pts.length, d = 'M ' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+    for (var i = 0; i < n; i++) {
+      var p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      var c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      var c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C ' + c1x.toFixed(2) + ' ' + c1y.toFixed(2) + ' ' + c2x.toFixed(2) + ' ' + c2y.toFixed(2) + ' ' + p2[0].toFixed(2) + ' ' + p2[1].toFixed(2);
+    }
+    return d + ' Z';
+  }
+  function smoothOpen(pts) {
+    var n = pts.length, d = 'M ' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+    for (var i = 0; i < n - 1; i++) {
+      var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)];
+      var c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      var c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C ' + c1x.toFixed(2) + ' ' + c1y.toFixed(2) + ' ' + c2x.toFixed(2) + ' ' + c2y.toFixed(2) + ' ' + p2[0].toFixed(2) + ' ' + p2[1].toFixed(2);
+    }
+    return d;
+  }
+  function featherSvg(opt) {
+    var a = opt.angle * Math.PI / 180;
+    var dir = [Math.cos(a), Math.sin(a)];
+    var root = opt.root;
+    var tip = [root[0] + dir[0] * opt.len, root[1] + dir[1] * opt.len];
+    var nx = -dir[1], ny = dir[0];
+    var ctrl = [(root[0] + tip[0]) / 2 + nx * opt.bend, (root[1] + tip[1]) / 2 + ny * opt.bend];
+    var N = 12, left = [], right = [];
+    for (var i = 0; i <= N; i++) {
+      var t = i / N;
+      var c = quadPt(root, ctrl, tip, t);
+      var tn = quadTan(root, ctrl, tip, t);
+      var n = [-tn[1], tn[0]];
+      var prof = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.72);
+      var w = opt.w * prof;
+      left.push([c[0] + n[0] * w, c[1] + n[1] * w]);
+      right.push([c[0] - n[0] * w, c[1] - n[1] * w]);
+    }
+    var pts = left.concat(right.reverse());
+    var d = smoothClosed(pts);
+    var rach = [];
+    for (var k = 0; k <= 8; k++) rach.push(quadPt(root, ctrl, tip, 0.1 + k * 0.08));
+    return '<path d="' + d + '" fill="url(#' + opt.grad + ')" stroke="#9dbbdf" stroke-width="1.7" stroke-opacity=".85"/>' +
+           '<path d="' + smoothOpen(rach) + '" fill="none" stroke="#f2f8ff" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".7"/>';
+  }
+  function buildWing() {
+    var out = [], i;
+    var back = [
+      [188, 120, 15, 10], [200, 150, 17.5, 15], [211, 170, 19, 19],
+      [222, 168, 18.5, 19], [234, 148, 17, 16], [246, 118, 15, 12], [257, 88, 12.5, 8]
+    ];
+    for (i = 0; i < back.length; i++) out.push(featherSvg({ root: [166, 290], angle: back[i][0], len: back[i][1], w: back[i][2], bend: back[i][3], grad: 'wingBackGrad' }));
+    var mid = [
+      [196, 84, 17.5, 8], [210, 104, 19.5, 12], [223, 110, 20, 14], [237, 100, 19, 13], [250, 78, 16.5, 9], [260, 56, 13.5, 6]
+    ];
+    for (i = 0; i < mid.length; i++) out.push(featherSvg({ root: [166, 291], angle: mid[i][0], len: mid[i][1], w: mid[i][2], bend: mid[i][3], grad: 'wingMidGrad' }));
+    var top = [
+      [204, 42, 17.5, 5], [220, 54, 19.5, 7], [237, 54, 19, 7], [252, 42, 16, 5], [264, 30, 12.5, 3]
+    ];
+    for (i = 0; i < top.length; i++) out.push(featherSvg({ root: [166, 292], angle: top[i][0], len: top[i][1], w: top[i][2], bend: top[i][3], grad: 'wingTopGrad' }));
+    out.push('<ellipse cx="160" cy="292" rx="20" ry="25" fill="url(#wingTopGrad)" stroke="#a9c3e4" stroke-width="1.7" stroke-opacity=".8"/>');
+    return out.join('');
+  }
+  var wingMarkup = buildWing();
+  el.wingL.innerHTML = wingMarkup;
+  el.wingR.innerHTML = wingMarkup;
+
+  /* halo orbit sparkles */
+  var HSPARK_D = 'M 0 -6 Q 0.7 -0.7 6 0 Q 0.7 0.7 0 6 Q -0.7 0.7 -6 0 Q -0.7 -0.7 0 -6 Z';
+  var hsparks = [];
+  (function () {
+    var host = $('#haloSparkles');
+    for (var i = 0; i < 4; i++) {
+      var p = document.createElementNS(SVG_NS, 'path');
+      p.setAttribute('d', HSPARK_D);
+      p.setAttribute('fill', i % 2 ? '#fffbe0' : '#ffe27a');
+      host.appendChild(p);
+      hsparks.push(p);
+    }
+  })();
+
+  /* ══════════════════ canvases ══════════════════ */
+  var back = $('#fxBack'), front = $('#fxFront');
+  var bctx = back.getContext('2d'), fctx = front.getContext('2d');
+  var VW = 0, VH = 0, DPR = 1;
+  var stars = [], bokeh = [];
+  function makeStars() {
+    stars = [];
+    var n = Math.max(40, Math.round(VW * VH / 5200));
+    for (var i = 0; i < n; i++) {
+      stars.push({ x: Math.random() * VW, y: Math.random() * VH * 0.86, r: 0.5 + Math.random() * 1.5, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.8 });
+    }
+  }
+  function makeBokeh() {
+    bokeh = [];
+    for (var i = 0; i < 9; i++) {
+      bokeh.push({ x: Math.random(), y: Math.random(), r: 0.05 + Math.random() * 0.09, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.8, a: 0.5 + Math.random() * 0.5 });
+    }
+  }
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    VW = window.innerWidth; VH = window.innerHeight;
+    var arr = [back, front];
+    for (var i = 0; i < 2; i++) {
+      arr[i].width = Math.max(1, Math.round(VW * DPR));
+      arr[i].height = Math.max(1, Math.round(VH * DPR));
+    }
+    bctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    makeStars(); makeBokeh();
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+  resize();
+
+  function mapPoint(vx, vy) {
+    var r = S.rect || svg.getBoundingClientRect();
+    var k = r.width / 400;
+    return { x: r.left + vx * k, y: r.top + vy * k };
+  }
+
+  /* ══════════════════ particles ══════════════════ */
+  var parts = [];
+  function addPart(p) {
+    if (parts.length >= 230) parts.shift();
+    parts.push(p);
+    S.totalSpawned++;
+  }
+  function spawnBurst(x, y, kind) {
+    var big = kind !== 'tap';
+    var n = big ? 30 : 20;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var sp = (big ? 110 : 80) + Math.random() * (big ? 150 : 120);
+      var roll = Math.random();
+      var type = roll < 0.42 ? 'burst' : roll < 0.7 ? 'star' : roll < 0.88 ? 'heart' : 'spark';
+      addPart({
+        type: type, x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, g: 110, drag: 2.4,
+        age: 0, max: 0.75 + Math.random() * 0.85,
+        size: type === 'heart' ? 7 + Math.random() * 6 : 4 + Math.random() * 6,
+        rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 7, seed: Math.random() * 10, swA: 0, swF: 1
+      });
+    }
+    addPart({ type: 'ring', x: x, y: y, vx: 0, vy: 0, age: 0, max: 0.5, size: 10, grow: big ? 120 : 84, rot: 0, vrot: 0 });
+  }
+
+  /* ══════════════════ joy / tap / clap ══════════════════ */
+  function doJoy(kind, px, py) {
+    S.happyTimer = 1.05;
+    S.blushKick = 1;
+    S.flapBoost = 1;
+    var target = kind === 'tap' ? -195 : -255;
+    if (S.bounceV > target) S.bounceV = target;
+    if (kind === 'clap') S.clapCount++;
+    if (typeof px === 'number' && typeof py === 'number') spawnBurst(px, py, kind);
+    body.dataset.clapCount = String(S.clapCount);
+  }
+
+  function updateParticles(dt, t) {
+    var r = S.rect, k = S.k;
+    var cx = r.left + 200 * k, top = r.top;
+    var e = S.energy, h = S.happy;
+
+    // ambient sparkles (kept to the sides so her face stays clear)
+    var sparkRate = 0.7 + 22 * Math.pow(e, 1.35) + 28 * h;
+    if (Math.random() < sparkRate * dt) {
+      var sideS = Math.random() < 0.5 ? -1 : 1;
+      addPart({
+        type: Math.random() < 0.28 ? 'star' : 'spark',
+        x: cx + sideS * (78 + Math.random() * 112) * k, y: top + (136 + Math.random() * 300) * k,
+        vx: (Math.random() - 0.5) * 12, vy: -(16 + Math.random() * 42), g: -6, drag: 0.15,
+        age: 0, max: 1.1 + Math.random() * 1.3,
+        size: (4 + Math.random() * 6.5) * (0.75 + 0.35 * k),
+        rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 2.4,
+        seed: Math.random() * 10, swA: 10 + Math.random() * 22, swF: 1.2 + Math.random() * 2.2
+      });
+    }
+    // music notes while singing (rise beside her head, never over her face)
+    if (e > 0.15) {
+      var noteRate = (e - 0.15) * 10 + h * 5;
+      if (Math.random() < noteRate * dt) {
+        var side = Math.random() < 0.5 ? -1 : 1;
+        addPart({
+          type: 'note', x: cx + side * (68 + Math.random() * 44) * k, y: top + (224 + Math.random() * 32) * k,
+          vx: side * (16 + Math.random() * 22), vy: -(38 + Math.random() * 26),
+          age: 0, max: 2.1 + Math.random() * 0.9,
+          size: (15 + Math.random() * 9) * (0.7 + 0.4 * k),
+          rot: (Math.random() - 0.5) * 0.4, vrot: (Math.random() - 0.5) * 0.5,
+          seed: Math.random() * 10, swA: 12 + Math.random() * 10, swF: 2.2 + Math.random() * 1.4,
+          dbl: Math.random() < 0.4
+        });
+      }
+    }
+    // drifting feathers
+    if (Math.random() < (0.16 + 1.2 * e + 2.2 * h) * dt) {
+      var sd = Math.random() < 0.5 ? -1 : 1;
+      addPart({
+        type: 'feather', x: cx + sd * (106 + Math.random() * 64) * k, y: top + (176 + Math.random() * 160) * k,
+        vx: sd * -(8 + Math.random() * 14), vy: 9 + Math.random() * 18, g: 0, drag: 0.05,
+        age: 0, max: 2.6 + Math.random() * 1.4,
+        size: (6.5 + Math.random() * 6) * (0.8 + 0.35 * k),
+        rot: Math.random() * 6.28, vrot: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.8),
+        seed: Math.random() * 10, swA: 18 + Math.random() * 20, swF: 1.2 + Math.random() * 1.2
+      });
+    }
+
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.age += dt;
+      if (p.age >= p.max) { parts.splice(i, 1); continue; }
+      if (p.type === 'ring') continue;
+      if (p.drag) { p.vx -= p.vx * p.drag * dt; p.vy -= p.vy * p.drag * dt; }
+      var sw = p.swA ? Math.cos(p.age * p.swF + p.seed) * p.swA * dt : 0;
+      p.x += p.vx * dt + sw * (p.type === 'feather' ? 0.7 : 1);
+      p.y += p.vy * dt;
+      if (p.g) p.vy += p.g * dt;
+      p.rot += (p.vrot || 0) * dt;
+    }
+  }
+
+  /* ── particle drawing ── */
+  function drawSpark(ctx, x, y, s, a, rot, color) {
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot);
+    ctx.globalAlpha = a; ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = s * 1.7;
+    var k = s * 0.13;
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.quadraticCurveTo(k, -k, s, 0);
+    ctx.quadraticCurveTo(k, k, 0, s);
+    ctx.quadraticCurveTo(-k, k, -s, 0);
+    ctx.quadraticCurveTo(-k, -k, 0, -s);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function drawStar5(ctx, x, y, s, a, rot, color) {
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot);
+    ctx.globalAlpha = a; ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = s * 1.4;
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var r = i % 2 ? s * 0.45 : s;
+      var ang = -Math.PI / 2 + i * Math.PI / 5;
+      var px = Math.cos(ang) * r, py = Math.sin(ang) * r;
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function drawHeart(ctx, x, y, s, a, rot, seed) {
+    if (a <= 0.01) return;
+    var cols = ['#ff7d9a', '#ff9ab5', '#ff6b8d', '#ffa8c0'];
+    var c = cols[Math.floor(seed * 10) % cols.length];
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot * 0.4 + Math.sin(seed + rot) * 0.25);
+    ctx.globalAlpha = a; ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = s;
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.42);
+    ctx.bezierCurveTo(s * 0.12, s * 0.12, s * 0.56, -s * 0.12, s * 0.56, -s * 0.46);
+    ctx.bezierCurveTo(s * 0.56, -s * 0.86, s * 0.16, -s * 0.9, 0, -s * 0.52);
+    ctx.bezierCurveTo(-s * 0.16, -s * 0.9, -s * 0.56, -s * 0.86, -s * 0.56, -s * 0.46);
+    ctx.bezierCurveTo(-s * 0.56, -s * 0.12, -s * 0.12, s * 0.12, 0, s * 0.42);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = a * 0.55; ctx.fillStyle = '#fff'; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.ellipse(-s * 0.22, -s * 0.46, s * 0.12, s * 0.07, -0.6, 0, 6.3); ctx.fill();
+    ctx.restore();
+  }
+  function drawNote(ctx, x, y, s, a, tilt, color, dbl) {
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(tilt);
+    ctx.globalAlpha = a; ctx.fillStyle = color; ctx.strokeStyle = color; ctx.shadowColor = color; ctx.shadowBlur = s * 0.7;
+    ctx.lineWidth = Math.max(1.5, s * 0.13); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    var hr = s * 0.3;
+    ctx.beginPath(); ctx.ellipse(0, 0, hr, hr * 0.72, -0.42, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hr * 0.86, -hr * 0.25); ctx.lineTo(hr * 0.86, -s * 1.55); ctx.stroke();
+    if (dbl) {
+      var dx = s * 0.95;
+      ctx.beginPath(); ctx.ellipse(dx, -s * 0.22, hr, hr * 0.72, -0.42, 0, 6.3); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(dx + hr * 0.86, -s * 0.47); ctx.lineTo(dx + hr * 0.86, -s * 1.72); ctx.stroke();
+      ctx.lineWidth = Math.max(2, s * 0.2);
+      ctx.beginPath(); ctx.moveTo(hr * 0.86, -s * 1.55); ctx.lineTo(dx + hr * 0.86, -s * 1.72); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(hr * 0.86, -s * 1.55);
+      ctx.bezierCurveTo(s * 0.95, -s * 1.28, s * 1.25, -s * 1.05, s * 1.0, -s * 0.62);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawFeather(ctx, x, y, s, a, rot, color) {
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot);
+    ctx.globalAlpha = a; ctx.fillStyle = color; ctx.strokeStyle = 'rgba(150,180,225,.75)'; ctx.lineWidth = 1;
+    ctx.shadowColor = 'rgba(255,255,255,.85)'; ctx.shadowBlur = s * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 1.4);
+    ctx.bezierCurveTo(s * 0.95, -s * 0.5, s * 0.7, s * 0.7, 0, s * 1.4);
+    ctx.bezierCurveTo(-s * 0.7, s * 0.7, -s * 0.95, -s * 0.5, 0, -s * 1.4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -s * 1.15); ctx.lineTo(0, s * 1.15);
+    ctx.strokeStyle = 'rgba(150,180,225,.55)'; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFront(t) {
+    fctx.clearRect(0, 0, VW, VH);
+    var th = THEMES[S.theme];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      var u = p.age / p.max;
+      var fadeIn = Math.min(1, p.age / 0.12);
+      var fadeOut = Math.min(1, (1 - u) / 0.35);
+      var a = Math.max(0, Math.min(fadeIn, fadeOut));
+      if (p.type === 'spark' || p.type === 'burst') {
+        var tw = 0.72 + 0.28 * Math.sin(p.age * 11 + p.seed);
+        drawSpark(fctx, p.x, p.y, p.size * (0.72 + 0.4 * (1 - u)), a * tw, p.rot, p.type === 'burst' ? (S.theme === 'night' ? '#ffe9a8' : '#ffc845') : (S.theme === 'night' ? '#ffe9a8' : '#ffc94a'));
+      } else if (p.type === 'star') {
+        drawStar5(fctx, p.x, p.y, p.size * (0.8 + 0.3 * (1 - u)), a * (0.8 + 0.2 * Math.sin(p.age * 9 + p.seed)), p.rot, S.theme === 'night' ? '#ffe6a0' : '#ffcf55');
+      } else if (p.type === 'heart') {
+        drawHeart(fctx, p.x, p.y, p.size * (0.75 + 0.35 * Math.min(1, p.age * 5)), a, p.rot, p.seed);
+      } else if (p.type === 'note') {
+        drawNote(fctx, p.x, p.y, p.size, a, Math.sin(p.age * 2 + p.seed) * 0.16 + p.rot, th.note, p.dbl);
+      } else if (p.type === 'feather') {
+        drawFeather(fctx, p.x, p.y, p.size, a * 0.92, p.rot + Math.sin(p.age * 1.6 + p.seed) * 0.4, th.feather);
+      } else if (p.type === 'ring') {
+        var rad = p.size + (p.age / p.max) * p.grow;
+        fctx.save();
+        fctx.globalAlpha = a * 0.55;
+        fctx.strokeStyle = S.theme === 'night' ? 'rgba(255,235,170,.95)' : 'rgba(255,205,95,.95)';
+        fctx.lineWidth = 3.2 * (1 - u * 0.6);
+        fctx.beginPath(); fctx.arc(p.x, p.y, Math.max(1, rad), 0, 6.3); fctx.stroke();
+        fctx.restore();
+      }
+    }
+  }
+
+  function drawStars(t) {
+    var i, s;
+    for (i = 0; i < stars.length; i++) {
+      s = stars[i];
+      var tw = 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(t * s.sp + s.ph), 2);
+      bctx.globalAlpha = tw;
+      bctx.fillStyle = '#e9edff';
+      bctx.beginPath(); bctx.arc(s.x, s.y, s.r, 0, 6.3); bctx.fill();
+    }
+    bctx.globalAlpha = 1;
+    // shooting star
+    var local = t % 9.5;
+    if (local < 0.85) {
+      var p = local / 0.85;
+      var sx = VW * 0.82 - p * VW * 0.4, sy = VH * 0.07 + p * VH * 0.2;
+      var tx = sx + VW * 0.09, ty = sy - VH * 0.045;
+      var g = bctx.createLinearGradient(sx, sy, tx, ty);
+      g.addColorStop(0, 'rgba(230,236,255,0)');
+      g.addColorStop(1, 'rgba(245,248,255,' + (0.9 * Math.sin(Math.PI * p)).toFixed(3) + ')');
+      bctx.strokeStyle = g; bctx.lineWidth = 2.2; bctx.lineCap = 'round';
+      bctx.beginPath(); bctx.moveTo(sx, sy); bctx.lineTo(tx, ty); bctx.stroke();
+    }
+  }
+  function drawBokeh(t) {
+    for (var i = 0; i < bokeh.length; i++) {
+      var b = bokeh[i];
+      var x = b.x * VW + Math.sin(t * 0.12 * b.sp + b.ph) * 30;
+      var y = b.y * VH + Math.cos(t * 0.09 * b.sp + b.ph) * 24;
+      var rr = b.r * Math.min(VW, VH) * 1.6;
+      var g = bctx.createRadialGradient(x, y, 0, x, y, rr);
+      g.addColorStop(0, 'rgba(255,255,255,' + (0.15 * b.a).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      bctx.fillStyle = g;
+      bctx.beginPath(); bctx.arc(x, y, rr, 0, 6.3); bctx.fill();
+    }
+  }
+
+  function drawBack(t) {
+    bctx.clearRect(0, 0, VW, VH);
+    if (S.theme === 'night') drawStars(t); else drawBokeh(t);
+
+    var r = S.rect, k = S.k;
+    var cx = r.left + 200 * k, cy = r.top + 285 * k;
+    var e = S.energy, h = S.happy;
+    var c = THEMES[S.theme].glow.split(',').map(Number);
+    var aA = (S.theme === 'night' ? 0.2 : 0.12) + 0.28 * e + 0.2 * h;
+    var auraR = (196 + 64 * e + 24 * h) * k * 1.35;
+
+    // soft aura
+    var grd = bctx.createRadialGradient(cx, cy, auraR * 0.08, cx, cy, auraR);
+    grd.addColorStop(0, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + aA.toFixed(3) + ')');
+    grd.addColorStop(0.55, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (aA * 0.4).toFixed(3) + ')');
+    grd.addColorStop(1, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0)');
+    bctx.fillStyle = grd;
+    bctx.beginPath(); bctx.arc(cx, cy, auraR, 0, 6.3); bctx.fill();
+
+    // circular audio visualizer ring
+    var show = clamp(S.energy * 2.2 + S.happy * 0.4, 0, 1);
+    if (show < 0.02) return;
+    var rc = THEMES[S.theme].ring;
+    var baseR = (167 + 16 * e) * k;
+    var N = 64;
+    bctx.save();
+    bctx.globalCompositeOperation = 'lighter';
+    bctx.lineCap = 'round';
+    bctx.beginPath(); bctx.arc(cx, cy, baseR, 0, 6.3);
+    bctx.strokeStyle = 'rgba(' + rc + ',' + (0.1 + 0.22 * show).toFixed(3) + ')';
+    bctx.lineWidth = 1.5; bctx.stroke();
+
+    for (var i = 0; i < N; i++) {
+      var ang = (i / N) * Math.PI * 2 - Math.PI / 2 + t * 0.04;
+      var v = S.bars[i % BARS];
+      var len = (4 + 40 * Math.pow(v, 1.1)) * (0.55 + 0.45 * e) * k;
+      var r0 = baseR + 7 * k, r1 = r0 + len;
+      var ca = Math.cos(ang), sa = Math.sin(ang);
+      bctx.beginPath();
+      bctx.moveTo(cx + ca * r0, cy + sa * r0);
+      bctx.lineTo(cx + ca * r1, cy + sa * r1);
+      bctx.strokeStyle = 'rgba(' + rc + ',' + clamp(0.22 + 0.68 * v * show, 0, 1).toFixed(3) + ')';
+      bctx.lineWidth = 3 * k;
+      bctx.stroke();
+      bctx.beginPath();
+      bctx.arc(cx + ca * r1, cy + sa * r1, (1.6 + 2.2 * v) * k, 0, 6.3);
+      bctx.fillStyle = 'rgba(255,246,214,' + clamp(0.18 + 0.65 * v * show, 0, 1).toFixed(3) + ')';
+      bctx.fill();
+    }
+    bctx.restore();
+  }
+
+  /* ══════════════════ audio : microphone ══════════════════ */
+  var audioCtx = null;
+  var micStream = null, micSource = null, micAnalyser = null, micData = null, micFreq = null, micZero = null;
+
+  function ensureCtx() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { var e = new Error('no webaudio'); e.name = 'NoWebAudio'; throw e; }
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') {
+      return audioCtx.resume().then(function () { return audioCtx; }).catch(function () { return audioCtx; });
+    }
+    return Promise.resolve(audioCtx);
+  }
+  function stopMicStream() {
+    if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
+    if (micAnalyser) { try { micAnalyser.disconnect(); } catch (e) {} micAnalyser = null; }
+    if (micZero) { try { micZero.disconnect(); } catch (e) {} micZero = null; }
+    if (micStream) {
+      try { micStream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+      micStream = null;
+    }
+    micData = null; micFreq = null;
+    S.onsetHist.length = 0;
+  }
+
+  function startMic() {
+    if (S.micState === 'requesting') return;
+    S.micState = 'requesting';
+    S.micError = '';
+    updateButtons();
+    hideToast();
+    (async function () {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          var e1 = new Error('no mediaDevices'); e1.name = 'NoMediaDevices'; throw e1;
+        }
+        var stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+          video: false
+        });
+        var ctx = await ensureCtx();
+        if (!ctx) { throw new Error('no audio ctx'); }
+        if (S.mode === 'demo') stopDemo(true);
+        micStream = stream;
+        micSource = ctx.createMediaStreamSource(stream);
+        micAnalyser = ctx.createAnalyser();
+        micAnalyser.fftSize = 1024;
+        micAnalyser.smoothingTimeConstant = 0.72;
+        micSource.connect(micAnalyser);
+        micZero = ctx.createGain(); micZero.gain.value = 0;
+        micAnalyser.connect(micZero); micZero.connect(ctx.destination);
+        micData = new Uint8Array(micAnalyser.fftSize);
+        micFreq = new Uint8Array(micAnalyser.frequencyBinCount);
+        S.onsetHist.length = 0;
+        S.mode = 'mic';
+        S.micState = 'on';
+        updateButtons(); updateBodyAttrs();
+        showToast('마이크가 켜졌어요. 말하거나 노래해 보세요!', 2600);
+        stream.getAudioTracks().forEach(function (tr) {
+          tr.addEventListener('ended', function () { if (S.mode === 'mic') stopMic(true); });
+        });
+      } catch (err) {
+        stopMicStream();
+        S.mode = 'idle'; S.micState = 'off';
+        var nm = (err && err.name) ? String(err.name) : '';
+        var msg;
+        if (nm === 'NotAllowedError' || nm === 'PermissionDeniedError' || nm === 'SecurityError') {
+          msg = (location.protocol === 'file:')
+            ? '마이크 권한이 거부됐어요. 브라우저 주소창 옆의 마이크 권한을 허용하거나, 먼저 ‘♪ 데모 보기’로 체험해 보세요.'
+            : '마이크 권한이 거부됐어요. 주소창 옆 권한(자물쇠)에서 마이크를 허용한 뒤 다시 눌러 주세요.';
+        } else if (nm === 'NotFoundError' || nm === 'DevicesNotFoundError') {
+          msg = '사용할 수 있는 마이크를 찾지 못했어요. 마이크 연결을 확인해 주세요. 대신 ‘♪ 데모 보기’로도 볼 수 있어요.';
+        } else if (nm === 'NotReadableError' || nm === 'TrackStartError') {
+          msg = '다른 앱이 마이크를 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요.';
+        } else if (nm === 'NoMediaDevices' || nm === 'NoWebAudio') {
+          msg = '이 브라우저에서는 마이크를 쓸 수 없어요. ‘♪ 데모 보기’로 천사의 반응을 볼 수 있어요.';
+        } else {
+          msg = '마이크를 켜지 못했어요. 잠시 후 다시 시도하거나 ‘♪ 데모 보기’로 체험해 보세요.';
+        }
+        S.micError = msg;
+        showToast(msg, 'error', 6500);
+        updateButtons(); updateBodyAttrs();
+      }
+    })();
+  }
+  function stopMic(silent) {
+    stopMicStream();
+    if (S.mode === 'mic') S.mode = 'idle';
+    S.micState = 'off';
+    if (!silent) showToast('마이크를 껐어요.', 1800);
+    updateButtons(); updateBodyAttrs();
+  }
+
+  /* ══════════════════ audio : demo simulation ══════════════════ */
+  function playChime(step) {
+    try {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      var ctx = audioCtx, now = ctx.currentTime;
+      var semis = PENTA[step % PENTA.length];
+      var freq = 523.25 * Math.pow(2, semis / 12);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.05, now + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+      var o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = freq;
+      var o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2.001;
+      var g2 = ctx.createGain(); g2.gain.value = 0.16;
+      o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(ctx.destination);
+      o1.start(now); o2.start(now);
+      o1.stop(now + 0.7); o2.stop(now + 0.7);
+    } catch (e) {}
+  }
+  function runDemo(t) {
+    var elapsed = t - S.demoStart;
+    var cyc = Math.floor(elapsed / DEMO_CYCLE);
+    var local = elapsed - cyc * DEMO_CYCLE;
+    var v = 0, b = 0, m = 0, tr = 0, mouth = 0;
+
+    if (local >= 0.45 && local <= 4.6) {
+      var x = local - 0.45, dur = 4.15;
+      var att = clamp(x / 0.3, 0, 1), rel = clamp((dur - x) / 0.45, 0, 1);
+      var gate = Math.min(att, rel);
+      var syl = Math.abs(Math.sin(x * Math.PI * 1.58 + 0.25));
+      var sylP = Math.pow(syl, 1.15);
+      var vib = 0.88 + 0.12 * Math.sin(t * Math.PI * 2 * 5.3);
+      var contour = 0.84 + 0.16 * Math.sin(x * 0.95 + 0.6);
+      mouth = gate * contour * vib * (0.14 + 0.86 * sylP);
+      var env = gate * contour * (0.5 + 0.5 * sylP);
+      v = clamp(env * 0.92 * vib, 0, 1);
+      b = clamp(env * (0.62 + 0.25 * Math.sin(x * 2.3 + 0.4)), 0, 1);
+      m = clamp(env * (0.85 + 0.15 * Math.sin(x * 3.1 + 1.2)), 0, 1);
+      tr = clamp(env * (0.35 + 0.55 * Math.abs(Math.sin(x * 4.2))) * (0.7 + 0.3 * vib), 0, 1);
+      for (var i = 0; i < BARS; i++) {
+        var f = i / (BARS - 1);
+        var f1 = Math.exp(-Math.pow((f - 0.22) / 0.16, 2)) * 0.95;
+        var f2 = Math.exp(-Math.pow((f - 0.5) / 0.15, 2)) * 0.62;
+        var f3 = Math.exp(-Math.pow((f - 0.8) / 0.13, 2)) * 0.35;
+        var ripple = 0.55 + 0.45 * Math.sin(i * 0.62 + x * 6.5 + Math.sin(i * 0.19 + x * 2.2) * 2.2);
+        specT[i] = clamp(env * (0.12 + f1 + f2 + f3) * ripple * 0.95, 0, 1);
+      }
+    } else if (local > 4.75 && local < 6.2) {
+      v = 0.04; b = 0.03; tr = 0.05;
+      for (var j = 0; j < BARS; j++) specT[j] = 0.07 * Math.abs(Math.sin(j * 0.4 + t * 2));
+    }
+
+    // playful clap / loud transient once per cycle
+    var clapLocal = local - 5.3;
+    if (clapLocal >= 0 && clapLocal < 0.55) {
+      var p = Math.exp(-clapLocal * 8.5);
+      b = Math.max(b, 0.98 * p); v = Math.max(v, 0.86 * p); m = Math.max(m, 0.5 * p); tr = Math.max(tr, 0.75 * p);
+    }
+    if (local >= 5.3 && S.demoClapCycle !== cyc) {
+      S.demoClapCycle = cyc;
+      var pos = mapPoint(200, 236);
+      doJoy('clap', pos.x, pos.y);
+    }
+
+    // gentle chime melody (optional)
+    if (local < 0.35) S.lastChimeIdx = -1;
+    if (S.demoAudioOn && audioCtx && audioCtx.state === 'running' && local >= 0.5 && local < 0.5 + 0.62 * 10) {
+      var idx = Math.floor((local - 0.5) / 0.62);
+      var frac = (local - 0.5) - idx * 0.62;
+      if (idx !== S.lastChimeIdx && frac < 0.14) { S.lastChimeIdx = idx; playChime(idx); }
+    }
+    return { v: v, b: b, m: m, tr: tr, mouth: mouth };
+  }
+  function startDemo() {
+    if (S.mode === 'mic') { stopMicStream(); S.micState = 'off'; }
+    S.mode = 'demo';
+    S.demoStart = S.t;
+    S.demoClapCycle = -1; S.lastChimeIdx = -1;
+    updateButtons(); updateBodyAttrs();
+    showToast('♪ 데모가 시작됐어요. 데모 소리는 설정(⚙️)에서 끌 수 있어요.', 2300);
+    if (S.demoAudioOn) { ensureCtx().catch(function () {}); }
+  }
+  function stopDemo(silent) {
+    if (S.mode === 'demo') S.mode = 'idle';
+    updateButtons(); updateBodyAttrs();
+    if (!silent) showToast('데모를 멈췄어요.', 1800);
+  }
+
+  /* ══════════════════ motion & expressions ══════════════════ */
+  function updateMotion(dt, t) {
+    var e = S.energy;
+    S.flapPhase += dt * (2.1 + 10.5 * e + 6 * S.flapBoost + 2 * S.happy);
+    S.wingAmp = expLerp(S.wingAmp, 2.4 + 13 * e + 8 * S.happy + 9 * S.flapBoost, 0.12, dt);
+    var base = 3.5 + 11 * e + 5 * S.happy;
+    S.wingAngle = base + S.wingAmp * Math.sin(S.flapPhase);
+
+    S.haloY = expLerp(S.haloY, -1 + 2 * Math.sin(t * 1.6) - 12 * S.treble - 5 * S.happy, 0.16, dt);
+    S.haloScale = expLerp(S.haloScale, 1 + 0.03 * Math.sin(t * 2.3) + 0.10 * S.treble + 0.06 * e + 0.05 * S.happy, 0.14, dt);
+
+    S.bounceV += (-S.bounce * 130 - S.bounceV * 10.5) * dt;
+    S.bounce += S.bounceV * dt;
+    if (Math.abs(S.bounce) < 0.02 && Math.abs(S.bounceV) < 0.2) { S.bounce = 0; S.bounceV = 0; }
+    S.floatY = 5 * Math.sin(t * 1.35) - 8 * e + S.bounce;
+
+    S.blush = expLerp(S.blush, 0.28 + 0.3 * e + 0.45 * S.happy + 0.4 * Math.min(1, S.blushKick), 0.18, dt);
+
+    // blink
+    S.blinkTimer -= dt;
+    if (S.blinkTimer <= 0) { S.blinkT = 0.13; S.blinkTimer = 2.1 + Math.random() * 3.4; }
+    var eyeTarget = 1;
+    if (S.blinkT > 0) { S.blinkT -= dt; eyeTarget = 0.05; }
+    S.eyeOpen = expLerp(S.eyeOpen, eyeTarget, eyeTarget < 0.5 ? 0.018 : 0.075, dt);
+  }
+
+  function renderMouth(t) {
+    var o = S.mouthOpen;
+    var topY = 241;
+    if (o < 0.07) {
+      var sw = 11 + S.happy * 3;
+      var sm = 7 + S.happy * 2.5;
+      el.mouthSmile.setAttribute('d', 'M ' + (200 - sw) + ' ' + topY + ' Q 200 ' + (topY + sm) + ' ' + (200 + sw) + ' ' + topY);
+      el.mouthSmile.setAttribute('opacity', '1');
+      el.mouthOpenShape.setAttribute('opacity', '0');
+      el.mouthTongue.setAttribute('opacity', '0');
+      return;
+    }
+    var w = 9 + o * 12;
+    var h = 1 + o * 22;
+    var d = 'M ' + (200 - w).toFixed(2) + ' ' + topY +
+            ' Q 200 ' + (topY - 1.5 - o * 2.5).toFixed(2) + ' ' + (200 + w).toFixed(2) + ' ' + topY +
+            ' C ' + (200 + w).toFixed(2) + ' ' + (topY + h * 0.78).toFixed(2) + ' ' + (200 + w * 0.62).toFixed(2) + ' ' + (topY + h).toFixed(2) + ' 200 ' + (topY + h).toFixed(2) +
+            ' C ' + (200 - w * 0.62).toFixed(2) + ' ' + (topY + h).toFixed(2) + ' ' + (200 - w).toFixed(2) + ' ' + (topY + h * 0.78).toFixed(2) + ' ' + (200 - w).toFixed(2) + ' ' + topY + ' Z';
+    el.mouthOpenShape.setAttribute('d', d);
+    el.mouthOpenShape.setAttribute('opacity', '1');
+    el.mouthClipPath.setAttribute('d', d);
+    el.mouthTongue.setAttribute('opacity', o > 0.3 ? clamp((o - 0.3) * 2.4, 0, 1).toFixed(3) : '0');
+    el.mouthTongue.setAttribute('cy', (topY + h * 0.74).toFixed(2));
+    el.mouthTongue.setAttribute('rx', (w * 0.52).toFixed(2));
+    el.mouthTongue.setAttribute('ry', Math.max(2, h * 0.24).toFixed(2));
+    el.mouthSmile.setAttribute('opacity', '0');
+  }
+
+  var lastHappyAttr = '0';
+  function renderSvg(t) {
+    var e = S.energy, h = S.happy;
+    var rootSway = 0.6 * Math.sin(t * 1.1) + 1.0 * e * Math.sin(S.flapPhase * 0.5);
+    el.root.setAttribute('transform', 'translate(0 ' + S.floatY.toFixed(2) + ') rotate(' + rootSway.toFixed(2) + ' 200 480)');
+
+    var bob = 1.3 * Math.sin(t * 1.35 + 0.5) + 0.9 * e * Math.sin(S.flapPhase * 0.5 + 0.4);
+    var tilt = 1.1 * Math.sin(t * 0.85) + 2.2 * e * Math.sin(S.flapPhase * 0.5 + 0.7) + 3.5 * h;
+    el.head.setAttribute('transform', 'translate(0 ' + bob.toFixed(2) + ') rotate(' + tilt.toFixed(2) + ' 200 262)');
+
+    var sway = 1.0 * Math.sin(t * 1.25) + 1.2 * e * Math.sin(S.flapPhase * 0.5 + 1.1);
+    el.robe.setAttribute('transform', 'rotate(' + sway.toFixed(2) + ' 200 288)');
+
+    var wa = S.wingAngle.toFixed(2);
+    el.wingL.setAttribute('transform', 'rotate(' + wa + ' 168 290)');
+    el.wingR.setAttribute('transform', 'translate(400 0) scale(-1 1) rotate(' + wa + ' 168 290)');
+
+    var hrot = 2.2 * Math.sin(t * 1.9) + 1.5 * Math.sin(t * 3.1);
+    el.halo.setAttribute('transform', 'translate(0 ' + S.haloY.toFixed(2) + ') translate(200 100) rotate(' + hrot.toFixed(2) + ') scale(' + S.haloScale.toFixed(3) + ') translate(-200 -100)');
+    el.haloAura.setAttribute('opacity', clamp(0.42 + 0.4 * e + 0.35 * S.treble + 0.25 * h, 0, 1).toFixed(3));
+    el.haloOuter.setAttribute('opacity', (0.2 + 0.35 * e + 25 * S.treble * 0.01 + 0.25 * h).toFixed(3));
+
+    for (var i = 0; i < hsparks.length; i++) {
+      var a = t * 0.8 + i * Math.PI / 2;
+      var hx = 200 + Math.cos(a) * 57, hy = 100 + Math.sin(a) * 15;
+      var sc = 0.7 + 0.28 * Math.sin(t * 3 + i * 1.4) + 0.35 * e;
+      hsparks[i].setAttribute('transform', 'translate(' + hx.toFixed(2) + ' ' + hy.toFixed(2) + ') rotate(' + ((t * 50 + i * 40) % 360).toFixed(1) + ') scale(' + Math.max(0.3, sc).toFixed(3) + ')');
+      hsparks[i].setAttribute('opacity', clamp(0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.4 + i * 1.1)) + 0.2 * e, 0, 1).toFixed(3));
+    }
+
+    el.ahoge.setAttribute('transform', 'rotate(' + (5 * Math.sin(t * 2.1) + 6 * e * Math.sin(S.flapPhase * 0.5)).toFixed(2) + ' 200 134)');
+
+    // eyes
+    var happyEyes = S.happyTimer > 0.12;
+    el.eyesNormal.setAttribute('opacity', happyEyes ? '0' : '1');
+    el.eyesHappy.setAttribute('opacity', happyEyes ? '1' : '0');
+    var eo = S.eyeOpen.toFixed(3);
+    el.eyeL.setAttribute('transform', 'translate(176 214) scale(1 ' + eo + ') translate(-176 -214)');
+    el.eyeR.setAttribute('transform', 'translate(224 214) scale(1 ' + eo + ') translate(-224 -214)');
+    el.eyesClosed.setAttribute('opacity', (!happyEyes && S.eyeOpen < 0.45) ? clamp((0.45 - S.eyeOpen) / 0.4, 0, 1).toFixed(3) : '0');
+
+    // cheeks
+    var blush = clamp(S.blush, 0, 1);
+    var cop = (blush * 0.95).toFixed(3);
+    var cs = (1 + 0.18 * blush).toFixed(3);
+    el.cheekL.setAttribute('opacity', cop);
+    el.cheekR.setAttribute('opacity', cop);
+    el.cheekL.setAttribute('transform', 'translate(158 238) scale(' + cs + ') translate(-158 -238)');
+    el.cheekR.setAttribute('transform', 'translate(242 238) scale(' + cs + ') translate(-242 -238)');
+
+    renderMouth(t);
+
+    var ha = happyEyes ? '1' : '0';
+    if (ha !== lastHappyAttr) { lastHappyAttr = ha; body.dataset.happy = ha; }
+  }
+
+  /* ══════════════════ HUD ══════════════════ */
+  var ui = {
+    micBtn: $('#micBtn'), demoBtn: $('#demoBtn'), settingsBtn: $('#settingsBtn'),
+    sheet: $('#sheet'), cleanBtn: $('#cleanBtn'), demoAudioBtn: $('#demoAudioBtn'),
+    sens: $('#sens'), sensVal: $('#sensVal'), toast: $('#toast'),
+    themeBtns: Array.prototype.slice.call(document.querySelectorAll('[data-theme-btn]')),
+    bgLayers: Array.prototype.slice.call(document.querySelectorAll('.bg-layer'))
+  };
+  var toastTimer = null;
+  function showToast(msg, kind, ms) {
+    ui.toast.textContent = msg;
+    ui.toast.className = 'toast show' + (kind === 'error' ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      ui.toast.className = 'toast' + (kind === 'error' ? ' error' : '');
+    }, ms || (kind === 'error' ? 6000 : 2600));
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    ui.toast.className = 'toast';
+  }
+  function updateButtons() {
+    var m = ui.micBtn;
+    m.classList.toggle('on', S.mode === 'mic');
+    m.classList.toggle('busy', S.micState === 'requesting');
+    m.textContent = S.micState === 'requesting' ? '🎤 마이크 여는 중…' : (S.mode === 'mic' ? '🎤 마이크 끄기' : '🎤 마이크 켜기');
+    ui.demoBtn.classList.toggle('on', S.mode === 'demo');
+    ui.demoBtn.textContent = S.mode === 'demo' ? '■ 데모 멈추기' : '♪ 데모 보기';
+    ui.settingsBtn.setAttribute('aria-expanded', S.sheetOpen ? 'true' : 'false');
+    ui.settingsBtn.classList.toggle('open', S.sheetOpen);
+    ui.demoAudioBtn.textContent = S.demoAudioOn ? '♪ 데모 소리 켬' : '♪ 데모 소리 끔';
+    ui.demoAudioBtn.setAttribute('aria-pressed', S.demoAudioOn ? 'true' : 'false');
+  }
+  function updateBodyAttrs() {
+    body.dataset.mode = S.mode;
+    body.dataset.mic = S.micState;
+    body.dataset.hudHidden = S.hudHidden ? '1' : '0';
+  }
+  function setTheme(name) {
+    if (!THEMES[name]) return;
+    S.theme = name;
+    body.dataset.theme = name;
+    ui.bgLayers.forEach(function (l) { l.classList.toggle('on', l.dataset.bg === name); });
+    ui.themeBtns.forEach(function (b) {
+      var on = b.dataset.themeBtn === name;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEMES[name].meta);
+    makeStars();
+  }
+  function setHudHidden(h) {
+    S.hudHidden = h;
+    body.classList.toggle('hud-hidden', h);
+    if (h) {
+      S.sheetOpen = false;
+      ui.sheet.hidden = true;
+      body.classList.remove('sheet-open');
+      updateButtons();
+      showToast('화면을 한 번 탭하면 조작 버튼이 다시 나타나요', 2800);
+    } else {
+      hideToast();
+    }
+    updateBodyAttrs();
+  }
+  function setSheet(open) {
+    S.sheetOpen = open;
+    ui.sheet.hidden = !open;
+    body.classList.toggle('sheet-open', open);
+    updateButtons();
+  }
+
+  ui.micBtn.addEventListener('click', function () {
+    if (S.micState === 'requesting') return;
+    if (S.mode === 'mic') stopMic(false); else startMic();
+  });
+  ui.demoBtn.addEventListener('click', function () {
+    if (S.mode === 'demo') stopDemo(false); else startDemo();
+  });
+  ui.settingsBtn.addEventListener('click', function () {
+    setSheet(!S.sheetOpen);
+  });
+  ui.cleanBtn.addEventListener('click', function () {
+    setHudHidden(true);
+  });
+  ui.demoAudioBtn.addEventListener('click', function () {
+    S.demoAudioOn = !S.demoAudioOn;
+    updateButtons();
+    if (S.demoAudioOn) { ensureCtx().catch(function () {}); }
+  });
+  ui.themeBtns.forEach(function (b) {
+    b.addEventListener('click', function () { setTheme(b.dataset.themeBtn); });
+  });
+  ui.sens.addEventListener('input', function () {
+    S.sensitivity = parseFloat(ui.sens.value) || 1;
+    ui.sensVal.textContent = S.sensitivity.toFixed(2).replace(/0$/, '') + '×';
+  });
+
+  /* tapping the angel */
+  function onAngelPointer(e) {
+    if (S.hudHidden) return;
+    if (e.cancelable) e.preventDefault();
+    S.tapCount++;
+    body.dataset.tapCount = String(S.tapCount);
+    var x = e.clientX, y = e.clientY;
+    if (typeof x !== 'number') { var p = mapPoint(200, 230); x = p.x; y = p.y; }
+    doJoy('tap', x, y);
+  }
+  el.root.addEventListener('pointerdown', onAngelPointer);
+  el.root.addEventListener('click', function (e) { e.preventDefault(); });
+
+  /* tapping empty background reveals HUD when hidden */
+  document.addEventListener('pointerdown', function (e) {
+    if (!S.hudHidden) return;
+    if (e.target && e.target.closest && e.target.closest('#toast')) return;
+    setHudHidden(false);
+  }, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (S.hudHidden) setHudHidden(false);
+      else if (S.sheetOpen) setSheet(false);
+    }
+  });
+
+  /* ══════════════════ main loop ══════════════════ */
+  function frame(now) {
+    if (S.paused) { S.lastT = 0; requestAnimationFrame(frame); return; }
+    var t = now / 1000;
+    var dt = S.lastT ? (t - S.lastT) : 0.016;
+    S.lastT = t;
+    if (!(dt > 0)) dt = 0.016;
+    if (dt > 0.06) dt = 0.06;
+    S.t = t;
+    S.frame++;
+
+    var rect = svg.getBoundingClientRect();
+    S.rect = rect;
+    S.k = rect.width / 400;
+
+    var tv = 0, tb = 0, tm = 0, tt = 0, tmouth = 0;
+    specT.fill(0);
+
+    if (S.mode === 'mic' && micAnalyser && micData && micFreq) {
+      micAnalyser.getByteTimeDomainData(micData);
+      var sum = 0;
+      for (var i = 0; i < micData.length; i++) { var xv = (micData[i] - 128) / 128; sum += xv * xv; }
+      var rms = Math.sqrt(sum / micData.length);
+      var g = S.sensitivity;
+      tv = Math.pow(clamp((rms - 0.012) / 0.085 * g, 0, 1), 0.82);
+      micAnalyser.getByteFrequencyData(micFreq);
+      var sr = (audioCtx && audioCtx.sampleRate) ? audioCtx.sampleRate : 48000;
+      var binHz = sr / micAnalyser.fftSize;
+      var bandAvg = function (f0, f1) {
+        var i0 = Math.max(1, Math.floor(f0 / binHz));
+        var i1 = Math.min(micFreq.length - 1, Math.ceil(f1 / binHz));
+        var s = 0, n = 0;
+        for (var j = i0; j <= i1; j++) { s += micFreq[j] / 255; n++; }
+        return n ? s / n : 0;
+      };
+      tb = clamp(Math.pow(bandAvg(35, 250) * 1.9 * g, 0.8), 0, 1);
+      tm = clamp(Math.pow(bandAvg(250, 2000) * 2.0 * g, 0.8), 0, 1);
+      tt = clamp(Math.pow(bandAvg(2000, 8500) * 2.6 * g, 0.8), 0, 1);
+      for (var bi = 0; bi < BARS; bi++) {
+        var lo = 40 * Math.pow(15000 / 40, bi / BARS);
+        var hi = 40 * Math.pow(15000 / 40, (bi + 1) / BARS);
+        specT[bi] = clamp(Math.pow(bandAvg(lo, hi) * 1.7 * g, 0.75), 0, 1);
+      }
+      tmouth = clamp(tv * 0.92 + (tm - tv) * 0.3, 0, 1);
+      // onset / clap detection
+      var inst = tv * 0.55 + tb * 0.45;
+      S.onsetHist.push(inst);
+      if (S.onsetHist.length > 36) S.onsetHist.shift();
+      if (S.onsetHist.length >= 12) {
+        var os = 0;
+        for (var hi2 = 0; hi2 < S.onsetHist.length; hi2++) os += S.onsetHist[hi2];
+        var avg = os / S.onsetHist.length;
+        if (inst > 0.3 && inst > avg * 1.55 + 0.13 && t - S.lastOnset > 0.6) {
+          S.lastOnset = t;
+          var mp = mapPoint(200, 238);
+          doJoy('clap', mp.x, mp.y);
+        }
+      }
+    } else if (S.mode === 'demo') {
+      var d = runDemo(t);
+      tv = d.v; tb = d.b; tm = d.m; tt = d.tr; tmouth = d.mouth;
+    }
+
+    // smooth levels
+    S.volume = expLerp(S.volume, tv, 0.05, dt);
+    S.bass = expLerp(S.bass, tb, 0.06, dt);
+    S.mid = expLerp(S.mid, tm, 0.06, dt);
+    S.treble = expLerp(S.treble, tt, 0.05, dt);
+    var inst2 = tv * 0.55 + tb * 0.45;
+    S.energy = expLerp(S.energy, clamp(inst2, 0, 1), 0.11, dt);
+    if (S.energy < 0.002) S.energy = 0;
+    for (var k2 = 0; k2 < BARS; k2++) S.bars[k2] = expLerp(S.bars[k2], specT[k2], 0.055, dt);
+
+    // timers
+    if (S.happyTimer > 0) S.happyTimer = Math.max(0, S.happyTimer - dt);
+    if (S.blushKick > 0) S.blushKick = Math.max(0, S.blushKick - dt * 1.6);
+    S.flapBoost *= Math.exp(-dt * 2.8);
+    S.happy = smooth(clamp(S.happyTimer / 0.35, 0, 1));
+
+    var mouthBoost = S.happyTimer > 0.2 ? (0.3 + 0.16 * Math.abs(Math.sin(t * 20))) : 0;
+    var mouthTarget = clamp(Math.max(tmouth, mouthBoost), 0, 1);
+    var tau = mouthTarget > S.mouthOpen ? 0.028 : 0.075;
+    S.mouthOpen = expLerp(S.mouthOpen, mouthTarget, tau, dt);
+
+    updateMotion(dt, t);
+    renderSvg(t);
+    drawBack(t);
+    updateParticles(dt, t);
+    drawFront(t);
+
+    if (S.pauseReq) { S.pauseReq = false; S.paused = true; }
+    requestAnimationFrame(frame);
+  }
+
+  /* ══════════════════ debug / test hooks ══════════════════ */
+  function canvasHash(c) {
+    try {
+      var ctx = c.getContext('2d');
+      var d = ctx.getImageData(0, 0, c.width, c.height).data;
+      var step = Math.max(4, Math.floor(d.length / 7000 / 4) * 4);
+      var h = 2166136261 >>> 0, nz = 0, sum = 0;
+      for (var i = 0; i + 3 < d.length; i += step) {
+        var v = d[i] + d[i + 1] * 3 + d[i + 2] * 7 + d[i + 3] * 11;
+        if (d[i + 3] > 0) nz++;
+        sum += v;
+        h ^= v; h = Math.imul(h, 16777619) >>> 0;
+      }
+      return { hash: h, nonzero: nz, sum: sum };
+    } catch (e) { return { error: String(e) }; }
+  }
+  window.__angelDebug = {
+    state: function () {
+      var r = svg.getBoundingClientRect();
+      return {
+        ready: true, t: r3(S.t), frame: S.frame, theme: S.theme, mode: S.mode,
+        micState: S.micState, micError: S.micError,
+        volume: r3(S.volume), bass: r3(S.bass), mid: r3(S.mid), treble: r3(S.treble), energy: r3(S.energy),
+        mouthOpen: r3(S.mouthOpen), wingAngle: r3(S.wingAngle), wingAmp: r3(S.wingAmp),
+        eyeOpen: r3(S.eyeOpen), happy: r3(S.happy), happyTimer: r3(S.happyTimer), blush: r3(S.blush),
+        haloY: r3(S.haloY), haloScale: r3(S.haloScale), floatY: r3(S.floatY), bounce: r3(S.bounce),
+        particles: parts.length, totalSpawned: S.totalSpawned,
+        notes: parts.filter(function (p) { return p.type === 'note'; }).length,
+        tapCount: S.tapCount, clapCount: S.clapCount,
+        hudHidden: S.hudHidden, sheetOpen: S.sheetOpen,
+        sensitivity: S.sensitivity, demoAudioOn: S.demoAudioOn,
+        demoElapsed: S.mode === 'demo' ? r3(S.t - S.demoStart) : 0,
+        audioCtxState: audioCtx ? audioCtx.state : 'none',
+        svg: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
+        mouthD: el.mouthOpenShape.getAttribute('d') || '',
+        rootTransform: el.root.getAttribute('transform') || ''
+      };
+    },
+    canvasHashes: function () { return { back: canvasHash(back), front: canvasHash(front) }; },
+    pause: function () { S.pauseReq = true; },
+    resume: function () { S.paused = false; S.lastT = 0; }
+  };
+
+  /* go */
+  setTheme('sky');
+  updateButtons();
+  updateBodyAttrs();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
