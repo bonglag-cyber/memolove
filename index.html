@@ -774,6 +774,15 @@
             font-display: swap;
         }
 
+        /* ===================== v1.1.5: 태백은하수체 전용 합성 굵게 =====================
+           태백은하수체는 단일 굵기(400) 폰트라 글씨가 가늘게 보인다.
+           이 글꼴을 선택했을 때만(data-memo-font="taebaek") 메모 본문·편집기·제목·목차·
+           메모 안 EPUB(본문·제목·목차·북마크)·RSS(기사 본문·목록) 등
+           앱 전체 글자를 한 단계 더 굵고 또렷하게(font-weight:700, 합성 굵게) 표시한다.
+           다른 글꼴 선택 시에는 이 규칙이 적용되지 않는다. */
+        html[data-memo-font="taebaek"] body,
+        html[data-memo-font="taebaek"] body * { font-weight: 700 !important; }
+
         /* ===================== EPUB 메모 페이지 · 북마크 (v1.1.2) ===================== */
         .epub-entry-pill {
             display: inline-flex; align-items: center; justify-content: center; gap: 3px;
@@ -1445,14 +1454,18 @@
             <div class="pt-3 border-t border-stone-400/25">
                 <label class="block text-xs font-bold mb-2 opacity-80">데이터 백업 및 복원</label>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" data-action="export-backup" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">
+                    <button type="button" data-action="export-backup" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white text-xs font-semibold transition-colors">
                         백업 내보내기 (.json)
                     </button>
                     <label class="py-2.5 px-3 rounded-xl bg-stone-500/15 hover:bg-stone-500/25 text-center text-xs font-semibold cursor-pointer transition-colors">
                         백업 불러오기
-                        <input type="file" id="import-json-input" accept=".json,application/json" class="hidden">
+                        <input type="file" id="import-json-input" accept=".json,application/json,text/plain" class="hidden">
                     </label>
                 </div>
+                <button type="button" data-action="share-backup" id="share-backup-btn" class="hidden mt-2 w-full py-2.5 px-3 rounded-xl bg-stone-500/15 hover:bg-stone-500/25 disabled:opacity-40 text-xs font-semibold transition-colors">
+                    📤 백업 파일 공유 (다른 앱으로 보내기)
+                </button>
+                <p id="backup-android-hint" class="hidden text-[11px] opacity-65 leading-relaxed mt-2">백업 내보내기를 누르면 폰에서 저장할 폴더(다운로드 등)를 고를 수 있습니다. 저장이 안 되면 아래 공유로도 내보낼 수 있습니다.</p>
             </div>
         </div>
     </div>
@@ -2771,6 +2784,8 @@
                 taebaek: "'Taebaek Milkyway', 'Hahmlet', 'AppleMyungjo', 'Batang', 'Noto Serif KR', Georgia, serif"
             };
             root.style.setProperty('--memo-font-family', fontMap[settings.fontFamily] || fontMap.sans);
+            // v1.1.5: 태백은하수체일 때만 합성 굵게(font-weight:700) 규칙이 켜지도록 글꼴 키를 html에 표시
+            root.setAttribute('data-memo-font', ['sans', 'serif', 'hand', 'taebaek'].includes(settings.fontFamily) ? settings.fontFamily : 'sans');
             const size = Number(settings.fontSize) || 16;
             root.style.setProperty('--memo-font-size', `${size}px`);
             root.style.setProperty('--memo-line-height', `${Math.round(size * 2.1)}px`);
@@ -2814,6 +2829,7 @@
 
         function openSettingsModal() {
             applySettings();
+            updateBackupUiForDevice();
             const modal = document.getElementById('settings-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -2825,11 +2841,40 @@
             modal.classList.remove('flex');
         }
 
-        function exportBackupJson() {
+        // ---- JSON 백업 내보내기 (Android: SAF 저장/공유 브리지 · 웹: Blob 다운로드) ----
+        let backupBusy = false;
+        let backupReqSeq = 0;
+        const backupPending = {};
+        const BACKUP_CHUNK_CHARS = 128 * 1024;
+
+        function hasAndroidBackupBridge() {
+            return !!(window.AndroidBackup
+                && typeof window.AndroidBackup.beginSave === 'function'
+                && typeof window.AndroidBackup.appendChunk === 'function'
+                && typeof window.AndroidBackup.finishSave === 'function');
+        }
+
+        function updateBackupUiForDevice() {
+            const isAndroid = hasAndroidBackupBridge();
+            const shareBtn = document.getElementById('share-backup-btn');
+            if (shareBtn) shareBtn.classList.toggle('hidden', !(isAndroid && typeof window.AndroidBackup.finishShare === 'function'));
+            const hint = document.getElementById('backup-android-hint');
+            if (hint) hint.classList.toggle('hidden', !isAndroid);
+        }
+
+        window.__onBackupResult = function (requestId, res) {
+            const cb = backupPending[requestId];
+            if (!cb) return;
+            delete backupPending[requestId];
+            cb(res || { ok: false, error: '빈 응답' });
+        };
+
+        function buildBackupPayload() {
             if (isEditingTitle) exitTitleEditMode();
             if (isEditingMemo) exitEditMode();
-            const payload = {
+            return {
                 app: 'page_turn_memo',
+                version: '1.1.5',
                 exportedAt: new Date().toISOString(),
                 settings,
                 pages,
@@ -2838,30 +2883,133 @@
                 memoRssPositions,
                 memoRssBookmarks
             };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `memo_backup_${new Date().toISOString().slice(0, 10)}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('JSON 백업 파일이 다운로드되었습니다.');
         }
+
+        function sendBackupToAndroid(jsonText, fileName, mode) {
+            return new Promise(function (resolve) {
+                const bridge = window.AndroidBackup;
+                if (!bridge) { resolve({ ok: false, error: 'NO_BRIDGE' }); return; }
+                const reqId = 'bk' + (++backupReqSeq) + '-' + Date.now();
+                let settled = false;
+                const done = function (res) {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    delete backupPending[reqId];
+                    resolve(res || { ok: false, error: '빈 응답' });
+                };
+                const timer = setTimeout(function () { done({ ok: false, error: '시간이 초과되었습니다.' }); }, 300000);
+                backupPending[reqId] = done;
+                try {
+                    if (bridge.beginSave() === false) {
+                        throw new Error((bridge.getLastError && bridge.getLastError()) || '백업 파일을 준비하지 못했습니다.');
+                    }
+                    for (let i = 0; i < jsonText.length; i += BACKUP_CHUNK_CHARS) {
+                        const chunk = jsonText.slice(i, i + BACKUP_CHUNK_CHARS);
+                        if (bridge.appendChunk(chunk) === false) {
+                            throw new Error((bridge.getLastError && bridge.getLastError()) || '백업 데이터를 저장하지 못했습니다.');
+                        }
+                    }
+                    if (mode === 'share' && typeof bridge.finishShare === 'function') {
+                        bridge.finishShare(reqId, fileName);
+                    } else {
+                        bridge.finishSave(reqId, fileName);
+                    }
+                } catch (err) {
+                    done({ ok: false, error: (err && err.message) ? err.message : '백업 파일을 준비하지 못했습니다.' });
+                }
+            });
+        }
+
+        function downloadBackupOnWeb(jsonText, fileName) {
+            try {
+                const blob = new Blob([jsonText], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                a.rel = 'noopener';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                // 클릭 직후 바로 해제하면 다운로드가 끊기는 브라우저가 있어 잠시 뒤 해제한다.
+                setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
+                showToast('JSON 백업 파일이 다운로드되었습니다.');
+                return true;
+            } catch (err) {
+                showToast('백업 파일을 내려받지 못했습니다. 브라우저 다운로드 설정을 확인해 주세요.');
+                return false;
+            }
+        }
+
+        function backupFileBaseName() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `memo_backup_${yyyy}-${mm}-${dd}.json`;
+        }
+
+        async function runBackupExport(mode) {
+            if (backupBusy) return;
+            const exportBtn = document.querySelector('#settings-modal [data-action="export-backup"]');
+            const shareBtn = document.getElementById('share-backup-btn');
+            backupBusy = true;
+            if (exportBtn) exportBtn.disabled = true;
+            if (shareBtn) shareBtn.disabled = true;
+            try {
+                if (mode === 'share' && !(hasAndroidBackupBridge() && typeof window.AndroidBackup.finishShare === 'function')) {
+                    showToast('이 기기에서는 파일 공유를 지원하지 않습니다.');
+                    return;
+                }
+                showToast('백업 파일을 준비하는 중…');
+                let jsonText;
+                try {
+                    jsonText = JSON.stringify(buildBackupPayload(), null, 2);
+                } catch (err) {
+                    showToast('백업 데이터를 만들지 못했습니다.');
+                    return;
+                }
+                const fileName = backupFileBaseName();
+                if (hasAndroidBackupBridge()) {
+                    const res = await sendBackupToAndroid(jsonText, fileName, mode);
+                    if (res && res.ok) {
+                        if (mode === 'share') showToast('공유할 앱을 선택해 주세요.');
+                        else showToast('백업 파일을 저장했습니다' + (res.fileName ? ': ' + res.fileName : '') + ' (' + pages.length + '장)');
+                    } else if (res && res.canceled) {
+                        showToast('백업 저장이 취소되었습니다.');
+                    } else if (mode === 'share') {
+                        showToast('백업 파일을 공유하지 못했습니다' + (res && res.error ? ': ' + res.error : ''));
+                    } else {
+                        showToast('백업 저장에 실패했습니다' + (res && res.error ? ': ' + res.error : '') + '. "백업 파일 공유"로 다시 시도해 보세요.');
+                    }
+                    return;
+                }
+                downloadBackupOnWeb(jsonText, fileName);
+            } finally {
+                backupBusy = false;
+                if (exportBtn) exportBtn.disabled = false;
+                if (shareBtn) shareBtn.disabled = false;
+            }
+        }
+
+        function exportBackupJson() { return runBackupExport('save'); }
+        function shareBackupJson() { return runBackupExport('share'); }
 
         function importBackupJson(event) {
             const input = event && event.target;
             const file = input && input.files && input.files[0];
             if (!file) return;
+            showToast('백업을 불러오는 중…');
             const reader = new FileReader();
             reader.onerror = () => showToast('백업 파일을 읽을 수 없습니다.');
             reader.onload = (e) => {
                 try {
-                    const parsed = JSON.parse(e.target.result);
+                    const parsed = JSON.parse(String(e.target.result || ''));
                     const importedPages = Array.isArray(parsed) ? parsed : parsed.pages;
                     if (!Array.isArray(importedPages)) throw new Error('Invalid format');
-                    pages = importedPages.map(p => ({
+                    const nextPages = importedPages.map(p => ({
                         id: (p && p.id) || Date.now() + Math.random(),
                         type: p && (p.type === 'memory_game' || p.type === 'epub_book' || p.type === 'rss_feed') ? p.type : undefined,
                         bookId: p && p.bookId ? String(p.bookId) : undefined,
@@ -2873,8 +3021,8 @@
                         date: (p && p.date) || formatHeaderDateHtml(new Date()),
                         ribbonIndex: p && typeof p.ribbonIndex === 'number' ? p.ribbonIndex : 0
                     }));
-                    if (!pages.some(p => p.type === 'memory_game')) {
-                        pages.splice(Math.min(1, pages.length), 0, {
+                    if (!nextPages.some(p => p.type === 'memory_game')) {
+                        nextPages.splice(Math.min(1, nextPages.length), 0, {
                             id: Date.now() + 1,
                             type: 'memory_game',
                             title: '그림 짝 맞추기',
@@ -2884,8 +3032,10 @@
                             ribbonIndex: 2
                         });
                     }
-                    if (!savePages()) return;
-                    if (parsed && parsed.settings) {
+                    const prevPages = pages;
+                    pages = nextPages;
+                    if (!savePages()) { pages = prevPages; return; }
+                    if (parsed && parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings)) {
                         settings = Object.assign({ fontFamily: 'sans', fontSize: 16, theme: 'hanji' }, parsed.settings);
                         saveSettings();
                         applySettings();
@@ -4736,6 +4886,7 @@
             'set-size': (el) => setFontSize(Number(el.dataset.size)),
             'set-theme': (el) => setPaperTheme(el.dataset.themeBtn),
             'export-backup': () => exportBackupJson(),
+            'share-backup': () => shareBackupJson(),
             'close-lightbox': () => closePhotoLightbox(),
             'lightbox-prev': () => stepPhotoLightbox(-1),
             'lightbox-next': () => stepPhotoLightbox(1),

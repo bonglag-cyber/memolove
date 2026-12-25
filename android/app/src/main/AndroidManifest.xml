@@ -15,6 +15,17 @@
         android:enableOnBackInvokedCallback="false"
         android:theme="@style/Theme.MEMOLOVE">
 
+        <!-- JSON 백업 파일을 다른 앱으로 공유(ACTION_SEND)할 때 캐시 임시 파일을 읽기 전용으로 노출 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.bonglag.memolove.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/backup_paths" />
+        </provider>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
