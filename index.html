@@ -1015,6 +1015,64 @@
             .quote-label { font-size: 8.5px; letter-spacing: 0; }
             .quote-day { font-size: 8.5px; }
         }
+
+        /* ===================== 백업 내보내기 보조 창 (v1.1.6) ===================== */
+        /* blob: 다운로드가 막히는 Android WebView(초간단 브라우저 등)에서도
+           공유 · 전체 텍스트 복사 · data: 링크로 백업을 꺼낼 수 있게 하는 보조 창 */
+        #backup-export-modal {
+            padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
+        }
+        #backup-export-modal.hidden, #backup-text-wrap.hidden, .backup-btn.hidden, #backup-more-btn.hidden, #backup-web-hint.hidden { display: none !important; }
+        .backup-summary {
+            display: flex; flex-direction: column; gap: 3px;
+            padding: 10px 12px; border-radius: 12px;
+            background: var(--paper-card); border: 1px solid var(--paper-border);
+            margin-bottom: 10px;
+        }
+        .backup-summary-file { font-size: 12.5px; font-weight: 800; word-break: break-all; color: var(--paper-text); }
+        .backup-summary-meta { font-size: 11px; font-weight: 600; color: var(--paper-subtext); }
+        .backup-status {
+            margin-bottom: 10px; padding: 9px 11px; border-radius: 12px;
+            font-size: 11.5px; line-height: 1.55; font-weight: 600;
+            background: rgba(180, 83, 9, 0.10); color: var(--paper-text);
+            border: 1px solid rgba(180, 83, 9, 0.22);
+        }
+        body[data-theme="night"] .backup-status { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.30); }
+        .backup-status.ok { background: rgba(47, 111, 78, 0.12); border-color: rgba(47, 111, 78, 0.28); }
+        body[data-theme="night"] .backup-status.ok { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.28); }
+        .backup-btn {
+            display: flex; align-items: center; justify-content: center; gap: 5px;
+            width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px;
+            font-size: 12px; font-weight: 700; text-align: center; line-height: 1.35;
+            transition: transform .15s ease, background-color .15s ease, opacity .15s ease;
+        }
+        .backup-btn:active { transform: scale(.985); }
+        .backup-btn:disabled { opacity: .4; }
+        .backup-btn + .backup-btn, .backup-btn + .backup-btn-row, .backup-btn-row + .backup-btn, .backup-status + .backup-btn, .backup-btn + .backup-footnote, .backup-text-wrap + .backup-footnote { margin-top: 8px; }
+        .backup-btn-primary { background: #b45309; color: #fffaf3; }
+        .backup-btn-primary:hover { background: #92400e; }
+        body[data-theme="night"] .backup-btn-primary { background: #d97706; color: #1c1917; }
+        .backup-btn-sub { background: rgba(120, 113, 108, 0.15); color: var(--paper-text); border: 1px solid var(--paper-border); }
+        .backup-btn-sub:hover { background: rgba(120, 113, 108, 0.25); }
+        .backup-btn-share { background: rgba(47, 111, 78, 0.14); color: var(--paper-accent); border: 1px solid var(--paper-border); }
+        body[data-theme="night"] .backup-btn-share { background: rgba(52, 211, 153, 0.14); }
+        .backup-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .backup-btn-row .backup-btn { margin-top: 0; font-size: 11px; padding: 8px 6px; }
+        .backup-text-wrap { margin-top: 8px; }
+        .backup-text-area {
+            width: 100%; height: 120px; padding: 9px 10px; border-radius: 12px;
+            border: 1px solid var(--paper-border); background: var(--paper-card);
+            color: var(--paper-text); font-size: 11px; line-height: 1.5;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            resize: none; user-select: text; -webkit-user-select: text;
+        }
+        .backup-footnote { margin-top: 8px; font-size: 10.5px; line-height: 1.6; color: var(--paper-subtext); }
+        #backup-more-btn {
+            margin-top: 8px; width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px;
+            background: rgba(120, 113, 108, 0.15); font-size: 12px; font-weight: 700; text-align: center;
+        }
+        #backup-more-btn:hover { background: rgba(120, 113, 108, 0.25); }
+        #backup-web-hint { margin-top: 8px; font-size: 10.5px; opacity: .65; line-height: 1.6; }
     </style>
 </head>
 <body data-theme="hanji">
@@ -1465,8 +1523,44 @@
                 <button type="button" data-action="share-backup" id="share-backup-btn" class="hidden mt-2 w-full py-2.5 px-3 rounded-xl bg-stone-500/15 hover:bg-stone-500/25 disabled:opacity-40 text-xs font-semibold transition-colors">
                     📤 백업 파일 공유 (다른 앱으로 보내기)
                 </button>
+                <button type="button" data-action="open-backup-export" id="backup-more-btn" class="hidden">
+                    📤 공유·텍스트로 내보내기 (내려받기가 안 될 때)
+                </button>
                 <p id="backup-android-hint" class="hidden text-[11px] opacity-65 leading-relaxed mt-2">백업 내보내기를 누르면 폰에서 저장할 폴더(다운로드 등)를 고를 수 있습니다. 저장이 안 되면 아래 공유로도 내보낼 수 있습니다.</p>
+                <p id="backup-web-hint" class="hidden">초간단 브라우저처럼 파일 내려받기가 막힌 앱에서는 <b>📤 공유·텍스트로 내보내기</b>의 “전체 백업 텍스트 복사”로 보관할 수 있어요.</p>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== 백업 내보내기 보조 창 (v1.1.6 · 웹/WebView용) ==================== -->
+    <div id="backup-export-modal" role="dialog" aria-modal="true" aria-label="백업 내보내기 보조 창" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4">
+        <div class="glass-modal w-full max-w-sm rounded-2xl p-5 shadow-2xl max-h-[88dvh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-stone-400/25">
+                <h3 class="text-base font-bold">💾 백업 내보내기</h3>
+                <button type="button" data-action="close-backup-export" class="p-1.5 rounded-lg hover:bg-stone-500/15" aria-label="백업 내보내기 창 닫기">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="backup-summary">
+                <div class="backup-summary-file" id="backup-summary-file">memo_backup.json</div>
+                <div class="backup-summary-meta" id="backup-summary-meta">메모 0장 · 0 B</div>
+            </div>
+            <p id="backup-export-status" class="backup-status">백업 파일을 준비했어요.</p>
+            <button type="button" data-action="backup-share" id="backup-share-btn" class="backup-btn backup-btn-share hidden">📄 백업 파일 공유하기</button>
+            <button type="button" data-action="backup-copy-text" id="backup-copy-btn" class="backup-btn backup-btn-primary">📋 전체 백업 텍스트 복사</button>
+            <div class="backup-btn-row">
+                <button type="button" data-action="backup-redownload" id="backup-redownload-btn" class="backup-btn backup-btn-sub">💾 파일로 다시 내려받기</button>
+                <button type="button" data-action="backup-data-download" id="backup-data-download-btn" class="backup-btn backup-btn-sub">🔗 data: 링크로 내려받기</button>
+            </div>
+            <button type="button" data-action="backup-toggle-text" id="backup-toggle-text-btn" class="backup-btn backup-btn-sub">📝 백업 텍스트 펼쳐 보기</button>
+            <div class="backup-text-wrap hidden" id="backup-text-wrap">
+                <textarea id="backup-text-area" class="backup-text-area" readonly spellcheck="false" aria-label="백업 JSON 텍스트"></textarea>
+                <p class="backup-footnote">위 글자를 길게 눌러 ‘모두 선택’ → ‘복사’로도 보관할 수 있어요.</p>
+            </div>
+            <p id="backup-export-hint" class="backup-footnote">아래 방법 중 하나로 백업을 꺼내 보관해 주세요.</p>
+            <button type="button" data-action="close-backup-export" class="backup-btn backup-btn-sub">닫기</button>
         </div>
     </div>
 
@@ -2841,11 +2935,16 @@
             modal.classList.remove('flex');
         }
 
-        // ---- JSON 백업 내보내기 (Android: SAF 저장/공유 브리지 · 웹: Blob 다운로드) ----
+        // ---- JSON 백업 내보내기 (Android: SAF 저장/공유 브리지 · 웹: Blob 다운로드 + 공유/복사 백업 창) ----
         let backupBusy = false;
         let backupReqSeq = 0;
         const backupPending = {};
         const BACKUP_CHUNK_CHARS = 128 * 1024;
+        // v1.1.6: 일부 모바일 브라우저/WebView는 클릭 직후 blob URL을 해제하면 다운로드를 취소한다.
+        //         파일이 다 받아질 시간을 넉넉히 주고(60초) 링크와 URL을 함께 정리한다.
+        const BACKUP_URL_REVOKE_MS = 60000;
+        const BACKUP_DATA_URL_MAX_CHARS = 6 * 1024 * 1024;
+        let backupLastExport = null;   // { jsonText, fileName, size, memoCount, createdAt }
 
         function hasAndroidBackupBridge() {
             return !!(window.AndroidBackup
@@ -2854,12 +2953,40 @@
                 && typeof window.AndroidBackup.finishSave === 'function');
         }
 
+        // 초간단 브라우저(SimpleBrowser)는 SimpleBrowserNative JS 브리지를 주입한다.
+        function isSimpleBrowserApp() {
+            return !!window.SimpleBrowserNative;
+        }
+
+        // Android WebView 여부(초간단 브라우저 포함) — DownloadListener 가 blob:/data: 를 저장하지 못한다.
+        function isWebViewBrowser() {
+            if (isSimpleBrowserApp()) return true;
+            const ua = navigator.userAgent || '';
+            return /;\s*wv\)/i.test(ua);
+        }
+
+        // Web Share API 로 파일 자체를 공유할 수 있는지(모바일 크롬 등)
+        function canShareBackupFiles() {
+            try {
+                if (!navigator.share || typeof File !== 'function') return false;
+                const probe = new File(['{}'], 'memo_backup_probe.json', { type: 'application/json' });
+                if (typeof navigator.canShare === 'function') return !!navigator.canShare({ files: [probe] });
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
         function updateBackupUiForDevice() {
             const isAndroid = hasAndroidBackupBridge();
             const shareBtn = document.getElementById('share-backup-btn');
             if (shareBtn) shareBtn.classList.toggle('hidden', !(isAndroid && typeof window.AndroidBackup.finishShare === 'function'));
             const hint = document.getElementById('backup-android-hint');
             if (hint) hint.classList.toggle('hidden', !isAndroid);
+            const moreBtn = document.getElementById('backup-more-btn');
+            if (moreBtn) moreBtn.classList.toggle('hidden', isAndroid);
+            const webHint = document.getElementById('backup-web-hint');
+            if (webHint) webHint.classList.toggle('hidden', isAndroid);
         }
 
         window.__onBackupResult = function (requestId, res) {
@@ -2874,7 +3001,7 @@
             if (isEditingMemo) exitEditMode();
             return {
                 app: 'page_turn_memo',
-                version: '1.1.5',
+                version: '1.1.6',
                 exportedAt: new Date().toISOString(),
                 settings,
                 pages,
@@ -2921,7 +3048,8 @@
             });
         }
 
-        function downloadBackupOnWeb(jsonText, fileName) {
+        function downloadBackupOnWeb(jsonText, fileName, options) {
+            const opts = options || {};
             try {
                 const blob = new Blob([jsonText], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
@@ -2932,15 +3060,199 @@
                 a.style.display = 'none';
                 document.body.appendChild(a);
                 a.click();
-                document.body.removeChild(a);
-                // 클릭 직후 바로 해제하면 다운로드가 끊기는 브라우저가 있어 잠시 뒤 해제한다.
-                setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
-                showToast('JSON 백업 파일이 다운로드되었습니다.');
+                // v1.1.6: 클릭 직후 바로 해제하면 다운로드가 끊기는 브라우저가 있어 60초 뒤 해제한다.
+                setTimeout(function () {
+                    try { if (a.parentNode) a.parentNode.removeChild(a); } catch (e) {}
+                    try { URL.revokeObjectURL(url); } catch (e) {}
+                }, BACKUP_URL_REVOKE_MS);
+                if (!opts.silentToast) showToast('JSON 백업 파일이 다운로드되었습니다.');
                 return true;
             } catch (err) {
-                showToast('백업 파일을 내려받지 못했습니다. 브라우저 다운로드 설정을 확인해 주세요.');
+                if (!opts.silentToast) showToast('백업 파일을 내려받지 못했습니다. 브라우저 다운로드 설정을 확인해 주세요.');
                 return false;
             }
+        }
+
+        // v1.1.6: blob: 링크가 막힐 때를 위한 data:application/json;charset=utf-8 링크 다운로드
+        function downloadBackupAsDataUrl(jsonText, fileName, options) {
+            const opts = options || {};
+            try {
+                if (jsonText.length > BACKUP_DATA_URL_MAX_CHARS) {
+                    if (!opts.silentToast) showToast('백업 용량이 커서 data: 링크로는 내려받을 수 없습니다. "전체 백업 텍스트 복사"를 이용해 주세요.');
+                    return false;
+                }
+                const url = 'data:application/json;charset=utf-8,' + encodeURIComponent(jsonText);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                a.rel = 'noopener';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function () {
+                    try { if (a.parentNode) a.parentNode.removeChild(a); } catch (e) {}
+                }, 3000);
+                if (!opts.silentToast) showToast('data: 링크로 백업 파일 내려받기를 시도했습니다.');
+                return true;
+            } catch (err) {
+                if (!opts.silentToast) showToast('data: 링크로는 내려받지 못했습니다. "전체 백업 텍스트 복사"를 이용해 주세요.');
+                return false;
+            }
+        }
+
+        function formatBackupSize(bytes) {
+            const n = Number(bytes) || 0;
+            if (n < 1024) return n + ' B';
+            if (n < 1024 * 1024) return (n / 1024).toFixed(1).replace(/\.0$/, '') + ' KB';
+            return (n / (1024 * 1024)).toFixed(2).replace(/\.?0+$/, '') + ' MB';
+        }
+
+        // v1.1.6: 웹/WebView용 백업 보조 창 — 공유 · 전체 텍스트 복사 · 다시 내려받기 · data: 링크 · 텍스트 펼치기
+        function openBackupExportModal(status) {
+            if (!backupLastExport) return;
+            const modal = document.getElementById('backup-export-modal');
+            if (!modal) return;
+            const env = { webView: isWebViewBrowser(), simpleBrowser: isSimpleBrowserApp(), canShare: canShareBackupFiles() };
+            const fileEl = document.getElementById('backup-summary-file');
+            if (fileEl) fileEl.textContent = backupLastExport.fileName;
+            const metaEl = document.getElementById('backup-summary-meta');
+            if (metaEl) metaEl.textContent = '메모 ' + backupLastExport.memoCount + '장 · ' + formatBackupSize(backupLastExport.size);
+            const statusEl = document.getElementById('backup-export-status');
+            if (statusEl) {
+                statusEl.classList.toggle('ok', status === 'ok' || status === 'options');
+                if (status === 'ok') {
+                    statusEl.textContent = '다운로드를 시작했어요. 파일이 보이지 않으면 아래 방법으로도 백업을 꺼낼 수 있어요.';
+                } else if (status === 'options') {
+                    statusEl.textContent = '아래 방법으로 백업을 공유하거나 텍스트로 복사해 보관할 수 있어요.';
+                } else if (status === 'blocked') {
+                    statusEl.textContent = (env.simpleBrowser ? '이 브라우저 앱은 파일 내려받기를 막고 있어요. ' : '이 화면은 파일 내려받기가 막혀 있을 수 있어요. ')
+                        + '아래 “전체 백업 텍스트 복사”가 가장 확실합니다. 복사한 글은 메모장·카카오톡 “나에게 보내기” 등에 붙여넣어 보관하세요.';
+                } else {
+                    statusEl.textContent = '파일 내려받기가 되지 않았어요. 아래 방법으로 백업을 꺼내 보세요.';
+                }
+            }
+            const shareBtn = document.getElementById('backup-share-btn');
+            if (shareBtn) shareBtn.classList.toggle('hidden', !env.canShare);
+            const hintEl = document.getElementById('backup-export-hint');
+            if (hintEl) {
+                hintEl.textContent = env.webView
+                    ? '불러오기는 설정의 “백업 불러오기”로 할 수 있어요. 크롬·삼성 인터넷에서 https://bonglag-cyber.github.io/memolove/ 를 열면 파일로도 내려받을 수 있어요.'
+                    : (env.canShare ? '공유를 누르면 카카오톡·드라이브·파일 앱으로 바로 보낼 수 있어요.' : '이 브라우저는 파일 공유를 지원하지 않아요. 텍스트 복사나 다운로드를 이용해 주세요.');
+            }
+            const wrap = document.getElementById('backup-text-wrap');
+            if (wrap) wrap.classList.add('hidden');
+            const toggleBtn = document.getElementById('backup-toggle-text-btn');
+            if (toggleBtn) toggleBtn.textContent = '📝 백업 텍스트 펼쳐 보기';
+            const ta = document.getElementById('backup-text-area');
+            if (ta) ta.value = '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBackupExportModal() {
+            const modal = document.getElementById('backup-export-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function shareBackupFileOnWeb() {
+            const ex = backupLastExport;
+            if (!ex) { showToast('먼저 백업을 만들어 주세요.'); return; }
+            try {
+                const file = new File([ex.jsonText], ex.fileName, { type: 'application/json' });
+                const supported = !!navigator.share && (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] }));
+                if (!supported) {
+                    showToast('이 브라우저는 파일 공유를 지원하지 않아요. “전체 백업 텍스트 복사”를 이용해 주세요.');
+                    return;
+                }
+                Promise.resolve(navigator.share({ files: [file], title: ex.fileName, text: 'MEMOLOVE 메모 백업 파일' }))
+                    .then(function () { showToast('백업 파일을 공유했습니다.'); })
+                    .catch(function (err) {
+                        if (err && err.name === 'AbortError') { showToast('공유를 취소했습니다.'); return; }
+                        showToast('파일 공유를 하지 못했어요. “전체 백업 텍스트 복사”를 이용해 주세요.');
+                    });
+            } catch (err) {
+                showToast('파일 공유를 하지 못했어요. “전체 백업 텍스트 복사”를 이용해 주세요.');
+            }
+        }
+
+        function copyTextToClipboardFallback(text) {
+            let ta = null;
+            try {
+                ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.top = '0';
+                ta.style.left = '-9999px';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+                return !!document.execCommand('copy');
+            } catch (e) {
+                return false;
+            } finally {
+                try { if (ta && ta.parentNode) ta.parentNode.removeChild(ta); } catch (e) {}
+            }
+        }
+
+        async function copyBackupTextToClipboard() {
+            const ex = backupLastExport;
+            if (!ex) { showToast('먼저 백업을 만들어 주세요.'); return false; }
+            let ok = false;
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(ex.jsonText);
+                    ok = true;
+                }
+            } catch (e) {
+                ok = false;
+            }
+            if (!ok) ok = copyTextToClipboardFallback(ex.jsonText);
+            if (ok) showToast('전체 백업 텍스트를 복사했어요. 메모장·채팅 등에 붙여넣어 보관하세요.');
+            else showToast('복사가 막혔어요. “백업 텍스트 펼쳐 보기”에서 길게 눌러 복사해 주세요.');
+            return ok;
+        }
+
+        function toggleBackupTextPreview() {
+            const ex = backupLastExport;
+            const wrap = document.getElementById('backup-text-wrap');
+            const ta = document.getElementById('backup-text-area');
+            const btn = document.getElementById('backup-toggle-text-btn');
+            if (!ex || !wrap || !ta) return;
+            const willShow = wrap.classList.contains('hidden');
+            if (willShow) {
+                ta.value = ex.jsonText;
+                wrap.classList.remove('hidden');
+                if (btn) btn.textContent = '📝 백업 텍스트 접기';
+            } else {
+                wrap.classList.add('hidden');
+                if (btn) btn.textContent = '📝 백업 텍스트 펼쳐 보기';
+            }
+        }
+
+        function redownloadBackupFile() {
+            const ex = backupLastExport;
+            if (!ex) { showToast('먼저 백업을 만들어 주세요.'); return; }
+            const webView = isWebViewBrowser();
+            const ok = downloadBackupOnWeb(ex.jsonText, ex.fileName, { silentToast: true });
+            if (ok) {
+                showToast(webView
+                    ? '내려받기를 시도했어요. 저장되지 않으면 “전체 백업 텍스트 복사”를 이용해 주세요.'
+                    : 'JSON 백업 파일을 다시 내려받았어요.');
+            } else {
+                // blob: 이 막히면 data: 링크로 한 번 더 시도한다
+                downloadBackupAsDataUrl(ex.jsonText, ex.fileName, {});
+            }
+        }
+
+        function downloadBackupDataLink() {
+            const ex = backupLastExport;
+            if (!ex) { showToast('먼저 백업을 만들어 주세요.'); return; }
+            downloadBackupAsDataUrl(ex.jsonText, ex.fileName, {});
         }
 
         function backupFileBaseName() {
@@ -2955,9 +3267,11 @@
             if (backupBusy) return;
             const exportBtn = document.querySelector('#settings-modal [data-action="export-backup"]');
             const shareBtn = document.getElementById('share-backup-btn');
+            const moreBtn = document.getElementById('backup-more-btn');
             backupBusy = true;
             if (exportBtn) exportBtn.disabled = true;
             if (shareBtn) shareBtn.disabled = true;
+            if (moreBtn) moreBtn.disabled = true;
             try {
                 if (mode === 'share' && !(hasAndroidBackupBridge() && typeof window.AndroidBackup.finishShare === 'function')) {
                     showToast('이 기기에서는 파일 공유를 지원하지 않습니다.');
@@ -2972,7 +3286,7 @@
                     return;
                 }
                 const fileName = backupFileBaseName();
-                if (hasAndroidBackupBridge()) {
+                if (hasAndroidBackupBridge() && mode !== 'more') {
                     const res = await sendBackupToAndroid(jsonText, fileName, mode);
                     if (res && res.ok) {
                         if (mode === 'share') showToast('공유할 앱을 선택해 주세요.');
@@ -2986,15 +3300,30 @@
                     }
                     return;
                 }
-                downloadBackupOnWeb(jsonText, fileName);
+                // 웹/WebView: 방금 만든 백업을 보조 창에서 다시 쓸 수 있게 기억해 둠
+                let size = jsonText.length;
+                try { size = new Blob([jsonText]).size; } catch (e) {}
+                backupLastExport = { jsonText: jsonText, fileName: fileName, size: size, memoCount: pages.length, createdAt: Date.now() };
+                const webView = isWebViewBrowser();
+                if (mode === 'more' || webView) {
+                    // v1.1.6: Android WebView(초간단 브라우저 등)는 blob:/data: 다운로드를 저장하지 못한다.
+                    //         내려받기를 시도해 오류만 띄우지 말고 복사·공유·다시 시도가 있는 백업 창을 바로 연다.
+                    openBackupExportModal(webView ? 'blocked' : 'options');
+                    if (webView) showToast('이 브라우저는 파일 내려받기가 막혀 있어요. “전체 백업 텍스트 복사”를 눌러 주세요.');
+                    return;
+                }
+                const downloaded = downloadBackupOnWeb(jsonText, fileName);
+                openBackupExportModal(downloaded ? 'ok' : 'failed');
             } finally {
                 backupBusy = false;
                 if (exportBtn) exportBtn.disabled = false;
                 if (shareBtn) shareBtn.disabled = false;
+                if (moreBtn) moreBtn.disabled = false;
             }
         }
 
         function exportBackupJson() { return runBackupExport('save'); }
+        function exportBackupOptions() { return runBackupExport('more'); }
         function shareBackupJson() { return runBackupExport('share'); }
 
         function importBackupJson(event) {
@@ -4836,6 +5165,7 @@
         function closeAllTransientModals() {
             closeDeleteModal();
             closeSettingsModal();
+            closeBackupExportModal();
             closePhotoLightbox();
             closeEpubMemoModal();
             closeRssMemoModal();
@@ -4846,7 +5176,7 @@
         }
 
         function isOverlayOpen() {
-            return ['delete-modal', 'mg-win-modal', 'photo-lightbox-modal', 'settings-modal', 'epub-memo-modal', 'rss-memo-modal', 'memo-epub-panel-modal'].some(id => {
+            return ['delete-modal', 'mg-win-modal', 'photo-lightbox-modal', 'settings-modal', 'backup-export-modal', 'epub-memo-modal', 'rss-memo-modal', 'memo-epub-panel-modal'].some(id => {
                 const el = document.getElementById(id);
                 return el && !el.classList.contains('hidden');
             });
@@ -4887,6 +5217,13 @@
             'set-theme': (el) => setPaperTheme(el.dataset.themeBtn),
             'export-backup': () => exportBackupJson(),
             'share-backup': () => shareBackupJson(),
+            'open-backup-export': () => exportBackupOptions(),
+            'close-backup-export': () => closeBackupExportModal(),
+            'backup-share': () => shareBackupFileOnWeb(),
+            'backup-copy-text': () => copyBackupTextToClipboard(),
+            'backup-redownload': () => redownloadBackupFile(),
+            'backup-data-download': () => downloadBackupDataLink(),
+            'backup-toggle-text': () => toggleBackupTextPreview(),
             'close-lightbox': () => closePhotoLightbox(),
             'lightbox-prev': () => stepPhotoLightbox(-1),
             'lightbox-next': () => stepPhotoLightbox(1),
@@ -4945,6 +5282,11 @@
             // 사진 라이트박스 바깥(어두운 배경)을 누르면 닫기
             if (target.id === 'photo-lightbox-modal') {
                 closePhotoLightbox();
+                return;
+            }
+            // 백업 내보내기 보조 창 바깥(어두운 배경)을 누르면 닫기 (설정 모달로 돌아감)
+            if (target.id === 'backup-export-modal') {
+                closeBackupExportModal();
                 return;
             }
             const actionEl = findActionTarget(target);
