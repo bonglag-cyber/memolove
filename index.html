@@ -3313,7 +3313,9 @@
                     return;
                 }
                 const downloaded = downloadBackupOnWeb(jsonText, fileName);
-                openBackupExportModal(downloaded ? 'ok' : 'failed');
+                // 내려받기가 성공한 일반 브라우저에서는 토스트만 띄우고(기존과 같음),
+                // 실패했을 때만 대안(공유·복사·data: 링크)을 담은 백업 창을 바로 연다.
+                if (!downloaded) openBackupExportModal('failed');
             } finally {
                 backupBusy = false;
                 if (exportBtn) exportBtn.disabled = false;
