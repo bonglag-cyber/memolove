@@ -14,6 +14,10 @@
  *       헤더(id | createdAt | updatedAt | title | content | filesJson)를 채웁니다.
  * 드라이브: "간단메모장_첨부파일" 폴더를 자동으로 찾거나 만들어 첨부 파일을 저장합니다.
  *       (저장한 파일은 링크를 아는 사람이 볼 수 있게 공유 설정합니다.)
+ *
+ * 공개 범위: 보기(list)·작성(create)·첨부·수정(update)은 비밀번호나 로그인 없이 누구나
+ *       바로 할 수 있습니다. (배포 액세스: 모든 사용자, SECRET_TOKEN은 기본 빈 값)
+ *       삭제(delete)만 DELETE_PASSWORD를 설정했을 때 비밀번호를 확인합니다.
  */
 
 // ── 설정 ──────────────────────────────────────────────
@@ -23,6 +27,12 @@ const FOLDER_NAME = '간단메모장_첨부파일';    // 첨부 파일을 저�
 // 선택: 비밀 토큰을 쓰려면 문자열을 넣으세요. (기본 빈 값 = 검사 안 함)
 // 값을 넣으면 웹 화면의 /exec 주소 끝에 &token=값 을 붙여야 합니다.
 const SECRET_TOKEN = '';
+
+// 삭제 비밀번호: 메모를 삭제할 때만 확인합니다. (보기·작성·첨부·수정은 누구나 바로 가능)
+// 기본 빈 값 = 검사 안 함(지금 쓰는 배포와 그대로 호환).
+// 값을 넣으면 삭제 요청의 deletePassword가 같을 때만 행을 지웁니다.
+// 화면 설정 모달의 [🔒 삭제 비밀번호]에 같은 값을 넣으면 화면과 서버 양쪽에서 확인합니다.
+const DELETE_PASSWORD = '';
 
 const HEADERS = ['id', 'createdAt', 'updatedAt', 'title', 'content', 'filesJson'];
 
@@ -118,7 +128,11 @@ function updateMemo_(body) {
 
 // ── 메모 삭제 ─────────────────────────────────────────
 // 시트의 행만 지웁니다. 첨부 파일은 드라이브 폴더에 그대로 남습니다.
+// DELETE_PASSWORD를 설정한 경우에만 deletePassword를 확인합니다.
 function deleteMemo_(body) {
+  if (DELETE_PASSWORD && String((body && body.deletePassword) || '') !== DELETE_PASSWORD) {
+    return { ok: false, needDeletePassword: true, error: '삭제 비밀번호가 맞지 않아요.' };
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {

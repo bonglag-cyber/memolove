@@ -448,6 +448,104 @@
     line-height: 1.65;
   }
 
+  /* 삭제 비밀번호 설정 */
+  .pw-section {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .pw-section h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .pw-state-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .pw-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card-soft);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .pw-pill.on {
+    border-color: #8ea87a;
+    background: #dfe9d3;
+    color: var(--ok);
+  }
+  .pw-note {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .pw-section .field {
+    font-size: 16px;
+    min-height: 46px;
+  }
+  .pw-section label { margin-top: 6px; }
+  .pw-show {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 4px 0 2px !important;
+    font-size: 14px !important;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pw-show input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+  .pw-section .modal-status { min-height: 0; margin: 0 0 8px; }
+  .pw-section .modal-status:empty { margin: 0; }
+
+  /* 삭제 비밀번호 확인 모달 */
+  #deletePwInput {
+    font-size: 16px;
+    min-height: 46px;
+  }
+  .delete-target {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #f2f5ec;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    max-height: 96px;
+    overflow: hidden;
+  }
+  .delete-target-files {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .btn.danger-solid {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+  .btn.danger-solid:active { background: #7d2222; }
+  .btn.danger-solid:disabled { opacity: 0.6; }
+
   /* 토스트 */
   .toast {
     position: fixed;
@@ -539,6 +637,45 @@
       <li>배포 → 새 배포 → 웹 앱 (실행: 나 / 액세스: 모든 사용자) → 권한 승인</li>
       <li>나온 /exec 주소를 위에 붙여넣고 <b>연결 확인</b> → <b>저장</b></li>
     </ol>
+
+    <section class="pw-section" id="deletePwSection" aria-labelledby="deletePwTitle">
+      <h3 id="deletePwTitle">🔒 삭제 비밀번호</h3>
+      <div class="pw-state-row">
+        <span>상태</span>
+        <span id="deletePwState" class="pw-pill">미설정</span>
+      </div>
+      <p class="pw-note">아무나 볼 수 있게 공개된 메모장이에요. 메모 보기·작성·첨부·수정은 누구나 바로 가능하고, 삭제할 때만 비밀번호를 확인해요. 설정해 두면 메모를 삭제할 때 비밀번호를 확인해요. Google 시트 서버 쪽에서도 막으려면 Code.gs 상단의 DELETE_PASSWORD에 같은 값을 넣어 주세요.</p>
+      <div id="deletePwCurrentRow" hidden>
+        <label for="deletePwCurrent">현재 비밀번호</label>
+        <input type="password" id="deletePwCurrent" class="field" placeholder="현재 비밀번호" autocomplete="current-password" autocapitalize="off" spellcheck="false">
+      </div>
+      <label for="deletePwNew" id="deletePwNewLabel">새 비밀번호</label>
+      <input type="password" id="deletePwNew" class="field" placeholder="새 비밀번호" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+      <label for="deletePwConfirm" id="deletePwConfirmLabel">새 비밀번호 확인</label>
+      <input type="password" id="deletePwConfirm" class="field" placeholder="한 번 더 입력" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+      <label class="pw-show" for="deletePwShow"><input type="checkbox" id="deletePwShow"> 비밀번호 보기</label>
+      <div id="deletePwStatus" class="modal-status" role="status"></div>
+      <div class="modal-btns">
+        <button type="button" id="btnSaveDeletePw" class="btn primary">저장</button>
+        <button type="button" id="btnClearDeletePw" class="btn danger" hidden>해제</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- 삭제 비밀번호 확인 모달 -->
+<div class="modal-backdrop" id="deleteModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <h2 id="deleteModalTitle">🔒 삭제 확인</h2>
+    <p>이 메모를 삭제하려면 삭제 비밀번호를 입력해 주세요. 삭제한 메모는 되돌릴 수 없어요.</p>
+    <div id="deleteTarget" class="delete-target" hidden></div>
+    <label for="deletePwInput">삭제 비밀번호</label>
+    <input type="password" id="deletePwInput" class="field" placeholder="삭제 비밀번호" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <div id="deleteModalStatus" class="modal-status" role="alert"></div>
+    <div class="modal-btns">
+      <button type="button" id="btnConfirmDelete" class="btn danger-solid">🗑 삭제</button>
+      <button type="button" id="btnCancelDelete" class="btn ghost">취소</button>
+    </div>
   </div>
 </div>
 
@@ -550,6 +687,7 @@
 
   var KEY_URL = 'sheetMemo.execUrl.v1';
   var KEY_MEMOS = 'sheetMemo.localMemos.v1';
+  var KEY_DELETE_PW = 'sheetMemo.deletePwHash.v1'; // 삭제 비밀번호는 SHA-256 해시만 저장한다
   var MAX_TOTAL_BYTES = 10 * 1024 * 1024; // Apps Script 1회 POST 권장 상한 약 10MB
   var MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -559,7 +697,10 @@
     editingId: null,
     pending: [],
     query: '',
-    saving: false
+    saving: false,
+    deleteTargetId: null,
+    deleteLocalCheck: false,
+    deleting: false
   };
   var pendingSeq = 0;
   var els = {};
@@ -594,6 +735,26 @@
     els.btnViewCode = $('btnViewCode');
     els.codePreview = $('codePreview');
     els.toast = $('toast');
+    // 삭제 비밀번호 설정
+    els.pwSection = $('deletePwSection');
+    els.pwState = $('deletePwState');
+    els.pwCurrentRow = $('deletePwCurrentRow');
+    els.pwCurrent = $('deletePwCurrent');
+    els.pwNew = $('deletePwNew');
+    els.pwConfirm = $('deletePwConfirm');
+    els.pwShow = $('deletePwShow');
+    els.pwNewLabel = $('deletePwNewLabel');
+    els.pwConfirmLabel = $('deletePwConfirmLabel');
+    els.pwStatus = $('deletePwStatus');
+    els.btnSaveDeletePw = $('btnSaveDeletePw');
+    els.btnClearDeletePw = $('btnClearDeletePw');
+    // 삭제 확인 모달
+    els.deleteModal = $('deleteModal');
+    els.deleteTarget = $('deleteTarget');
+    els.deletePwInput = $('deletePwInput');
+    els.deleteModalStatus = $('deleteModalStatus');
+    els.btnConfirmDelete = $('btnConfirmDelete');
+    els.btnCancelDelete = $('btnCancelDelete');
   }
 
   /* ---------- 작은 도우미 ---------- */
@@ -761,7 +922,10 @@
     }
     return p.then(function (data) {
       if (!data || data.ok !== true) {
-        throw new Error((data && data.error) ? String(data.error) : '알 수 없는 오류가 났어요.');
+        var err = new Error((data && data.error) ? String(data.error) : '알 수 없는 오류가 났어요.');
+        err.needDeletePassword = !!(data && data.needDeletePassword);
+        err.data = data || null;
+        throw err;
       }
       return data;
     });
@@ -910,6 +1074,11 @@
     var armed = false;
     var armTimer = null;
     delBtn.addEventListener('click', function () {
+      if (hasDeletePassword()) {
+        // 삭제 비밀번호가 설정돼 있으면 바로 비밀번호 확인 모달을 띄운다
+        openDeleteModal(m.id, true);
+        return;
+      }
       if (!armed) {
         armed = true;
         delBtn.textContent = '정말 삭제할까요?';
@@ -1195,21 +1364,367 @@
     renderAll();
   }
 
-  function deleteMemo(id) {
-    if (isConnected()) {
-      apiPost({ action: 'delete', id: id }).then(function () {
-        state.memos = state.memos.filter(function (m) { return m.id !== id; });
-        if (state.editingId === id) resetForm();
-        renderAll();
-        toast('삭제했어요.');
-      }).catch(function (err) {
-        toast('삭제하지 못했어요: ' + err.message, 'error');
-      });
+  /* ---------- 삭제 비밀번호 (SHA-256 해시) ---------- */
+  var SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function rotr32(x, n) { return (x >>> n) | (x << (32 - n)); }
+
+  function utf8ToBytes(str) {
+    if (typeof TextEncoder !== 'undefined') {
+      try { return Array.prototype.slice.call(new TextEncoder().encode(str)); } catch (e) { /* 아래 수동 변환 */ }
+    }
+    var out = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 0x80) {
+        out.push(c);
+      } else if (c < 0x800) {
+        out.push(0xC0 | (c >> 6), 0x80 | (c & 0x3F));
+      } else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < str.length) {
+        var c2 = str.charCodeAt(i + 1);
+        if (c2 >= 0xDC00 && c2 <= 0xDFFF) {
+          var cp = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
+          out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+          i++;
+          continue;
+        }
+        out.push(0xEF, 0xBF, 0xBD);
+      } else if (c >= 0xD800 && c <= 0xDFFF) {
+        out.push(0xEF, 0xBF, 0xBD);
+      } else {
+        out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F));
+      }
+    }
+    return out;
+  }
+
+  // crypto.subtle 이 없는 환경(구형 WebView, file:// 등)을 위한 순수 JS SHA-256
+  function sha256HexPure(str) {
+    var bytes = utf8ToBytes(String(str == null ? '' : str));
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    var hi = Math.floor(bitLen / 4294967296);
+    var lo = bitLen >>> 0;
+    bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255);
+    bytes.push((lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var w = new Array(64);
+    var i, t;
+    for (i = 0; i < bytes.length; i += 64) {
+      for (t = 0; t < 16; t++) {
+        w[t] = (bytes[i + t * 4] << 24) | (bytes[i + t * 4 + 1] << 16) | (bytes[i + t * 4 + 2] << 8) | bytes[i + t * 4 + 3];
+      }
+      for (t = 16; t < 64; t++) {
+        var s0 = rotr32(w[t - 15], 7) ^ rotr32(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+        var s1 = rotr32(w[t - 2], 17) ^ rotr32(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var temp1 = (h + S1 + ch + SHA256_K[t] + w[t]) | 0;
+        var S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + temp1) | 0; d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var hex = '';
+    for (i = 0; i < 8; i++) hex += ('00000000' + (H[i] >>> 0).toString(16)).slice(-8);
+    return hex;
+  }
+
+  function sha256Hex(text) {
+    var str = String(text == null ? '' : text);
+    try {
+      if (typeof crypto !== 'undefined' && crypto && crypto.subtle && typeof crypto.subtle.digest === 'function') {
+        var bytes = new Uint8Array(utf8ToBytes(str));
+        return crypto.subtle.digest('SHA-256', bytes).then(function (buf) {
+          var arr = new Uint8Array(buf);
+          var out = '';
+          for (var i = 0; i < arr.length; i++) out += ('0' + arr[i].toString(16)).slice(-2);
+          return out;
+        }).catch(function () { return sha256HexPure(str); });
+      }
+    } catch (e) { /* 폴백으로 */ }
+    return Promise.resolve(sha256HexPure(str));
+  }
+
+  function getDeletePwHash() {
+    try { return String(localStorage.getItem(KEY_DELETE_PW) || '').toLowerCase(); } catch (e) { return ''; }
+  }
+
+  function hasDeletePassword() { return /^[0-9a-f]{64}$/.test(getDeletePwHash()); }
+
+  function setDeletePwHash(hash) {
+    try {
+      if (hash) localStorage.setItem(KEY_DELETE_PW, hash);
+      else localStorage.removeItem(KEY_DELETE_PW);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function checkDeletePassword(pw) {
+    var stored = getDeletePwHash();
+    if (!stored) return Promise.resolve(false);
+    return sha256Hex(pw).then(function (h) { return h === stored; });
+  }
+
+  /* ---------- 삭제 비밀번호 설정 UI ---------- */
+  function setDeletePwStatus(text, kind) {
+    els.pwStatus.textContent = text;
+    els.pwStatus.className = 'modal-status' + (kind ? ' ' + kind : '');
+  }
+
+  function applyDeletePwShow() {
+    var type = els.pwShow.checked ? 'text' : 'password';
+    els.pwCurrent.type = type;
+    els.pwNew.type = type;
+    els.pwConfirm.type = type;
+  }
+
+  function clearDeletePwInputs() {
+    els.pwCurrent.value = '';
+    els.pwNew.value = '';
+    els.pwConfirm.value = '';
+    els.pwShow.checked = false;
+    applyDeletePwShow();
+    setDeletePwStatus('', '');
+  }
+
+  function refreshDeletePwUI() {
+    var on = hasDeletePassword();
+    els.pwState.textContent = on ? '설정됨' : '미설정';
+    els.pwState.className = 'pw-pill' + (on ? ' on' : '');
+    els.pwCurrentRow.hidden = !on;
+    els.btnClearDeletePw.hidden = !on;
+    els.btnSaveDeletePw.textContent = on ? '변경' : '저장';
+    els.pwNewLabel.textContent = on ? '바꿀 비밀번호' : '새 비밀번호';
+    els.pwConfirmLabel.textContent = on ? '바꿀 비밀번호 확인' : '새 비밀번호 확인';
+  }
+
+  function saveDeletePassword() {
+    if (els.btnSaveDeletePw.disabled) return;
+    var on = hasDeletePassword();
+    var cur = els.pwCurrent.value;
+    var nw = els.pwNew.value;
+    var cf = els.pwConfirm.value;
+
+    if (on && !cur) {
+      setDeletePwStatus('❌ 현재 비밀번호를 입력해 주세요.', 'error');
+      try { els.pwCurrent.focus(); } catch (e) {}
       return;
     }
+    if (!nw) {
+      setDeletePwStatus('❌ 새 비밀번호를 입력해 주세요.', 'error');
+      try { els.pwNew.focus(); } catch (e) {}
+      return;
+    }
+    if (nw !== cf) {
+      els.pwConfirm.value = '';
+      setDeletePwStatus('❌ 두 비밀번호가 서로 달라요. 같은 비밀번호를 한 번 더 입력해 주세요.', 'error');
+      try { els.pwConfirm.focus(); } catch (e) {}
+      return;
+    }
+
+    els.btnSaveDeletePw.disabled = true;
+    setDeletePwStatus('저장하는 중…', '');
+    var flow = on ? checkDeletePassword(cur).then(function (ok) {
+      if (!ok) throw new Error('현재 비밀번호가 맞지 않아요.');
+    }) : Promise.resolve();
+
+    flow.then(function () {
+      return sha256Hex(nw);
+    }).then(function (hash) {
+      if (!setDeletePwHash(hash)) throw new Error('브라우저 저장 공간에 저장하지 못했어요.');
+      clearDeletePwInputs();
+      refreshDeletePwUI();
+      setDeletePwStatus(on ? '✅ 삭제 비밀번호를 바꿨어요.' : '✅ 삭제 비밀번호를 저장했어요.', 'ok');
+      toast(on ? '삭제 비밀번호를 바꿨어요.' : '삭제 비밀번호를 설정했어요.');
+    }).catch(function (err) {
+      var msg = (err && err.message) ? err.message : '저장하지 못했어요.';
+      if (msg.indexOf('현재 비밀번호') >= 0) {
+        els.pwCurrent.value = '';
+        try { els.pwCurrent.focus(); } catch (e) {}
+      }
+      setDeletePwStatus('❌ ' + msg, 'error');
+    }).then(function () {
+      els.btnSaveDeletePw.disabled = false;
+    });
+  }
+
+  function clearDeletePassword() {
+    if (els.btnClearDeletePw.disabled) return;
+    var cur = els.pwCurrent.value;
+    if (!cur) {
+      setDeletePwStatus('❌ 해제하려면 현재 비밀번호를 입력해 주세요.', 'error');
+      try { els.pwCurrent.focus(); } catch (e) {}
+      return;
+    }
+    els.btnClearDeletePw.disabled = true;
+    checkDeletePassword(cur).then(function (ok) {
+      if (!ok) {
+        els.pwCurrent.value = '';
+        try { els.pwCurrent.focus(); } catch (e) {}
+        throw new Error('현재 비밀번호가 맞지 않아요.');
+      }
+      setDeletePwHash('');
+      clearDeletePwInputs();
+      refreshDeletePwUI();
+      setDeletePwStatus('🔓 삭제 비밀번호를 해제했어요.', 'ok');
+      toast('삭제 비밀번호를 해제했어요.');
+    }).catch(function (err) {
+      setDeletePwStatus('❌ ' + ((err && err.message) ? err.message : '해제하지 못했어요.'), 'error');
+    }).then(function () {
+      els.btnClearDeletePw.disabled = false;
+    });
+  }
+
+  /* ---------- 삭제 확인 모달 ---------- */
+  function deleteModalOpen() { return !els.deleteModal.hidden; }
+
+  function setDeleteModalStatus(text, kind) {
+    els.deleteModalStatus.textContent = text;
+    els.deleteModalStatus.className = 'modal-status' + (kind ? ' ' + kind : '');
+  }
+
+  function openDeleteModal(id, localCheck) {
+    var m = findMemo(id);
+    state.deleteTargetId = id;
+    state.deleteLocalCheck = !!localCheck;
+    state.deleting = false;
+    els.deletePwInput.value = '';
+    els.btnConfirmDelete.disabled = false;
+    els.btnConfirmDelete.textContent = '🗑 삭제';
+
+    var box = els.deleteTarget;
+    box.innerHTML = '';
+    if (m) {
+      var summary = String(m.content || '').replace(/\s+/g, ' ').trim();
+      if (summary.length > 60) summary = summary.slice(0, 60) + '…';
+      var names = (m.files || []).map(function (f) { return f.name; }).join(', ');
+      box.appendChild(document.createTextNode(summary || (names ? '📎 첨부 파일만 있는 메모' : '(내용 없는 메모)')));
+      if (names) box.appendChild(el('span', 'delete-target-files', '📎 ' + names));
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+    }
+    setDeleteModalStatus(localCheck ? '' : 'Google 시트에 설정된 삭제 비밀번호를 입력해 주세요.', '');
+    els.deleteModal.hidden = false;
+    setTimeout(function () { try { els.deletePwInput.focus(); } catch (e) {} }, 60);
+  }
+
+  function closeDeleteModal() {
+    if (state.deleting) return;
+    els.deleteModal.hidden = true;
+    els.deletePwInput.value = '';
+    state.deleteTargetId = null;
+    setDeleteModalStatus('', '');
+  }
+
+  function setDeleteBusy(busy) {
+    state.deleting = busy;
+    els.btnConfirmDelete.disabled = busy;
+    els.btnConfirmDelete.textContent = busy ? '⏳ 삭제 중…' : '🗑 삭제';
+  }
+
+  function confirmDelete() {
+    if (state.deleting) return;
+    var id = state.deleteTargetId;
+    if (!id) return;
+    var pw = els.deletePwInput.value;
+    if (!pw) {
+      setDeleteModalStatus('❌ 비밀번호를 입력해 주세요.', 'error');
+      try { els.deletePwInput.focus(); } catch (e) {}
+      return;
+    }
+    setDeleteBusy(true);
+    var verify = state.deleteLocalCheck ? checkDeletePassword(pw) : Promise.resolve(true);
+    verify.then(function (ok) {
+      if (!ok) {
+        setDeleteBusy(false);
+        els.deletePwInput.value = '';
+        setDeleteModalStatus('❌ 비밀번호가 맞지 않아요. 다시 입력해 주세요.', 'error');
+        try { els.deletePwInput.focus(); } catch (e) {}
+        return;
+      }
+      return runDelete(id, pw);
+    }).catch(function () { setDeleteBusy(false); });
+  }
+
+  function deleteMemo(id) {
+    if (hasDeletePassword()) {
+      openDeleteModal(id, true);
+      return;
+    }
+    // 비밀번호 미설정: 기존처럼 한 번 더 누른 뒤 바로 삭제를 시도한다
+    // (서버에만 DELETE_PASSWORD가 있으면 응답의 needDeletePassword를 보고 모달을 띄운다)
+    state.deleteTargetId = id;
+    state.deleteLocalCheck = false;
+    setDeleteBusy(true);
+    runDelete(id, '');
+  }
+
+  function runDelete(id, pw) {
+    if (isConnected()) {
+      var payload = { action: 'delete', id: id };
+      if (pw) payload.deletePassword = pw;
+      return apiPost(payload).then(function () {
+        finishDelete(id);
+      }).catch(function (err) {
+        setDeleteBusy(false);
+        var msg = (err && err.message) ? err.message : '알 수 없는 오류';
+        if (err && err.needDeletePassword) {
+          var wasLocal = state.deleteLocalCheck;
+          if (!deleteModalOpen()) {
+            // 화면에는 비밀번호가 없는데 서버에만 DELETE_PASSWORD가 설정된 경우
+            openDeleteModal(id, false);
+          } else {
+            // 화면 비밀번호는 통과했지만 서버 값이 다를 수 있음 → 이제부터는 서버 값으로 확인
+            state.deleteLocalCheck = false;
+          }
+          els.deletePwInput.value = '';
+          setDeleteModalStatus(wasLocal
+            ? '❌ Google 시트의 삭제 비밀번호(DELETE_PASSWORD)가 화면 설정과 달라요. 서버에 넣은 비밀번호를 입력해 주세요.'
+            : '❌ 삭제 비밀번호가 맞지 않아요. 다시 입력해 주세요.', 'error');
+          try { els.deletePwInput.focus(); } catch (e) {}
+        } else if (deleteModalOpen()) {
+          setDeleteModalStatus('❌ 삭제하지 못했어요: ' + msg, 'error');
+        } else {
+          toast('삭제하지 못했어요: ' + msg, 'error');
+        }
+      });
+    }
+    finishDelete(id);
+    return Promise.resolve();
+  }
+
+  function finishDelete(id) {
     state.memos = state.memos.filter(function (m) { return m.id !== id; });
     if (state.editingId === id) resetForm();
-    persistLocal();
+    if (!isConnected()) persistLocal();
+    state.deleting = false;
+    state.deleteTargetId = null;
+    state.deleteLocalCheck = false;
+    els.deleteModal.hidden = true;
+    els.deletePwInput.value = '';
+    setDeleteModalStatus('', '');
+    els.btnConfirmDelete.disabled = false;
+    els.btnConfirmDelete.textContent = '🗑 삭제';
     renderAll();
     toast('삭제했어요.');
   }
@@ -1219,12 +1734,15 @@
     els.urlInput.value = state.execUrl;
     setModalStatus('', '');
     els.codePreview.hidden = true;
+    clearDeletePwInputs();
+    refreshDeletePwUI();
     els.modal.hidden = false;
     setTimeout(function () { try { els.urlInput.focus(); } catch (e) {} }, 50);
   }
 
   function closeSettings() {
     els.modal.hidden = true;
+    clearDeletePwInputs();
   }
 
   function setModalStatus(text, kind) {
@@ -1353,8 +1871,18 @@
     els.fileInput.addEventListener('change', onFilesPicked);
     els.save.addEventListener('click', onSave);
     els.cancelEdit.addEventListener('click', function () { resetForm(); renderAll(); toast('수정을 취소했어요.'); });
+    els.btnSaveDeletePw.addEventListener('click', saveDeletePassword);
+    els.btnClearDeletePw.addEventListener('click', clearDeletePassword);
+    els.pwShow.addEventListener('change', applyDeletePwShow);
+    els.pwConfirm.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveDeletePassword(); } });
+    els.btnConfirmDelete.addEventListener('click', confirmDelete);
+    els.btnCancelDelete.addEventListener('click', closeDeleteModal);
+    els.deleteModal.addEventListener('click', function (e) { if (e.target === els.deleteModal) closeDeleteModal(); });
+    els.deletePwInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); confirmDelete(); } });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !els.modal.hidden) closeSettings();
+      if (e.key !== 'Escape') return;
+      if (deleteModalOpen()) closeDeleteModal();
+      else if (!els.modal.hidden) closeSettings();
     });
 
     loadUrl();
