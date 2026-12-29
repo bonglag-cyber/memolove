@@ -297,19 +297,21 @@
     background: var(--card);
   }
   .memo-title {
-    margin: 0;
-    font-size: 17px;
+    margin: 0 0 6px;
+    font-size: 16px;
     font-weight: 800;
     overflow-wrap: anywhere;
     word-break: break-word;
   }
   .memo-content {
-    margin: 8px 0 0;
-    font-size: 15px;
+    margin: 0;
+    font-size: 16px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     word-break: break-word;
   }
+  .memo-title + .memo-content { margin-top: 0; }
+  .memo-files:first-child { margin-top: 0; }
   .memo-files { margin-top: 10px; }
   .file-row {
     display: flex;
@@ -481,14 +483,13 @@
   </div>
 
   <div class="search-row">
-    <input type="search" id="searchInput" placeholder="🔍 메모 검색 (제목·내용·파일명)" autocomplete="off" enterkeyhint="search">
+    <input type="search" id="searchInput" placeholder="🔍 메모 검색 (내용·파일명)" autocomplete="off" enterkeyhint="search">
     <button type="button" id="btnRefresh" class="refresh-btn" aria-label="새로고침" title="새로고침">🔄</button>
   </div>
 
   <section class="card" id="composeCard">
     <div class="compose-heading" id="composeHeading">✏️ 새 메모</div>
-    <input type="text" id="titleInput" class="field" placeholder="제목" autocomplete="off">
-    <textarea id="contentInput" class="field" placeholder="내용을 적어 주세요"></textarea>
+    <textarea id="contentInput" class="field" placeholder="내용을 적어 주세요 (파일만 첨부해도 저장돼요)"></textarea>
     <div class="attach-row">
       <button type="button" id="btnPickFiles" class="btn">📎 파일 첨부</button>
       <span class="size-info" id="sizeInfo"></span>
@@ -572,7 +573,6 @@
     els.search = $('searchInput');
     els.refresh = $('btnRefresh');
     els.composeHeading = $('composeHeading');
-    els.title = $('titleInput');
     els.content = $('contentInput');
     els.pick = $('btnPickFiles');
     els.fileInput = $('fileInput');
@@ -880,7 +880,10 @@
     var card = el('article', 'memo-card');
     card.dataset.id = m.id;
 
-    card.appendChild(el('h3', 'memo-title', m.title || '(제목 없음)'));
+    // 제목 없는 간단 메모. 예전에 제목을 넣어 저장한 메모만 제목을 본문 위에 보여 준다.
+    if (m.title) {
+      card.appendChild(el('h3', 'memo-title', m.title));
+    }
 
     if (m.content) {
       card.appendChild(el('p', 'memo-content', m.content));
@@ -1009,7 +1012,6 @@
     var m = findMemo(id);
     if (!m) return;
     state.editingId = id;
-    els.title.value = m.title;
     els.content.value = m.content;
     state.pending = m.files.map(function (f) {
       return {
@@ -1028,14 +1030,13 @@
     els.save.textContent = '✅ 수정 저장';
     els.cancelEdit.hidden = false;
     renderPending();
-    if (els.title.scrollIntoView) els.title.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    els.title.focus({ preventScroll: true });
+    if (els.content.scrollIntoView) els.content.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    try { els.content.focus({ preventScroll: true }); } catch (e) { els.content.focus(); }
   }
 
   function resetForm() {
     state.editingId = null;
     state.pending = [];
-    els.title.value = '';
     els.content.value = '';
     els.fileInput.value = '';
     els.composeHeading.textContent = '✏️ 새 메모';
@@ -1118,11 +1119,11 @@
 
   function onSave() {
     if (state.saving) return;
-    var title = els.title.value.trim();
+    var title = ''; // 제목 입력란 없음. 예전 Code.gs와 호환되도록 빈 제목을 보낸다.
     var content = els.content.value.trim();
-    if (!title && !content && state.pending.length === 0) {
-      toast('제목이나 내용을 적어 주세요.');
-      if (els.title.focus) els.title.focus();
+    if (!content && state.pending.length === 0) {
+      toast('내용을 적거나 파일을 첨부해 주세요.');
+      if (els.content.focus) els.content.focus();
       return;
     }
 
