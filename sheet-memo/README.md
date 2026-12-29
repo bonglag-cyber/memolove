@@ -13,9 +13,9 @@
 1. [구글 시트](https://sheets.new)에서 **새 스프레드시트**를 만듭니다. (이름은 아무거나, 예: `간단메모장`)
 2. 상단 메뉴에서 **확장 프로그램 → Apps Script**를 누릅니다.
 3. 열린 편집기의 기본 `Code.gs` 내용을 모두 지우고, 이 저장소의
-   [`sheet-memo/Code.gs`](https://bonglag-cyber.github.io/memolove/sheet-memo/Code.gs)
-   내용을 전부 복사해서 붙여넣습니다.
-   - 메모장 화면의 **⚙️ 연결 설정 → 📋 Code.gs 복사** 버튼을 누르면 바로 복사됩니다.
+   [`sheet-memo/Code.gs`](https://bonglag-cyber.github.io/memolove/sheet-memo/Code.gs) 내용을 전부 복사해서 붙여넣습니다.
+   - 메모장 화면의 **⚙️ 연결 설정 → 📄 Code.gs 보기**로 코드를 펼쳐 보거나, **📋 Code.gs 복사** 버튼으로 바로 복사할 수 있습니다.
+     (링크로 받은 `Code.gs` 파일은 텍스트 편집기로 열어도 됩니다.)
 4. 💾 저장(Ctrl+S)을 누릅니다.
 
 > 따로 시트를 만들 필요는 없습니다. 처음 사용할 때 `Memos` 시트와
