@@ -414,7 +414,30 @@
     padding-top: 12px;
     border-top: 1px solid var(--border);
   }
-  .code-row .btn { flex: 1; }
+  .code-row .btn { flex: 1; min-width: 0; }
+  .code-preview {
+    max-width: 100%;
+    max-height: 260px;
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    overflow: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #f2f5ec;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    white-space: pre;
+    word-break: normal;
+    -webkit-overflow-scrolling: touch;
+  }
+  .code-download {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+  }
   .steps {
     margin: 0 0 10px;
     padding-left: 18px;
@@ -504,9 +527,11 @@
       <button type="button" id="btnCloseSettings" class="btn ghost">닫기</button>
     </div>
     <div class="code-row">
-      <a class="btn" href="./Code.gs" target="_blank" rel="noopener">📄 Code.gs 보기</a>
+      <button type="button" id="btnViewCode" class="btn">📄 Code.gs 보기</button>
       <button type="button" id="btnCopyCode" class="btn">📋 Code.gs 복사</button>
     </div>
+    <pre id="codePreview" class="code-preview" hidden aria-label="Code.gs 내용"></pre>
+    <a class="code-download" href="./Code.gs" download="Code.gs">⬇ Code.gs 파일로 받기</a>
     <ol class="steps">
       <li>새 구글 시트 → 확장 프로그램 → Apps Script</li>
       <li>Code.gs 전체를 붙여넣고 저장</li>
@@ -566,6 +591,8 @@
     els.btnReset = $('btnResetConn');
     els.btnCloseModal = $('btnCloseSettings');
     els.btnCopyCode = $('btnCopyCode');
+    els.btnViewCode = $('btnViewCode');
+    els.codePreview = $('codePreview');
     els.toast = $('toast');
   }
 
@@ -1190,6 +1217,7 @@
   function openSettings() {
     els.urlInput.value = state.execUrl;
     setModalStatus('', '');
+    els.codePreview.hidden = true;
     els.modal.hidden = false;
     setTimeout(function () { try { els.urlInput.focus(); } catch (e) {} }, 50);
   }
@@ -1264,17 +1292,44 @@
     toast('연결을 초기화했어요. 로컬 체험 모드예요.');
   }
 
-  function copyCodeGs() {
-    fetch('./Code.gs', { cache: 'no-store' }).then(function (res) {
+  var codeCache = '';
+
+  // GitHub Pages는 .gs 를 octet-stream 으로 내보내 새 탭 "보기"가 안 되므로,
+  // 화면 안에 코드를 펼쳐 보여 주고 복사 버튼도 같은 글자를 쓴다.
+  function loadCodeGs() {
+    if (codeCache) return Promise.resolve(codeCache);
+    return fetch('./Code.gs', { cache: 'no-store' }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.text();
     }).then(function (text) {
+      codeCache = text;
+      return text;
+    });
+  }
+
+  function viewCodeGs() {
+    var pre = els.codePreview;
+    if (!pre.hidden) {
+      pre.hidden = true;
+      return;
+    }
+    loadCodeGs().then(function (text) {
+      pre.textContent = text;
+      pre.hidden = false;
+      setModalStatus('아래 코드를 길게 눌러 전체 선택해 복사해도 돼요. [📋 Code.gs 복사] 버튼이 더 간단해요.', '');
+    }).catch(function () {
+      setModalStatus('Code.gs를 불러오지 못했어요. [⬇ Code.gs 파일로 받기]를 눌러 주세요.', 'error');
+    });
+  }
+
+  function copyCodeGs() {
+    loadCodeGs().then(function (text) {
       if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('no clipboard');
       return navigator.clipboard.writeText(text).then(function () {
         setModalStatus('📋 Code.gs를 복사했어요. 구글 시트의 Apps Script 편집기에 붙여넣으세요.', 'ok');
       });
     }).catch(function () {
-      setModalStatus('자동 복사가 안 됐어요. [📄 Code.gs 보기]를 눌러 전체 선택 후 복사해 주세요.', 'error');
+      setModalStatus('자동 복사가 안 됐어요. [📄 Code.gs 보기]를 눌러 코드를 길게 눌러 전체 선택해 복사해 주세요.', 'error');
     });
   }
 
@@ -1290,6 +1345,7 @@
     els.btnSaveSettings.addEventListener('click', saveSettings);
     els.btnReset.addEventListener('click', resetConnection);
     els.btnCopyCode.addEventListener('click', copyCodeGs);
+    els.btnViewCode.addEventListener('click', viewCodeGs);
     els.search.addEventListener('input', function () { state.query = els.search.value || ''; renderList(); });
     els.refresh.addEventListener('click', function () { refreshList(true); });
     els.pick.addEventListener('click', function () { els.fileInput.click(); });
