@@ -642,23 +642,9 @@
       <h3 id="deletePwTitle">🔒 삭제 비밀번호</h3>
       <div class="pw-state-row">
         <span>상태</span>
-        <span id="deletePwState" class="pw-pill">미설정</span>
+        <span id="deletePwState" class="pw-pill on">1004 고정</span>
       </div>
-      <p class="pw-note">아무나 볼 수 있게 공개된 메모장이에요. 메모 보기·작성·첨부·수정은 누구나 바로 가능하고, 삭제할 때만 비밀번호를 확인해요. 설정해 두면 메모를 삭제할 때 비밀번호를 확인해요. Google 시트 서버 쪽에서도 막으려면 Code.gs 상단의 DELETE_PASSWORD에 같은 값을 넣어 주세요.</p>
-      <div id="deletePwCurrentRow" hidden>
-        <label for="deletePwCurrent">현재 비밀번호</label>
-        <input type="password" id="deletePwCurrent" class="field" placeholder="현재 비밀번호" autocomplete="current-password" autocapitalize="off" spellcheck="false">
-      </div>
-      <label for="deletePwNew" id="deletePwNewLabel">새 비밀번호</label>
-      <input type="password" id="deletePwNew" class="field" placeholder="새 비밀번호" autocomplete="new-password" autocapitalize="off" spellcheck="false">
-      <label for="deletePwConfirm" id="deletePwConfirmLabel">새 비밀번호 확인</label>
-      <input type="password" id="deletePwConfirm" class="field" placeholder="한 번 더 입력" autocomplete="new-password" autocapitalize="off" spellcheck="false">
-      <label class="pw-show" for="deletePwShow"><input type="checkbox" id="deletePwShow"> 비밀번호 보기</label>
-      <div id="deletePwStatus" class="modal-status" role="status"></div>
-      <div class="modal-btns">
-        <button type="button" id="btnSaveDeletePw" class="btn primary">저장</button>
-        <button type="button" id="btnClearDeletePw" class="btn danger" hidden>해제</button>
-      </div>
+      <p class="pw-note">아무나 볼 수 있게 공개된 메모장이에요. 메모 보기·작성·첨부·수정은 누구나 바로 가능하고, <b>삭제할 때만</b> 비밀번호를 확인해요. <b>삭제 비밀번호: 1004 고정</b> — 화면과 Google 시트 서버 양쪽에서 확인하며, 바꾸거나 해제할 수 없어요.</p>
     </section>
   </div>
 </div>
@@ -667,7 +653,7 @@
 <div class="modal-backdrop" id="deleteModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <h2 id="deleteModalTitle">🔒 삭제 확인</h2>
-    <p>이 메모를 삭제하려면 삭제 비밀번호를 입력해 주세요. 삭제한 메모는 되돌릴 수 없어요.</p>
+    <p>이 메모를 삭제하려면 삭제 비밀번호를 입력해 주세요. 삭제 비밀번호는 <b>1004</b>로 고정되어 있어요. 삭제한 메모는 되돌릴 수 없어요.</p>
     <div id="deleteTarget" class="delete-target" hidden></div>
     <label for="deletePwInput">삭제 비밀번호</label>
     <input type="password" id="deletePwInput" class="field" placeholder="삭제 비밀번호" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
@@ -687,7 +673,9 @@
 
   var KEY_URL = 'sheetMemo.execUrl.v1';
   var KEY_MEMOS = 'sheetMemo.localMemos.v1';
-  var KEY_DELETE_PW = 'sheetMemo.deletePwHash.v1'; // 삭제 비밀번호는 SHA-256 해시만 저장한다
+  var KEY_DELETE_PW = 'sheetMemo.deletePwHash.v1'; // 예전 버전의 삭제 비밀번호 해시(지금은 쓰지 않고 지운다)
+  // 삭제 비밀번호는 1004 고정. 화면에서는 SHA-256 해시로 확인하고, 입력값을 서버에도 보내 이중 확인한다.
+  var FIXED_DELETE_PW_SHA256 = '75992a5ac67ff644d3063976c2effd10bdd93fcc109798e3d5c1acf2e530d01a';
   var MAX_TOTAL_BYTES = 10 * 1024 * 1024; // Apps Script 1회 POST 권장 상한 약 10MB
   var MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -735,19 +723,9 @@
     els.btnViewCode = $('btnViewCode');
     els.codePreview = $('codePreview');
     els.toast = $('toast');
-    // 삭제 비밀번호 설정
+    // 삭제 비밀번호 안내
     els.pwSection = $('deletePwSection');
     els.pwState = $('deletePwState');
-    els.pwCurrentRow = $('deletePwCurrentRow');
-    els.pwCurrent = $('deletePwCurrent');
-    els.pwNew = $('deletePwNew');
-    els.pwConfirm = $('deletePwConfirm');
-    els.pwShow = $('deletePwShow');
-    els.pwNewLabel = $('deletePwNewLabel');
-    els.pwConfirmLabel = $('deletePwConfirmLabel');
-    els.pwStatus = $('deletePwStatus');
-    els.btnSaveDeletePw = $('btnSaveDeletePw');
-    els.btnClearDeletePw = $('btnClearDeletePw');
     // 삭제 확인 모달
     els.deleteModal = $('deleteModal');
     els.deleteTarget = $('deleteTarget');
@@ -1464,134 +1442,16 @@
     return Promise.resolve(sha256HexPure(str));
   }
 
-  function getDeletePwHash() {
-    try { return String(localStorage.getItem(KEY_DELETE_PW) || '').toLowerCase(); } catch (e) { return ''; }
+  function clearLegacyDeletePwHash() {
+    // 예전 버전에서 이 브라우저에 저장해 둔 비밀번호 해시는 더 이상 쓰지 않는다.
+    try { localStorage.removeItem(KEY_DELETE_PW); } catch (e) {}
   }
 
-  function hasDeletePassword() { return /^[0-9a-f]{64}$/.test(getDeletePwHash()); }
-
-  function setDeletePwHash(hash) {
-    try {
-      if (hash) localStorage.setItem(KEY_DELETE_PW, hash);
-      else localStorage.removeItem(KEY_DELETE_PW);
-      return true;
-    } catch (e) { return false; }
-  }
+  // 삭제 비밀번호는 1004 고정: 설정·변경·해제 없이 삭제할 때 항상 확인한다.
+  function hasDeletePassword() { return true; }
 
   function checkDeletePassword(pw) {
-    var stored = getDeletePwHash();
-    if (!stored) return Promise.resolve(false);
-    return sha256Hex(pw).then(function (h) { return h === stored; });
-  }
-
-  /* ---------- 삭제 비밀번호 설정 UI ---------- */
-  function setDeletePwStatus(text, kind) {
-    els.pwStatus.textContent = text;
-    els.pwStatus.className = 'modal-status' + (kind ? ' ' + kind : '');
-  }
-
-  function applyDeletePwShow() {
-    var type = els.pwShow.checked ? 'text' : 'password';
-    els.pwCurrent.type = type;
-    els.pwNew.type = type;
-    els.pwConfirm.type = type;
-  }
-
-  function clearDeletePwInputs() {
-    els.pwCurrent.value = '';
-    els.pwNew.value = '';
-    els.pwConfirm.value = '';
-    els.pwShow.checked = false;
-    applyDeletePwShow();
-    setDeletePwStatus('', '');
-  }
-
-  function refreshDeletePwUI() {
-    var on = hasDeletePassword();
-    els.pwState.textContent = on ? '설정됨' : '미설정';
-    els.pwState.className = 'pw-pill' + (on ? ' on' : '');
-    els.pwCurrentRow.hidden = !on;
-    els.btnClearDeletePw.hidden = !on;
-    els.btnSaveDeletePw.textContent = on ? '변경' : '저장';
-    els.pwNewLabel.textContent = on ? '바꿀 비밀번호' : '새 비밀번호';
-    els.pwConfirmLabel.textContent = on ? '바꿀 비밀번호 확인' : '새 비밀번호 확인';
-  }
-
-  function saveDeletePassword() {
-    if (els.btnSaveDeletePw.disabled) return;
-    var on = hasDeletePassword();
-    var cur = els.pwCurrent.value;
-    var nw = els.pwNew.value;
-    var cf = els.pwConfirm.value;
-
-    if (on && !cur) {
-      setDeletePwStatus('❌ 현재 비밀번호를 입력해 주세요.', 'error');
-      try { els.pwCurrent.focus(); } catch (e) {}
-      return;
-    }
-    if (!nw) {
-      setDeletePwStatus('❌ 새 비밀번호를 입력해 주세요.', 'error');
-      try { els.pwNew.focus(); } catch (e) {}
-      return;
-    }
-    if (nw !== cf) {
-      els.pwConfirm.value = '';
-      setDeletePwStatus('❌ 두 비밀번호가 서로 달라요. 같은 비밀번호를 한 번 더 입력해 주세요.', 'error');
-      try { els.pwConfirm.focus(); } catch (e) {}
-      return;
-    }
-
-    els.btnSaveDeletePw.disabled = true;
-    setDeletePwStatus('저장하는 중…', '');
-    var flow = on ? checkDeletePassword(cur).then(function (ok) {
-      if (!ok) throw new Error('현재 비밀번호가 맞지 않아요.');
-    }) : Promise.resolve();
-
-    flow.then(function () {
-      return sha256Hex(nw);
-    }).then(function (hash) {
-      if (!setDeletePwHash(hash)) throw new Error('브라우저 저장 공간에 저장하지 못했어요.');
-      clearDeletePwInputs();
-      refreshDeletePwUI();
-      setDeletePwStatus(on ? '✅ 삭제 비밀번호를 바꿨어요.' : '✅ 삭제 비밀번호를 저장했어요.', 'ok');
-      toast(on ? '삭제 비밀번호를 바꿨어요.' : '삭제 비밀번호를 설정했어요.');
-    }).catch(function (err) {
-      var msg = (err && err.message) ? err.message : '저장하지 못했어요.';
-      if (msg.indexOf('현재 비밀번호') >= 0) {
-        els.pwCurrent.value = '';
-        try { els.pwCurrent.focus(); } catch (e) {}
-      }
-      setDeletePwStatus('❌ ' + msg, 'error');
-    }).then(function () {
-      els.btnSaveDeletePw.disabled = false;
-    });
-  }
-
-  function clearDeletePassword() {
-    if (els.btnClearDeletePw.disabled) return;
-    var cur = els.pwCurrent.value;
-    if (!cur) {
-      setDeletePwStatus('❌ 해제하려면 현재 비밀번호를 입력해 주세요.', 'error');
-      try { els.pwCurrent.focus(); } catch (e) {}
-      return;
-    }
-    els.btnClearDeletePw.disabled = true;
-    checkDeletePassword(cur).then(function (ok) {
-      if (!ok) {
-        els.pwCurrent.value = '';
-        try { els.pwCurrent.focus(); } catch (e) {}
-        throw new Error('현재 비밀번호가 맞지 않아요.');
-      }
-      setDeletePwHash('');
-      clearDeletePwInputs();
-      refreshDeletePwUI();
-      setDeletePwStatus('🔓 삭제 비밀번호를 해제했어요.', 'ok');
-      toast('삭제 비밀번호를 해제했어요.');
-    }).catch(function (err) {
-      setDeletePwStatus('❌ ' + ((err && err.message) ? err.message : '해제하지 못했어요.'), 'error');
-    }).then(function () {
-      els.btnClearDeletePw.disabled = false;
-    });
+    return sha256Hex(String(pw == null ? '' : pw)).then(function (h) { return h === FIXED_DELETE_PW_SHA256; });
   }
 
   /* ---------- 삭제 확인 모달 ---------- */
@@ -1623,7 +1483,7 @@
     } else {
       box.hidden = true;
     }
-    setDeleteModalStatus(localCheck ? '' : 'Google 시트에 설정된 삭제 비밀번호를 입력해 주세요.', '');
+    setDeleteModalStatus('삭제 비밀번호(1004 고정)를 입력해 주세요.', '');
     els.deleteModal.hidden = false;
     setTimeout(function () { try { els.deletePwInput.focus(); } catch (e) {} }, 60);
   }
@@ -1689,18 +1549,11 @@
         setDeleteBusy(false);
         var msg = (err && err.message) ? err.message : '알 수 없는 오류';
         if (err && err.needDeletePassword) {
-          var wasLocal = state.deleteLocalCheck;
           if (!deleteModalOpen()) {
-            // 화면에는 비밀번호가 없는데 서버에만 DELETE_PASSWORD가 설정된 경우
-            openDeleteModal(id, false);
-          } else {
-            // 화면 비밀번호는 통과했지만 서버 값이 다를 수 있음 → 이제부터는 서버 값으로 확인
-            state.deleteLocalCheck = false;
+            openDeleteModal(id, true);
           }
           els.deletePwInput.value = '';
-          setDeleteModalStatus(wasLocal
-            ? '❌ Google 시트의 삭제 비밀번호(DELETE_PASSWORD)가 화면 설정과 달라요. 서버에 넣은 비밀번호를 입력해 주세요.'
-            : '❌ 삭제 비밀번호가 맞지 않아요. 다시 입력해 주세요.', 'error');
+          setDeleteModalStatus('❌ 삭제 비밀번호가 맞지 않아요. 다시 입력해 주세요.', 'error');
           try { els.deletePwInput.focus(); } catch (e) {}
         } else if (deleteModalOpen()) {
           setDeleteModalStatus('❌ 삭제하지 못했어요: ' + msg, 'error');
@@ -1734,15 +1587,12 @@
     els.urlInput.value = state.execUrl;
     setModalStatus('', '');
     els.codePreview.hidden = true;
-    clearDeletePwInputs();
-    refreshDeletePwUI();
     els.modal.hidden = false;
     setTimeout(function () { try { els.urlInput.focus(); } catch (e) {} }, 50);
   }
 
   function closeSettings() {
     els.modal.hidden = true;
-    clearDeletePwInputs();
   }
 
   function setModalStatus(text, kind) {
@@ -1855,6 +1705,7 @@
   /* ---------- 시작 ---------- */
   function boot() {
     initEls();
+    clearLegacyDeletePwHash();
 
     els.badge.addEventListener('click', openSettings);
     els.settingsBtn.addEventListener('click', openSettings);
@@ -1871,10 +1722,6 @@
     els.fileInput.addEventListener('change', onFilesPicked);
     els.save.addEventListener('click', onSave);
     els.cancelEdit.addEventListener('click', function () { resetForm(); renderAll(); toast('수정을 취소했어요.'); });
-    els.btnSaveDeletePw.addEventListener('click', saveDeletePassword);
-    els.btnClearDeletePw.addEventListener('click', clearDeletePassword);
-    els.pwShow.addEventListener('change', applyDeletePwShow);
-    els.pwConfirm.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveDeletePassword(); } });
     els.btnConfirmDelete.addEventListener('click', confirmDelete);
     els.btnCancelDelete.addEventListener('click', closeDeleteModal);
     els.deleteModal.addEventListener('click', function (e) { if (e.target === els.deleteModal) closeDeleteModal(); });
