@@ -367,6 +367,16 @@ body.tts-open #toast { bottom: 92px; }
   font-size: .8rem; text-align: center; touch-action: manipulation;
 }
 .bm-add-hint { margin-top: 7px; min-height: 1.15em; font-size: .62rem; line-height: 1.15; color: var(--sub); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bm-sync-status {
+  margin-top: 7px; padding: 6px 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--card-soft);
+  font-size: .62rem; line-height: 1.2; color: var(--sub); text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bm-sync-status.ok { border-color: var(--line-strong); background: #dfe9d3; color: var(--ok); }
+.bm-sync-status.saving { border-color: var(--line); background: var(--card-soft); color: var(--ink); }
+.bm-sync-status.offline { border-color: #b79a5e; background: #f1e8d2; color: #6e4d10; }
+.bm-sync-status.local { border-color: var(--line); background: var(--card-soft); color: var(--sub); }
 .bm-empty { padding: 26px 16px 30px; text-align: center; font-size: .7rem; line-height: 1.8; color: var(--sub); word-break: keep-all; }
 .bm-list { list-style: none; margin: 0; padding: 0 4px; }
 .bm-item { display: flex; align-items: center; border-bottom: 1px solid var(--line); border-radius: 12px; }
@@ -576,6 +586,7 @@ body.tts-open #toast { bottom: 92px; }
     <div class="bm-add-wrap">
       <button id="bmAdd" type="button" class="bm-add">＋ 현재 위치에 북마크</button>
       <div id="bmAddHint" class="bm-add-hint"></div>
+      <div id="bmSyncStatus" class="bm-sync-status" role="status" aria-live="polite" hidden></div>
     </div>
     <div class="sheet-body">
       <div id="bmEmpty" class="bm-empty">아직 북마크가 없어요.<br>읽던 자리에서 ‘＋ 현재 위치에 북마크’를 눌러 보세요.</div>
@@ -1544,9 +1555,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
      ====================================================================== */
   function cleanBookmark(raw) {
     if (!raw || typeof raw !== 'object') return null;
+    if (raw.deleted === true) return null; /* 다른 기기 삭제 기록(툼스톤)은 북마크가 아니에요 */
     let id = typeof raw.id === 'string' ? raw.id : '';
     if (!id) id = 'bm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     const st = Number(raw.scrollTop);
+    const created = Number(raw.createdAt) || Date.now();
+    const updated = Number(raw.updatedAt) || created;
     return {
       id: id,
       seq: Math.max(0, Math.floor(Number(raw.seq) || 0)),
@@ -1558,7 +1572,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       snippet: normalizeText(raw.snippet),
       percent: (typeof raw.percent === 'number' && isFinite(raw.percent)) ? raw.percent : 0,
       anchor: (raw.anchor && typeof raw.anchor === 'object') ? raw.anchor : null,
-      createdAt: Number(raw.createdAt) || Date.now()
+      createdAt: created,
+      updatedAt: updated
     };
   }
   function normalizeBookmarks(list) {
@@ -1574,6 +1589,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     out.sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
     return out;
+  }
+  function bookmarkSignature(list) {
+    return (list || []).map(function (b) {
+      return [b.id, b.seq, b.scrollTop, b.percent, b.chapterTitle, b.snippet,
+        b.updatedAt || 0, (b.anchor && typeof b.anchor.blockIndex === 'number') ? b.anchor.blockIndex : '',
+        (b.anchor && typeof b.anchor.intra === 'number') ? b.anchor.intra : ''].join('|');
+    }).join('\n');
   }
   function nextSeq() { return bookmarks.reduce(function (m, b) { return Math.max(m, b.seq || 0); }, 0) + 1; }
   function persistBookmarks() {
@@ -1623,11 +1645,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const id = 'bm-' + bookId + '-' + seq + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const info = bookmarkAnchorInfo(y);
     const max = maxScroll();
+    const now = Date.now();
     const bm = {
       id: id, seq: seq, version: 2, scrollTop: y,
       ratio: Math.round(clamp(max > 0 ? y / max : 0, 0, 1) * 100000) / 100000,
       chapterIndex: info.chapterIndex, chapterTitle: info.chapterTitle,
-      snippet: info.snippet, percent: info.percent, anchor: info.anchor, createdAt: Date.now()
+      snippet: info.snippet, percent: info.percent, anchor: info.anchor, createdAt: now, updatedAt: now
     };
     bookmarks.push(bm);
     persistBookmarks();
@@ -1653,6 +1676,25 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     renderBookmarkUi();
     updateBmAddHint();
     toast('북마크를 삭제했어요 (' + bookmarks.length + '개 남음)');
+  }
+  /* 다른 기기에서 병합된 북마크 목록을 독서 중인 화면에 반영한다 (저장 이벤트는 울리지 않음) */
+  function applyExternalBookmarks(list) {
+    if (status !== 'ready' || !book) return false;
+    const next = normalizeBookmarks([].concat(list || []));
+    if (bookmarkSignature(next) === bookmarkSignature(bookmarks)) return false;
+    for (let i = 0; i < next.length; i++) upgradeBookmarkAnchor(next[i]);
+    bookmarks = next;
+    renderBookmarkUi();
+    updateBmAddHint();
+    return true;
+  }
+  /* 북마크 패널 안의 한 줄 동기화 상태 표시 */
+  function setBookmarkSync(text, kind) {
+    const el = $('#bmSyncStatus');
+    if (!el) return;
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.className = 'bm-sync-status' + (kind ? ' ' + kind : '');
   }
   function updateBookmarksForLayout(quiet) {
     if (!book || !bookmarks.length) return;
@@ -2257,6 +2299,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     curChapter = 0;
     errMessage = '';
     showLoading(true, '이북을 펼치는 중…');
+    setBookmarkSync('', '');
     try {
       let parsed = o.parsed || null;
       if (!parsed) parsed = await parseEpubBook(o.arrayBuffer, o.fileName || '');
@@ -2308,6 +2351,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     resetReaderDom();
     showLoading(false);
     setBarsHidden(false);
+    setBookmarkSync('', '');
     document.body.classList.remove('tts-open');
     window.scrollTo(0, 0);
   }
@@ -2442,6 +2486,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     addBookmark: addBookmarkHere,
     jumpToBookmark: jumpToBookmark,
     deleteBookmark: deleteBookmark,
+    applyBookmarks: applyExternalBookmarks,
+    setBookmarkSync: setBookmarkSync,
+    getBookmarks: function () { return bookmarks.slice(); },
     setTextScale: setTextScale,
     stepTextScale: stepTextScale,
     textScale: function () { return currentScalePercent; },
@@ -2494,6 +2541,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   const KEY_SCALE = 'cer.textScale.v1';
   const KEY_PROG = 'cer.progress.';
   const KEY_BM = 'cer.bookmarks.';
+  const KEY_BM_TOMB = 'cer.bookmarkDel.';   /* 다른 기기에 전파할 삭제 기록(툼스톤) { id: deletedAt } */
   const KEY_STAMP = 'cer.stamp.';
 
   /* 삭제 비밀번호 1004 의 SHA-256 해시 — 화면에서는 해시로 비교한다 */
@@ -2503,23 +2551,37 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   const CHUNK_B64 = 512 * 1024;        /* 큰 파일은 base64 512K 글자씩 나눠 올린다 (4의 배수) */
   const DB_NAME = 'cloud-ebook-reader-db';
   const DB_STORE = 'books';
+  /* 북마크 동기화 튜닝 값 */
+  const BM_SYNC_DEBOUNCE_MS = 250;      /* 북마크 추가·삭제 직후 서버로 올리기까지 */
+  const OPEN_LIST_TIMEOUT_MS = 4500;    /* 책을 열 때 최신 목록을 받아오는 짧은 타임아웃 */
+  const RETURN_LIST_TIMEOUT_MS = 6000;  /* 앱 복귀·새로고침 때 최신 상태 확인 타임아웃 */
+  const SYNC_PULL_TIMEOUT_MS = 5000;    /* 북마크 병합 전 최신 목록 타임아웃 */
+  const BM_TOMB_TTL_MS = 60 * 24 * 3600 * 1000; /* 툼스톤 보관 기간 60일 */
+  const BM_TOMB_MAX = 120;              /* 시트에 함께 보관하는 툼스톤 최대 개수 */
+  const BM_CELL_GUARD = 47000;          /* 시트 셀 한도 49,000자에 여유를 둔 값 */
 
   const state = {
     execUrl: '',
     cloudBooks: [],
     localBooks: [],
     uploading: false,
-    reader: { bookId: null, source: null, open: false, loading: false, pendingSync: false },
+    online: true,
+    reader: { bookId: null, source: null, open: false, loading: false, pendingSync: false, pendingBookmarkSync: false },
     deleteTarget: null,
     deleteBusy: false
   };
 
   let syncTimer = 0;
   let syncing = false;
-  let pendingSyncPayload = null;
+  let pendingSyncIds = {};   /* 동기화할 책 id → { skipPull } */
+  let syncRetryTimer = 0;
+  let dirtyBookmarks = {};   /* 서버에 아직 반영하지 않은 북마크 변경이 있는 책 id → true */
   let lastSyncErrorAt = 0;
   let toastTimer = 0;
   let uploadHideTimer = 0;
+  let lastCloudListAt = 0;
+  let lastLightRefreshAt = 0;
+  let bootAt = 0;
 
   /* ───────────── 작은 도우미 ───────────── */
   function el(tag, cls, text) {
@@ -2808,8 +2870,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       return data;
     }, function (e) { clearTimeout(timer); throw e; });
   }
-  function apiGet(action, params, baseUrl) {
-    return apiRequest(baseUrl || state.execUrl, 'GET', Object.assign({ action: action }, params || {}));
+  function apiGet(action, params, baseUrl, timeoutMs) {
+    return apiRequest(baseUrl || state.execUrl, 'GET', Object.assign({ action: action }, params || {}), timeoutMs);
   }
   function apiPost(payload) { return apiRequest(state.execUrl, 'POST', payload); }
 
@@ -2859,12 +2921,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     for (let k = 0; k < state.cloudBooks.length; k++) {
       const cb = state.cloudBooks[k];
       const cur = map.get(cb.id) || { hasFile: false };
+      /* 방금 이 기기에서 읽은 진행률(local rec.updatedAt)이 서버 응답보다 최신이면 그 값을 보여 준다 */
+      const localNewer = !!(cur && cur.updatedAt && cb.updatedAt
+        && (Date.parse(cur.updatedAt) || 0) > (Date.parse(cb.updatedAt) || 0));
       map.set(cb.id, {
         id: cb.id, title: cb.title || cur.title || '', author: cb.author || cur.author || '',
         fileName: cb.fileName || cur.fileName || '', fileSize: cb.fileSize || cur.fileSize || 0,
         source: 'cloud', hasFile: !!cur.hasFile,
-        progressPct: cb.progressPct, chapterIdx: cb.chapterIdx, scrollRatio: cb.scrollRatio,
-        updatedAt: cb.updatedAt, createdAt: cb.createdAt || cur.createdAt || '',
+        progressPct: localNewer ? cur.progressPct : cb.progressPct,
+        chapterIdx: localNewer ? cur.chapterIdx : cb.chapterIdx,
+        scrollRatio: localNewer ? cur.scrollRatio : cb.scrollRatio,
+        updatedAt: localNewer ? cur.updatedAt : cb.updatedAt,
+        createdAt: cb.createdAt || cur.createdAt || '',
         cloud: cb
       });
     }
@@ -2873,6 +2941,286 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     });
   }
   function isCloudItem(it) { return !!(state.execUrl && it && it.cloud); }
+
+  /* ───────────── 북마크 멀티기기 병합 동기화 ─────────────
+     서버 bookmarksJson 은 평범한 JSON 배열이어야 한다(Code.gs 가 배열만 통과시킴).
+     · 살아 있는 북마크: 기존 북마크 객체 + updatedAt(ms)
+     · 삭제 기록(툼스톤): { id, deleted: true, deletedAt(ms) } — 같은 배열에 함께 보관
+     · 기존 배열(updatedAt/툼스톤 없음)도 그대로 읽어 updatedAt = createdAt 으로 업그레이드
+     병합: id 합집합 + 툼스톤 우선(더 최신 삭제는 되살아나지 않음) + 같은 id/같은 위치 중복 제거. */
+  function hasOwn(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function toMs(v) {
+    if (typeof v === 'number' && isFinite(v)) return v;
+    if (typeof v === 'string' && v.trim()) {
+      if (/^\d+$/.test(v.trim())) return Number(v.trim());
+      const t = Date.parse(v);
+      if (isFinite(t)) return t;
+    }
+    return 0;
+  }
+  function bmLocKey(b) {
+    if (!b) return '';
+    const a = b.anchor;
+    if (a && typeof a.blockIndex === 'number') {
+      const intra = (typeof a.intra === 'number' && isFinite(a.intra)) ? Math.round(a.intra * 1000) : 0;
+      return 'a:' + a.blockIndex + ':' + intra;
+    }
+    if (a && a.top === true) return 'top';
+    if (typeof b.scrollTop === 'number' && isFinite(b.scrollTop)) {
+      return 'y:' + Math.round(b.scrollTop) + ':' + String(b.snippet || '').slice(0, 12);
+    }
+    return '';
+  }
+  /* 서버 bookmarksJson(문자열·배열) → { items: [살아있는 북마크], deleted: { id: deletedAt } } */
+  function parseBookmarkEnvelope(raw) {
+    let arr = [];
+    if (Array.isArray(raw)) arr = raw;
+    else if (raw && typeof raw === 'object' && Array.isArray(raw.items)) {
+      arr = [];
+      for (let i = 0; i < raw.items.length; i++) arr.push(raw.items[i]);
+      if (raw.deleted && typeof raw.deleted === 'object') {
+        const env = { items: [], deleted: {} };
+        for (let i = 0; i < arr.length; i++) {
+          const e = arr[i];
+          if (e && typeof e === 'object' && typeof e.id === 'string') {
+            const b = {};
+            for (const k in e) if (hasOwn(e, k) && k !== 'deleted') b[k] = e[k];
+            b.updatedAt = toMs(e.updatedAt) || toMs(e.createdAt) || 0;
+            env.items.push(b);
+          }
+        }
+        for (const k in raw.deleted) if (hasOwn(raw.deleted, k)) env.deleted[k] = toMs(raw.deleted[k]);
+        return env;
+      }
+    } else if (typeof raw === 'string' && raw.trim()) {
+      try { const p = JSON.parse(raw); if (Array.isArray(p)) arr = p; } catch (e) { arr = []; }
+    }
+    const env = { items: [], deleted: {} };
+    for (let i = 0; i < arr.length; i++) {
+      const e = arr[i];
+      if (!e || typeof e !== 'object') continue;
+      const id = typeof e.id === 'string' ? e.id : '';
+      if (e.deleted === true) {
+        if (id) env.deleted[id] = Math.max(env.deleted[id] || 0, toMs(e.deletedAt) || 0);
+        continue;
+      }
+      if (!id) continue;
+      const b = {};
+      for (const k in e) if (hasOwn(e, k) && k !== 'deleted') b[k] = e[k];
+      b.updatedAt = toMs(e.updatedAt) || toMs(e.createdAt) || 0;
+      env.items.push(b);
+    }
+    return env;
+  }
+  function mergeBookmarkEnvelopes(a, b) {
+    const items = new Map();
+    const deleted = {};
+    function addTombs(env) {
+      if (!env || !env.deleted) return;
+      for (const id in env.deleted) {
+        if (!hasOwn(env.deleted, id)) continue;
+        const t = toMs(env.deleted[id]);
+        if (!hasOwn(deleted, id) || t > deleted[id]) deleted[id] = t;
+      }
+    }
+    function addItems(env) {
+      if (!env || !env.items) return;
+      for (let i = 0; i < env.items.length; i++) {
+        const src = env.items[i];
+        if (!src || typeof src.id !== 'string' || !src.id) continue;
+        const nm = {};
+        for (const k in src) if (hasOwn(src, k) && k !== 'deleted') nm[k] = src[k];
+        nm.updatedAt = toMs(src.updatedAt) || toMs(src.createdAt) || 0;
+        const cur = items.get(nm.id);
+        if (!cur) { items.set(nm.id, nm); continue; }
+        const cu = toMs(cur.updatedAt) || 0;
+        if (nm.updatedAt > cu) items.set(nm.id, nm);
+        else if (nm.updatedAt === cu && JSON.stringify(nm) < JSON.stringify(cur)) items.set(nm.id, nm);
+      }
+    }
+    addTombs(a); addTombs(b); addItems(a); addItems(b);
+    /* 툼스톤보다 더 새로운 살아있는 항목만 남긴다 (삭제가 기본적으로 우선 → 부활 방지) */
+    Object.keys(deleted).forEach(function (id) {
+      const it = items.get(id);
+      if (!it) return;
+      if ((toMs(it.updatedAt) || 0) > deleted[id]) delete deleted[id];
+      else items.delete(id);
+    });
+    /* 같은 위치 중복 제거: 더 최근 항목을 남기고 나머지는 툼스톤으로 */
+    const now = Date.now();
+    const live = Array.from(items.values());
+    live.sort(function (x, y) {
+      const d = (toMs(y.updatedAt) || 0) - (toMs(x.updatedAt) || 0);
+      if (d) return d;
+      const c = (toMs(y.createdAt) || 0) - (toMs(x.createdAt) || 0);
+      if (c) return c;
+      return String(x.id).localeCompare(String(y.id));
+    });
+    const byLoc = new Map();
+    const kept = [];
+    for (let i = 0; i < live.length; i++) {
+      const it = live[i];
+      const lk = bmLocKey(it);
+      if (lk && byLoc.has(lk)) {
+        const ts = Math.max(now, toMs(it.updatedAt) || 0, toMs(it.createdAt) || 0);
+        deleted[it.id] = Math.max(deleted[it.id] || 0, ts);
+        continue;
+      }
+      if (lk) byLoc.set(lk, it.id);
+      kept.push(it);
+    }
+    /* 번호(seq)는 만든 시각 순으로 1..N — 기기마다 같게 정해진다 */
+    kept.sort(function (x, y) {
+      const cx = toMs(x.createdAt) || 0, cy = toMs(y.createdAt) || 0;
+      if (cx !== cy) return cx - cy;
+      const sx = Number(x.seq) || 0, sy = Number(y.seq) || 0;
+      if (sx !== sy) return sx - sy;
+      return String(x.id).localeCompare(String(y.id));
+    });
+    for (let i = 0; i < kept.length; i++) kept[i].seq = i + 1;
+    return { items: kept, deleted: deleted };
+  }
+  function bookmarkLiveKey(env) {
+    if (!env) return '';
+    return (env.items || []).map(function (b) { return String(b.id) + '@' + (toMs(b.updatedAt) || 0); }).sort().join(',');
+  }
+  function bookmarkStateKey(env) {
+    if (!env) return '';
+    const live = bookmarkLiveKey(env);
+    const tomb = Object.keys(env.deleted || {}).map(function (id) { return String(id) + 'x' + (toMs(env.deleted[id]) || 0); }).sort().join(',');
+    return live + '|' + tomb;
+  }
+  function envelopeToArray(env) {
+    const now = Date.now();
+    const live = (env && env.items ? env.items : []).slice();
+    const liveIds = {};
+    const cleanLive = live.map(function (b) {
+      const o = {};
+      for (const k in b) if (hasOwn(b, k) && k !== 'deleted' && k !== 'updatedAt') o[k] = b[k];
+      o.updatedAt = toMs(b.updatedAt) || toMs(b.createdAt) || 0;
+      liveIds[String(o.id)] = true;
+      return o;
+    });
+    let tombs = [];
+    const del = env && env.deleted ? env.deleted : {};
+    for (const id in del) {
+      if (!hasOwn(del, id) || liveIds[id]) continue;
+      const ts = toMs(del[id]) || 0;
+      if (ts > 0 && now - ts > BM_TOMB_TTL_MS) continue;
+      tombs.push({ id: id, deleted: true, deletedAt: ts });
+    }
+    tombs.sort(function (x, y) { return x.deletedAt - y.deletedAt; });
+    if (tombs.length > BM_TOMB_MAX) tombs = tombs.slice(tombs.length - BM_TOMB_MAX);
+    let out = cleanLive.concat(tombs);
+    let json = JSON.stringify(out);
+    while (json.length > BM_CELL_GUARD && tombs.length) {
+      tombs.shift();
+      json = JSON.stringify(cleanLive.concat(tombs));
+    }
+    if (json.length > BM_CELL_GUARD) {
+      /* 그래도 너무 길면 오래된 북마크부터 덜어 낸다 */
+      const trimmed = cleanLive.slice();
+      while (trimmed.length > 1 && JSON.stringify(trimmed).length > BM_CELL_GUARD) trimmed.pop();
+      out = trimmed.concat(tombs);
+      json = JSON.stringify(out);
+    }
+    return out;
+  }
+  function serializeBookmarkEnvelope(env) { return JSON.stringify(envelopeToArray(env)); }
+  function readLocalTombstones(id) {
+    const out = {};
+    try {
+      const p = JSON.parse(lsGet(KEY_BM_TOMB + id, '{}'));
+      if (p && typeof p === 'object' && !Array.isArray(p)) {
+        for (const k in p) if (hasOwn(p, k)) out[k] = Math.max(out[k] || 0, toMs(p[k]) || 0);
+      } else if (Array.isArray(p)) {
+        for (let i = 0; i < p.length; i++) {
+          const e = p[i];
+          if (e && typeof e.id === 'string') out[e.id] = Math.max(out[e.id] || 0, toMs(e.deletedAt) || 0);
+        }
+      }
+    } catch (e) { }
+    return out;
+  }
+  function writeLocalTombstones(id, map) {
+    if (map && Object.keys(map).length) lsSet(KEY_BM_TOMB + id, JSON.stringify(map));
+    else lsDel(KEY_BM_TOMB + id);
+  }
+  function readLocalBookmarkEnvelope(id) {
+    const env = parseBookmarkEnvelope(readLocalBookmarks(id));
+    const tomb = readLocalTombstones(id);
+    for (const k in tomb) if (hasOwn(tomb, k)) env.deleted[k] = Math.max(env.deleted[k] || 0, tomb[k]);
+    return env;
+  }
+  function saveLocalBookmarkEnvelope(id, env) {
+    saveLocalBookmarks(id, env.items);
+    writeLocalTombstones(id, env.deleted);
+  }
+  /* 독서 중이면 화면(리더)의 현재 목록을 살아있는 북마크로, 삭제 기록은 로컬에서 가져온다 */
+  function currentEnvelopeForSync(id) {
+    const env = readLocalBookmarkEnvelope(id);
+    if (state.reader.open && state.reader.bookId === id && CEReader.isOpen()) {
+      const readerEnv = parseBookmarkEnvelope(CEReader.exportBookmarks());
+      const prevById = {};
+      env.items.forEach(function (b) { prevById[b.id] = b; });
+      const now = Date.now();
+      env.items = readerEnv.items.map(function (b) {
+        const prev = prevById[b.id];
+        const nb = {};
+        for (const k in b) if (hasOwn(b, k) && k !== 'deleted') nb[k] = b[k];
+        nb.updatedAt = (prev && toMs(prev.updatedAt)) || toMs(b.updatedAt) || toMs(b.createdAt) || now;
+        return nb;
+      });
+      env.items.forEach(function (b) { if (hasOwn(env.deleted, b.id)) delete env.deleted[b.id]; });
+    }
+    return env;
+  }
+  function applyCloudList(books) {
+    state.cloudBooks = (books || []).map(normalizeCloudBook);
+    lastCloudListAt = Date.now();
+  }
+  async function pullCloudListSafe(timeoutMs) {
+    if (!state.execUrl) return false;
+    try {
+      const res = await apiGet('list', null, null, timeoutMs || RETURN_LIST_TIMEOUT_MS);
+      applyCloudList(res.books);
+      state.online = true;
+      return true;
+    } catch (e) {
+      state.online = false;
+      console.warn('cloud list pull failed', e);
+      return false;
+    }
+  }
+  /* 서버 쪽 북마크를 로컬과 병합한다. 바뀐 게 있으면 로컬 저장·독서 화면 반영까지. */
+  function mergeCloudBookmarks(id, cloudEnv) {
+    const readerOpen = !!(state.reader.open && state.reader.bookId === id && CEReader.isOpen());
+    const localEnv = readerOpen ? currentEnvelopeForSync(id) : readLocalBookmarkEnvelope(id);
+    const merged = mergeBookmarkEnvelopes(localEnv, cloudEnv);
+    const localKey = bookmarkStateKey(localEnv);
+    const mergedKey = bookmarkStateKey(merged);
+    const cloudKey = bookmarkStateKey(cloudEnv);
+    const visibleChanged = bookmarkLiveKey(merged) !== bookmarkLiveKey(localEnv);
+    const cloudAdded = visibleChanged && cloudKey !== localKey;
+    if (mergedKey !== localKey) {
+      saveLocalBookmarkEnvelope(id, merged);
+      const rec = state.localBooks.find(function (r) { return r.id === id; });
+      if (rec) { rec.bookmarksJson = JSON.stringify(merged.items); idbPut(rec).catch(function () { }); }
+      if (readerOpen) CEReader.applyBookmarks(merged.items);
+    }
+    const needPush = mergedKey !== cloudKey;
+    if (needPush) dirtyBookmarks[id] = true;
+    else dirtyBookmarks[id] = false;
+    return { merged: merged, localChanged: mergedKey !== localKey, visibleChanged: visibleChanged, cloudAdded: cloudAdded, needPush: needPush };
+  }
+  function setBookmarkSyncStatus(kind) {
+    if (!state.reader.open) return;
+    if (!state.execUrl || state.reader.source !== 'cloud') { CEReader.setBookmarkSync('📱 이 기기에만 저장됨', 'local'); return; }
+    if (kind === 'saving') CEReader.setBookmarkSync('☁️ 저장 중…', 'saving');
+    else if (kind === 'offline') CEReader.setBookmarkSync('오프라인 · 연결되면 동기화', 'offline');
+    else CEReader.setBookmarkSync('☁️ 여러 기기 자동 동기화됨', 'ok');
+  }
+  function cloudOnlineFromNav() { return typeof navigator === 'undefined' || navigator.onLine !== false; }
 
   /* ───────────── 서재 화면 그리기 ───────────── */
   function updateBadge() {
@@ -2963,8 +3311,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   async function cloudRefresh(showResultToast) {
     if (!state.execUrl) return false;
     try {
-      const res = await apiGet('list');
-      state.cloudBooks = (res.books || []).map(normalizeCloudBook);
+      const res = await apiGet('list', null, null, RETURN_LIST_TIMEOUT_MS);
+      applyCloudList(res.books);
+      state.online = true;
       await refreshLocalBooks();
       /* 서버에서 이미 지워진 책의 캐시는 정리한다 */
       const ids = new Set(state.cloudBooks.map(function (b) { return b.id; }));
@@ -2976,10 +3325,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
       }
       if (removed) await refreshLocalBooks();
+      /* 서버 북마크를 로컬과 병합(기존 배열 형식도 자동 업그레이드) */
+      let externalChange = false;
+      const toPush = [];
+      for (let i = 0; i < state.cloudBooks.length; i++) {
+        const cb = state.cloudBooks[i];
+        const mr = mergeCloudBookmarks(cb.id, parseBookmarkEnvelope(cb.bookmarksJson));
+        if (mr.cloudAdded) externalChange = true;
+        if (mr.needPush) toPush.push(cb.id);
+      }
       renderLibrary();
-      if (showResultToast) toast('☁️ 구글 시트에서 목록을 불러왔어요 · ' + state.cloudBooks.length + '권');
+      if (showResultToast && externalChange) toast('다른 기기 북마크를 동기화했어요');
+      else if (showResultToast) toast('☁️ 구글 시트에서 목록을 불러왔어요 · ' + state.cloudBooks.length + '권');
+      /* 로컬에만 있던 북마크가 있으면 바로 올려 다른 기기와 맞춘다 */
+      for (let i = 0; i < toPush.length; i++) syncCloudNow(toPush[i], { skipPull: true });
       return true;
     } catch (e) {
+      state.online = false;
       console.warn('cloud list failed', e);
       if (showResultToast) toast('구글 시트에서 목록을 불러오지 못했어요: ' + errText(e), 'error');
       else toast('구글 시트에 연결하지 못했어요: ' + errText(e), 'error');
@@ -3148,36 +3510,38 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
   function resolveOpenState(bookId) {
     const localProg = readLocalProgress(bookId);
-    const localBm = readLocalBookmarks(bookId);
     const cloud = state.execUrl ? state.cloudBooks.find(function (b) { return b.id === bookId; }) : null;
     let progress = localProg;
-    let bookmarks = localBm;
     let textScale = defaultTextScale();
     if (localProg && typeof localProg.textScale === 'number' && localProg.textScale > 0) textScale = localProg.textScale;
-    state.reader.pendingSync = false;
+    let pendingProgress = false;
+    let pendingBookmark = false;
+    let bookmarks = readLocalBookmarkEnvelope(bookId).items;
     if (cloud) {
       const cloudAt = Date.parse(cloud.updatedAt || '') || 0;
       const stamp = getCloudStamp(bookId);
       const localAt = localProg ? (Number(localProg.updatedAt) || 0) : 0;
       const inSync = !!(localProg && stamp && stamp === cloud.updatedAt);
       if (!inSync && cloudAt > localAt + 500) {
-        /* 다른 기기(또는 방금 시트에 올라온 기록)가 더 최근 → 서버 값으로 맞춘다 */
+        /* 다른 기기(또는 방금 시트에 올라온 기록)가 더 최근 → 진행률만 서버 값으로 맞춘다.
+           북마크는 진행률 시각과 무관하게 아래에서 항상 병합한다. */
         progress = {
           scrollTop: 0, ratio: clampNum(cloud.scrollRatio, 0, 1), chapterIndex: cloud.chapterIdx,
           percent: cloud.progressPct, textScale: textScale, anchor: null, updatedAt: cloudAt
         };
-        try {
-          const cbm = JSON.parse(cloud.bookmarksJson || '[]');
-          if (Array.isArray(cbm)) bookmarks = cbm;
-        } catch (e) { }
         saveLocalProgress(bookId, progress);
-        saveLocalBookmarks(bookId, bookmarks);
         setCloudStamp(bookId, cloud.updatedAt);
       } else if (localProg && !inSync) {
         /* 이 기기의 기록이 더 최근 → 열고 나서 시트로 올려 맞춘다 */
-        state.reader.pendingSync = true;
+        pendingProgress = true;
       }
+      /* 북마크: 로컬 + 서버(최신 목록) 병합 — 스크롤 시각과 무관 */
+      const mr = mergeCloudBookmarks(bookId, parseBookmarkEnvelope(cloud.bookmarksJson));
+      bookmarks = mr.merged.items;
+      pendingBookmark = mr.needPush;
     }
+    state.reader.pendingSync = pendingProgress || pendingBookmark;
+    state.reader.pendingBookmarkSync = pendingBookmark;
     return { progress: progress, bookmarks: bookmarks, textScale: textScale };
   }
 
@@ -3188,6 +3552,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     state.reader.loading = true;
     const rec = state.localBooks.find(function (r) { return r.id === bookId; });
     let buf = rec && rec.data ? rec.data : null;
+    const cloudItem = isCloudItem(item);
     switchToReaderView();
     showReaderLoading(true, buf ? '이북을 펼치는 중…' : '☁️ 구글 드라이브에서 불러오는 중…');
     try {
@@ -3206,9 +3571,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         };
         try { await idbPut(cacheRec); await refreshLocalBooks(); } catch (e) { }
       }
+      /* 책을 열기 전에 서버의 최신 bookmarksJson 을 짧은 타임아웃으로 받아온다 (실패하면 캐시로 정상 열기) */
+      if (cloudItem) await pullCloudListSafe(OPEN_LIST_TIMEOUT_MS);
       const resolved = resolveOpenState(bookId);
       state.reader.bookId = bookId;
-      state.reader.source = isCloudItem(item) ? 'cloud' : 'local';
+      state.reader.source = cloudItem ? 'cloud' : 'local';
       showReaderLoading(true, '이북을 펼치는 중…');
       const ok = await CEReader.open({
         bookId: bookId, arrayBuffer: buf, fileName: item.fileName,
@@ -3216,9 +3583,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       });
       showReaderLoading(false);
       state.reader.open = !!ok;
-      if (ok && state.reader.pendingSync && state.execUrl && state.reader.source === 'cloud') {
-        state.reader.pendingSync = false;
-        scheduleCloudSync(500);
+      if (ok) setBookmarkSyncStatus(state.online ? 'ok' : 'offline');
+      if (ok && state.execUrl && state.reader.source === 'cloud') {
+        if (state.reader.pendingBookmarkSync || dirtyBookmarks[bookId]) {
+          state.reader.pendingSync = false;
+          state.reader.pendingBookmarkSync = false;
+          scheduleCloudSync(BM_SYNC_DEBOUNCE_MS + 50);
+        } else if (state.reader.pendingSync) {
+          state.reader.pendingSync = false;
+          scheduleCloudSync(500);
+        }
       }
     } catch (e) {
       showReaderLoading(false);
@@ -3236,13 +3610,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       CEReader.flush();
       if (sync !== false && state.execUrl && state.reader.source === 'cloud') {
         clearTimeout(syncTimer);
+        syncTimer = 0;
         syncCloudNow(id);
       }
     }
     CEReader.close();
+    clearTimeout(syncTimer);
+    syncTimer = 0;
     state.reader.open = false;
     state.reader.bookId = null;
     state.reader.source = null;
+    state.reader.pendingSync = false;
+    state.reader.pendingBookmarkSync = false;
     document.body.classList.remove('bars-hidden', 'tts-open');
     $('readerView').hidden = true;
     $('libraryView').hidden = false;
@@ -3267,13 +3646,44 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function handleBookmarks(list) {
     const id = state.reader.bookId;
     if (!id) return;
-    const json = JSON.stringify(list || []);
-    saveLocalBookmarks(id, list || []);
+    const before = readLocalBookmarkEnvelope(id);
+    const prevById = {};
+    before.items.forEach(function (b) { prevById[b.id] = b; });
+    const now = Date.now();
+    const live = [];
+    const seen = {};
+    const arr = Array.isArray(list) ? list : [];
+    for (let i = 0; i < arr.length; i++) {
+      const raw = arr[i];
+      if (!raw || typeof raw !== 'object' || raw.deleted === true) continue;
+      const bid = typeof raw.id === 'string' ? raw.id : '';
+      if (!bid || seen[bid]) continue;
+      seen[bid] = true;
+      const b = {};
+      for (const k in raw) if (hasOwn(raw, k) && k !== 'deleted') b[k] = raw[k];
+      const prev = prevById[bid];
+      /* updatedAt 은 새로 만든 순간에만 정해진다 — 배치/번호 변화로 올리지 않아야 남의 삭제를 되살리지 않는다 */
+      b.updatedAt = (prev && toMs(prev.updatedAt)) || toMs(raw.updatedAt) || toMs(raw.createdAt) || now;
+      live.push(b);
+    }
+    const env = { items: live, deleted: Object.assign({}, before.deleted) };
+    before.items.forEach(function (b) {
+      if (seen[b.id]) return;
+      const ts = Math.max(now, toMs(b.updatedAt) || 0, toMs(b.createdAt) || 0);
+      env.deleted[b.id] = Math.max(env.deleted[b.id] || 0, ts);
+    });
+    Object.keys(seen).forEach(function (bid) { if (hasOwn(env.deleted, bid)) delete env.deleted[bid]; });
+    saveLocalBookmarkEnvelope(id, env);
+    const json = JSON.stringify(live);
     const rec = state.localBooks.find(function (r) { return r.id === id; });
     if (rec) { rec.bookmarksJson = json; idbPut(rec).catch(function () { }); }
-    const cb = state.cloudBooks.find(function (b) { return b.id === id; });
-    if (cb) cb.bookmarksJson = json;
-    if (state.execUrl && state.reader.source === 'cloud' && state.reader.open) scheduleCloudSync(300);
+    if (state.execUrl && state.reader.source === 'cloud' && state.reader.bookId === id) {
+      dirtyBookmarks[id] = true;
+      if (state.reader.open) {
+        setBookmarkSyncStatus('saving');
+        scheduleCloudSync(BM_SYNC_DEBOUNCE_MS);
+      }
+    }
   }
   function handleTextScale(pct) { lsSet(KEY_SCALE, String(pct)); }
 
@@ -3281,45 +3691,113 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const id = state.reader.bookId;
     if (!id || !state.execUrl || state.reader.source !== 'cloud') return;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(function () { syncCloudNow(id); }, delay == null ? 1500 : delay);
+    syncTimer = setTimeout(function () { syncTimer = 0; syncCloudNow(id); }, delay == null ? 1500 : delay);
   }
-  function buildSyncPayload(id) {
-    const prog = CEReader.progress() || readLocalProgress(id);
-    const bms = CEReader.exportBookmarks();
-    if (!prog && !bms) return null;
-    const payload = { action: 'updateProgress', id: id, bookmarksJson: bms };
-    if (prog) { payload.progressPct = prog.percent; payload.chapterIdx = prog.chapterIndex; payload.scrollRatio = prog.ratio; }
-    return payload;
+  function scheduleRetrySync(delay) {
+    if (syncRetryTimer) return;
+    syncRetryTimer = setTimeout(function () {
+      syncRetryTimer = 0;
+      const ids = Object.keys(dirtyBookmarks).filter(function (k) { return dirtyBookmarks[k]; });
+      for (let i = 0; i < ids.length; i++) syncCloudNow(ids[i]);
+    }, delay == null ? 5000 : delay);
   }
-  async function syncCloudNow(id) {
+  async function syncCloudNow(id, opts) {
     if (!state.execUrl || !id) return;
-    const payload = buildSyncPayload(id);
-    if (!payload) return;
-    pendingSyncPayload = payload;
+    /* 리더가 닫히기 직전에 부른 경우에도 그때의 진행률을 함께 보내도록 스냅샷을 잡아 둔다 */
+    let snap = null;
+    if (state.reader.open && state.reader.bookId === id && CEReader.isOpen()) {
+      const p = CEReader.progress() || readLocalProgress(id);
+      if (p) snap = { progressPct: p.percent, chapterIdx: p.chapterIndex, scrollRatio: p.ratio };
+    }
+    const entry = { skipPull: !!(opts && opts.skipPull), progress: snap };
+    if (pendingSyncIds[id]) {
+      entry.skipPull = pendingSyncIds[id].skipPull && entry.skipPull;
+      entry.progress = entry.progress || pendingSyncIds[id].progress;
+    }
+    pendingSyncIds[id] = entry;
     if (syncing) return;
     syncing = true;
     try {
-      while (pendingSyncPayload) {
-        const p = pendingSyncPayload;
-        pendingSyncPayload = null;
-        try {
-          const res = await apiPost(p);
-          if (res.book) {
-            upsertCloudBook(res.book);
-            setCloudStamp(p.id, res.book.updatedAt || '');
-            lastSyncErrorAt = 0;
-          }
-        } catch (e) {
-          console.warn('cloud sync failed', e);
-          if (Date.now() - lastSyncErrorAt > 60000) {
-            lastSyncErrorAt = Date.now();
-            toast('구글 시트에 진행률을 저장하지 못했어요: ' + errText(e), 'error');
-          }
-          break;
-        }
+      while (Object.keys(pendingSyncIds).length) {
+        const nextId = Object.keys(pendingSyncIds)[0];
+        const nextOpts = pendingSyncIds[nextId];
+        delete pendingSyncIds[nextId];
+        await runCloudSync(nextId, nextOpts);
       }
     } finally {
       syncing = false;
+    }
+  }
+  async function runCloudSync(id, opts) {
+    opts = opts || {};
+    const isCurrent = function () {
+      return !!(state.reader.open && state.reader.bookId === id && CEReader.isOpen() && state.reader.source === 'cloud');
+    };
+    const wasDirty = !!dirtyBookmarks[id];
+    /* 북마크가 바뀐 경우: 올리기 전에 서버 최신 상태를 받아와 양방향 병합한다 */
+    if (wasDirty && !opts.skipPull) await pullCloudListSafe(SYNC_PULL_TIMEOUT_MS);
+
+    let cloudBook = state.cloudBooks.find(function (b) { return b.id === id; }) || null;
+    if (wasDirty && state.online && cloudBook) {
+      const mr = mergeCloudBookmarks(id, parseBookmarkEnvelope(cloudBook.bookmarksJson));
+      if (mr.cloudAdded) toast('다른 기기 북마크를 동기화했어요');
+      cloudBook = state.cloudBooks.find(function (b) { return b.id === id; }) || cloudBook;
+    }
+    const env = currentEnvelopeForSync(id);
+    const cloudEnv = cloudBook ? parseBookmarkEnvelope(cloudBook.bookmarksJson) : { items: [], deleted: {} };
+    const sendBookmarks = bookmarkStateKey(env) !== bookmarkStateKey(cloudEnv);
+    const curOpen = isCurrent();
+    const progressData = curOpen ? (CEReader.progress() || readLocalProgress(id)) : null;
+    const payload = { action: 'updateProgress', id: id };
+    if (curOpen && progressData) {
+      payload.progressPct = progressData.percent;
+      payload.chapterIdx = progressData.chapterIndex;
+      payload.scrollRatio = progressData.ratio;
+    } else if (opts.progress) {
+      /* 리더를 닫기 직전에 잡아 둔 진행률 스냅샷 */
+      payload.progressPct = opts.progress.progressPct;
+      payload.chapterIdx = opts.progress.chapterIdx;
+      payload.scrollRatio = opts.progress.scrollRatio;
+    }
+    const hasProgress = payload.progressPct != null;
+    if (sendBookmarks) payload.bookmarksJson = serializeBookmarkEnvelope(env);
+    if (!sendBookmarks && !hasProgress) {
+      if (curOpen) setBookmarkSyncStatus(state.online ? 'ok' : 'offline');
+      return;
+    }
+    try {
+      const res = await apiPost(payload);
+      state.online = true;
+      if (res.book) {
+        const serverEnv = parseBookmarkEnvelope(res.book.bookmarksJson);
+        /* 다른 기기가 그 사이에 바꿨을 수 있으니 응답도 병합한다 */
+        const mr2 = mergeCloudBookmarks(id, serverEnv);
+        if (mr2.cloudAdded) toast('다른 기기 북마크를 동기화했어요');
+        const envAfter = currentEnvelopeForSync(id);
+        const serverKey = bookmarkStateKey(serverEnv);
+        const envAfterKey = bookmarkStateKey(envAfter);
+        if (envAfterKey !== serverKey) {
+          dirtyBookmarks[id] = true;
+          scheduleRetrySync(300);
+        } else {
+          dirtyBookmarks[id] = false;
+        }
+        upsertCloudBook(Object.assign({}, res.book, { bookmarksJson: serializeBookmarkEnvelope(envAfter) }));
+        setCloudStamp(id, res.book.updatedAt || '');
+        lastSyncErrorAt = 0;
+        if (isCurrent()) setBookmarkSyncStatus(dirtyBookmarks[id] ? 'saving' : 'ok');
+        else if (!state.reader.open) renderLibrary();
+      }
+    } catch (e) {
+      state.online = false;
+      console.warn('cloud sync failed', e);
+      if (curOpen) setBookmarkSyncStatus('offline');
+      if (Date.now() - lastSyncErrorAt > 60000) {
+        lastSyncErrorAt = Date.now();
+        toast('구글 시트에 저장하지 못했어요: ' + errText(e) + ' — 연결되면 다시 동기화할게요', 'error');
+      }
+      if (wasDirty || sendBookmarks) dirtyBookmarks[id] = true;
+      if (curOpen) scheduleRetrySync(5000);
     }
   }
   function flushCloudOnHide() {
@@ -3327,8 +3805,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const id = state.reader.bookId;
     if (!id) return;
     const prog = CEReader.progress();
-    const payload = { action: 'updateProgress', id: id, bookmarksJson: CEReader.exportBookmarks() };
+    const payload = { action: 'updateProgress', id: id };
     if (prog) { payload.progressPct = prog.percent; payload.chapterIdx = prog.chapterIndex; payload.scrollRatio = prog.ratio; }
+    /* 병합된 최신 북마크 상태(툼스톤 포함)를 keepalive 로 보낸다 */
+    const env = currentEnvelopeForSync(id);
+    const hasBookmarkState = env.items.length > 0 || Object.keys(env.deleted).length > 0;
+    if (dirtyBookmarks[id] || hasBookmarkState) payload.bookmarksJson = serializeBookmarkEnvelope(env);
+    if (payload.bookmarksJson == null && !prog) return;
     try {
       fetch(state.execUrl, {
         method: 'POST', redirect: 'follow', keepalive: true,
@@ -3336,6 +3819,46 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         body: JSON.stringify(payload)
       }).catch(function () { });
     } catch (e) { }
+  }
+  /* 앱으로 돌아올 때(visible · pageshow · online · 🔄) 가볍게 서버 최신 상태를 확인하고
+     다른 기기의 북마크 변경을 즉시 반영한다. */
+  async function refreshFromCloudLight() {
+    if (!state.execUrl || state.reader.loading) return false;
+    if (document.visibilityState === 'hidden') return false;
+    const now = Date.now();
+    if (now - lastLightRefreshAt < 400) return false;
+    lastLightRefreshAt = now;
+    try {
+      const res = await apiGet('list', null, null, RETURN_LIST_TIMEOUT_MS);
+      applyCloudList(res.books);
+      state.online = true;
+      let externalChange = false;
+      let anyDirty = false;
+      for (let i = 0; i < state.cloudBooks.length; i++) {
+        const cb = state.cloudBooks[i];
+        const mr = mergeCloudBookmarks(cb.id, parseBookmarkEnvelope(cb.bookmarksJson));
+        if (mr.cloudAdded) externalChange = true;
+        if (mr.needPush) anyDirty = true;
+      }
+      if (!state.reader.open) await refreshLocalBooks();
+      if (externalChange) {
+        toast('다른 기기 북마크를 동기화했어요');
+        if (state.reader.open) setBookmarkSyncStatus('ok');
+      }
+      if (anyDirty) {
+        Object.keys(dirtyBookmarks).forEach(function (bid) {
+          if (!dirtyBookmarks[bid]) return;
+          if (state.reader.open && state.reader.bookId === bid) scheduleCloudSync(300);
+          else syncCloudNow(bid, { skipPull: true });
+        });
+      }
+      return true;
+    } catch (e) {
+      state.online = false;
+      console.warn('cloud light refresh failed', e);
+      if (state.reader.open) setBookmarkSyncStatus('offline');
+      return false;
+    }
   }
 
   /* ───────────── 삭제 확인 모달 (비밀번호 1004 고정) ───────────── */
@@ -3386,7 +3909,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         await apiPost({ action: 'delete', id: id, deletePassword: pw });
       }
       await idbDelete(id);
-      lsDel(KEY_PROG + id); lsDel(KEY_BM + id); lsDel(KEY_STAMP + id);
+      lsDel(KEY_PROG + id); lsDel(KEY_BM + id); lsDel(KEY_BM_TOMB + id); lsDel(KEY_STAMP + id);
+      delete dirtyBookmarks[id];
       state.cloudBooks = state.cloudBooks.filter(function (b) { return b.id !== id; });
       await refreshLocalBooks();
       state.deleteBusy = false;
@@ -3429,6 +3953,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     window.addEventListener('pagehide', flushCloudOnHide);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') flushCloudOnHide();
+      else refreshFromCloudLight();
+    });
+    window.addEventListener('pageshow', function () {
+      /* 첫 로드는 boot 의 cloudRefresh 가 처리한다 */
+      if (!bootAt || Date.now() - bootAt < 1200) return;
+      refreshFromCloudLight();
+    });
+    window.addEventListener('online', function () {
+      state.online = true;
+      refreshFromCloudLight();
+    });
+    window.addEventListener('offline', function () {
+      state.online = false;
+      if (state.reader.open) setBookmarkSyncStatus('offline');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
@@ -3437,6 +3975,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
 
   function boot() {
+    bootAt = Date.now();
+    state.online = cloudOnlineFromNav();
     loadUrl();
     CEReader.configure({
       onProgress: handleProgress,
@@ -3469,16 +4009,25 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           };
         }),
         reader: Object.assign({}, state.reader),
+        online: state.online,
+        dirtyBookmarks: Object.assign({}, dirtyBookmarks),
         deletePasswordHash: DELETE_PW_HASH,
         defaultExecUrl: DEFAULT_EXEC_URL
       };
     },
     libraryItems: libraryItems,
     refresh: function () { return cloudRefresh(false); },
+    refreshLight: function () { return refreshFromCloudLight(); },
     openBook: openBook,
     back: backToLibrary,
     syncNow: function (id) { return syncCloudNow(id || state.reader.bookId); },
-    forceSync: function (id) { return syncCloudNow(id || state.reader.bookId); }
+    forceSync: function (id) { return syncCloudNow(id || state.reader.bookId); },
+    bookmarkSync: {
+      parse: parseBookmarkEnvelope,
+      merge: mergeBookmarkEnvelopes,
+      serialize: serializeBookmarkEnvelope,
+      stateKey: bookmarkStateKey
+    }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
