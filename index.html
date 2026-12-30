@@ -344,76 +344,9 @@
             border-radius: 9999px;
         }
 
-        /* 2번째 페이지 내장 그림 짝 맞추기 게임 스타일 */
-        .mg-card {
-            perspective: 1000px;
-            aspect-ratio: 1 / 1;
-        }
-        .mg-card-inner {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-            transform-style: preserve-3d;
-            cursor: pointer;
-        }
-        .mg-card.flipped .mg-card-inner { transform: rotateY(180deg); }
-        .mg-card-face {
-            position: absolute;
-            inset: 0;
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .mg-card-back {
-            background: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%);
-            border: 1.5px solid #c7d2fe;
-        }
-        body[data-theme="night"] .mg-card-back {
-            background: linear-gradient(135deg, #312e81 0%, #3b0764 100%);
-            border-color: #4c1d95;
-        }
-        .mg-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: rgba(129, 140, 248, 0.75);
-        }
-        .mg-card-front {
-            background: #ffffff;
-            border: 1.5px solid #e2e8f0;
-            transform: rotateY(180deg);
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
-            font-size: clamp(20px, 5vw, 28px);
-        }
-        body[data-theme="night"] .mg-card-front {
-            background: #292524;
-            border-color: #44403c;
-        }
-        .mg-card.matched .mg-card-front {
-            background: #f0fdf4;
-            border-color: #86efac;
-            animation: mgPop 0.4s ease;
-        }
-        body[data-theme="night"] .mg-card.matched .mg-card-front {
-            background: #064e3b;
-            border-color: #059669;
-        }
-        @keyframes mgPop {
-            50% { transform: rotateY(180deg) scale(1.08); }
-        }
-        @keyframes mgShake {
-            25% { transform: rotateY(180deg) translateX(-4px); }
-            75% { transform: rotateY(180deg) translateX(4px); }
-        }
-        .mg-card.shake .mg-card-inner { animation: mgShake 0.25s ease; }
     
 /* ===== 유틸리티 클래스 대체 (오프라인 인라인 정의) ===== */
 .block {display:block;}
-.inline-block {display:inline-block;}
 .flex {display:flex;}
 .grid {display:grid;}
 .hidden {display:none !important;}
@@ -440,57 +373,42 @@
 .justify-between {justify-content:space-between;}
 .justify-end {justify-content:flex-end;}
 .grid-cols-2 {grid-template-columns:repeat(2,minmax(0,1fr));}
-.grid-cols-3 {grid-template-columns:repeat(3,minmax(0,1fr));}
 .grid-cols-4 {grid-template-columns:repeat(4,minmax(0,1fr));}
-.grid-cols-7 {grid-template-columns:repeat(7,minmax(0,1fr));}
-.gap-0\.5 {gap:.125rem;}
 .gap-1 {gap:.25rem;}
 .gap-1\.5 {gap:.375rem;}
 .gap-2 {gap:.5rem;}
 .gap-2\.5 {gap:.625rem;}
 .gap-3 {gap:.75rem;}
-.gap-6 {gap:1.5rem;}
 .space-y-2 {/* space-y-2 */}
 .space-y-2\.5 {/* space-y-2.5 */}
-.w-1 {width:.25rem;}
-.w-1\.5 {width:.375rem;}
-.w-3\.5 {width:.875rem;}
 .w-4 {width:1rem;}
 .w-5 {width:1.25rem;}
 .w-24 {width:6rem;}
 .w-full {width:100%;}
-.h-1 {height:.25rem;}
-.h-1\.5 {height:.375rem;}
-.h-3\.5 {height:.875rem;}
 .h-4 {height:1rem;}
 .h-5 {height:1.25rem;}
 .h-24 {height:6rem;}
 .h-full {height:100%;}
 .max-w-3xl {max-width:48rem;}
-.max-w-\[330px\] {max-width:330px;}
 .max-w-full {max-width:100%;}
 .max-w-sm {max-width:24rem;}
 .max-w-xs {max-width:20rem;}
 .max-h-\[78dvh\] {max-height:78dvh;}
 .max-h-\[88dvh\] {max-height:88dvh;}
 .min-h-\[41px\] {min-height:41px;}
-.mx-auto {margin-left:auto;margin-right:auto;}
 .mt-0\.5 {margin-top:.125rem;}
 .mt-1 {margin-top:.25rem;}
 .mt-2 {margin-top:.5rem;}
-.mt-2\.5 {margin-top:.625rem;}
 .mt-3 {margin-top:.75rem;}
 .mb-0\.5 {margin-bottom:.125rem;}
 .mb-1 {margin-bottom:.25rem;}
 .mb-1\.5 {margin-bottom:.375rem;}
 .mb-2 {margin-bottom:.5rem;}
-.mb-2\.5 {margin-bottom:.625rem;}
 .mb-3 {margin-bottom:.75rem;}
 .mb-4 {margin-bottom:1rem;}
 .mb-5 {margin-bottom:1.25rem;}
 .ml-1 {margin-left:.25rem;}
 .ml-auto {margin-left:auto;}
-.my-1 {margin-top:.25rem;margin-bottom:.25rem;}
 .p-1 {padding:.25rem;}
 .p-1\.5 {padding:.375rem;}
 .p-2\.5 {padding:.625rem;}
@@ -498,25 +416,18 @@
 .p-3\.5 {padding:.875rem;}
 .p-4 {padding:1rem;}
 .p-5 {padding:1.25rem;}
-.p-6 {padding:1.5rem;}
 .\!p-1 {padding:.25rem !important;}
 .\!p-2 {padding:.5rem !important;}
-.px-0\.5 {padding-left:.125rem;padding-right:.125rem;}
 .px-1 {padding-left:.25rem;padding-right:.25rem;}
 .px-1\.5 {padding-left:.375rem;padding-right:.375rem;}
 .px-2 {padding-left:.5rem;padding-right:.5rem;}
-.px-2\.5 {padding-left:.625rem;padding-right:.625rem;}
 .px-3 {padding-left:.75rem;padding-right:.75rem;}
 .px-4 {padding-left:1rem;padding-right:1rem;}
 .px-6 {padding-left:1.5rem;padding-right:1.5rem;}
 .py-0\.5 {padding-top:.125rem;padding-bottom:.125rem;}
-.py-1 {padding-top:.25rem;padding-bottom:.25rem;}
-.py-1\.5 {padding-top:.375rem;padding-bottom:.375rem;}
 .py-2 {padding-top:.5rem;padding-bottom:.5rem;}
 .py-2\.5 {padding-top:.625rem;padding-bottom:.625rem;}
 .py-10 {padding-top:2.5rem;padding-bottom:2.5rem;}
-.pt-1 {padding-top:.25rem;}
-.pt-1\.5 {padding-top:.375rem;}
 .pt-2 {padding-top:.5rem;}
 .pt-2\.5 {padding-top:.625rem;}
 .pt-3 {padding-top:.75rem;}
@@ -546,26 +457,18 @@
 .border-slate-300 {border-color:#cbd5e1;}
 .border-stone-400 {border-color:#a8a29e;}
 .border-stone-400\/25 {border-color:rgba(168,162,158,.25);}
-.text-\[8px\] {font-size:8px;line-height:1.2;}
 .text-\[10px\] {font-size:10px;line-height:1.3;}
 .text-\[11px\] {font-size:11px;line-height:1.35;}
-.text-\[11\.5px\] {font-size:11.5px;line-height:1.4;}
 .text-xs {font-size:.75rem;line-height:1rem;}
 .text-sm {font-size:.875rem;line-height:1.25rem;}
 .text-base {font-size:1rem;line-height:1.5rem;}
-.text-lg {font-size:1.125rem;line-height:1.75rem;}
 .text-xl {font-size:1.25rem;line-height:1.75rem;}
-.text-4xl {font-size:2.25rem;line-height:2.5rem;}
 .font-normal {font-weight:400;}
 .font-medium {font-weight:500;}
 .font-semibold {font-weight:600;}
 .font-bold {font-weight:700;}
-.font-extrabold {font-weight:800;}
-.leading-none {line-height:1;}
 .leading-tight {line-height:1.25;}
-.leading-snug {line-height:1.375;}
 .leading-relaxed {line-height:1.625;}
-.tracking-tight {letter-spacing:-.025em;}
 .tracking-wide {letter-spacing:.025em;}
 .tracking-wider {letter-spacing:.05em;}
 .tracking-\[0\.2em\] {letter-spacing:.2em;}
@@ -579,13 +482,8 @@
 .whitespace-pre-wrap {white-space:pre-wrap;}
 .text-white {color:#ffffff;}
 .text-white\/90 {color:rgba(255,255,255,.9);}
-.text-white\/95 {color:rgba(255,255,255,.95);}
 .text-amber-50 {color:#fffbeb;}
-.text-indigo-500 {color:#6366f1;}
-.text-indigo-600 {color:#4f46e5;}
-.text-rose-500 {color:#e11d48;}
 .text-rose-600 {color:#be123c;}
-.text-sky-600 {color:#0369a1;}
 .text-slate-800 {color:#1e293b;}
 .text-\[\#1f2d24\] {color:#1f2d24;}
 .text-\[\#292524\] {color:#292524;}
@@ -600,8 +498,6 @@
 .bg-black\/50 {background-color:rgba(0,0,0,.5);}
 .bg-black\/65 {background-color:rgba(0,0,0,.65);}
 .bg-black\/85 {background-color:rgba(0,0,0,.85);}
-.bg-indigo-500\/15 {background-color:rgba(99,102,241,.15);}
-.bg-rose-500\/15 {background-color:rgba(225,29,72,.15);}
 .bg-stone-200\/40 {background-color:rgba(231,229,228,.4);}
 .bg-stone-500\/15 {background-color:rgba(120,113,108,.15);}
 .bg-white\/15 {background-color:rgba(255,255,255,.15);}
@@ -642,7 +538,6 @@
 .group {/* group marker */}
 .hover\:bg-amber-700:hover {background-color:#b45309;}
 .hover\:bg-black\/75:hover {background-color:rgba(0,0,0,.75);}
-.hover\:bg-rose-500\/10:hover {background-color:rgba(225,29,72,.1);}
 .hover\:bg-rose-600:hover {background-color:#e11d48;}
 .hover\:bg-rose-700:hover {background-color:#be123c;}
 .hover\:bg-stone-500\/10:hover {background-color:rgba(120,113,108,.1);}
@@ -724,10 +619,9 @@
             .page-content { max-width: 920px; margin-left: auto; margin-right: auto; }
         }
         #toast { bottom: calc(3.5rem + var(--safe-bottom)); }
-        #delete-modal, #mg-win-modal, #photo-lightbox-modal, #settings-modal {
+        #delete-modal, #photo-lightbox-modal, #settings-modal {
             padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
         }
-        #calendar-view { overflow-y: auto; }
 
         /* 손가락 터치 영역 최소 44px 보장 */
         .icon-btn { min-width: 44px; min-height: 44px; }
@@ -736,11 +630,6 @@
         #memo-photos-grid .cursor-pointer img { pointer-events: none; }
         #prev-page-btn, #next-page-btn { min-width: 44px; min-height: 44px; }
 
-        /* 그림 짝 맞추기 카드 버튼 리셋 보강 */
-        .mg-card { width: 100%; padding: 0; border: 0; background: transparent; min-width: 0; }
-        .mg-diff-btn { color: var(--paper-text); min-height: 44px; }
-        .mg-diff-btn.active { background: var(--paper-accent); color: #ffffff; }
-        body[data-theme="night"] .mg-diff-btn.active { color: #1c1917; }
         .setting-font-btn, .setting-size-btn, .setting-theme-btn { cursor: pointer; min-height: 44px; }
         .setting-theme-btn { text-align: left; }
 
@@ -963,69 +852,6 @@
                     </div>
                 </div>
 
-                <!-- ==================== 1.5. 달력 페이지 뷰 ==================== -->
-                <div id="calendar-view" class="hidden flex-1 flex flex-col justify-center overflow-hidden pt-2 pb-2">
-                    <div class="w-full max-w-sm mx-auto p-4 rounded-2xl border shadow-sm flex flex-col" style="background: var(--paper-card); border-color: var(--paper-border);">
-                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b" style="border-color: var(--paper-border);">
-                            <button type="button" data-action="cal-prev" class="icon-btn !p-1" title="이전 달" aria-label="이전 달">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-                                </svg>
-                            </button>
-                            <div class="text-center cursor-pointer" data-action="cal-today" role="button" tabindex="0" title="오늘 달로 이동">
-                                <p class="text-[10px] uppercase tracking-[0.2em] font-semibold" style="color: var(--paper-accent);">CALENDAR</p>
-                                <h2 id="calendar-month-title" class="text-sm font-bold tracking-tight">2026년 12월</h2>
-                            </div>
-                            <button type="button" data-action="cal-next" class="icon-btn !p-1" title="다음 달" aria-label="다음 달">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        <div class="grid grid-cols-7 text-center text-[10px] font-bold mb-1 opacity-70">
-                            <span class="text-rose-500">SUN</span>
-                            <span>MON</span>
-                            <span>TUE</span>
-                            <span>WED</span>
-                            <span>THU</span>
-                            <span>FRI</span>
-                            <span class="text-sky-600">SAT</span>
-                        </div>
-
-                        <div id="calendar-grid" class="grid grid-cols-7 gap-0.5 text-center text-xs"></div>
-
-                        <div class="mt-2.5 pt-2.5 border-t" style="border-color: var(--paper-border);">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <div class="flex items-center gap-1.5 min-w-0">
-                                    <span id="cal-selected-date-label" class="text-xs font-bold shrink-0">2026-12-12</span>
-                                    <span id="cal-holiday-badge" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 truncate"></span>
-                                </div>
-                                <span class="text-[10px] opacity-60 shrink-0">자동 저장</span>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <input type="text" id="cal-quick-memo-input" placeholder="날짜를 누르고 간단 메모 입력..."
-                                    class="w-full text-xs px-2.5 py-1.5 rounded-xl border bg-transparent focus:outline-none transition-colors"
-                                    style="border-color: var(--paper-border); color: var(--paper-text);">
-                                <button type="button" id="cal-quick-memo-clear" data-action="clear-date-memo" title="메모 지우기"
-                                    class="hidden shrink-0 p-1.5 rounded-xl text-rose-500 hover:bg-rose-500/10 transition-colors">
-                                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="mt-2 pt-1.5 border-t flex items-center justify-between text-[10px] opacity-70" style="border-color: var(--paper-border);">
-                            <span class="flex items-center gap-1">
-                                <span class="w-1.5 h-1.5 rounded-full inline-block" style="background: var(--paper-accent);"></span>
-                                메모 있음
-                            </span>
-                            <span class="text-rose-500 font-medium">빨간날 · 국경일/공휴일</span>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- ==================== 2. 메모 페이지 뷰 ==================== -->
                 <div id="memo-view" class="hidden flex-1 flex flex-col overflow-hidden pt-4 pb-2">
                     <div id="memo-title-read-view" data-action="edit-title" role="button" tabindex="0" title="탭하여 제목 입력·수정"
@@ -1053,47 +879,6 @@
 
                     <textarea id="memo-content-input" placeholder="탭하여 자유롭게 기록하세요... (인터넷 주소 입력 시 자동 링크)"
                         class="lined-paper-area custom-scroll hidden flex-1 w-full bg-transparent resize-none focus:outline-none pr-1"></textarea>
-
-                    <!-- 2번째 페이지 내장 그림 짝 맞추기 게임 뷰 -->
-                    <div id="embedded-game-view" class="hidden flex-1 flex flex-col justify-between overflow-hidden pt-1 pb-1">
-                        <div>
-                            <div class="flex items-center justify-between px-3 py-2 rounded-2xl border mb-2 text-xs font-semibold" style="background: var(--paper-card); border-color: var(--paper-border);">
-                                <div class="flex items-center gap-2">
-                                    <span id="mg-timer">00:00</span>
-                                    <span class="opacity-35">|</span>
-                                    <span><span id="mg-moves">0</span>회</span>
-                                    <span id="mg-combo-text" class="hidden text-indigo-500 font-bold ml-1">🔥 2 COMBO</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <button type="button" data-action="mg-sound" id="mg-sound-btn" aria-label="효과음 켜기/끄기" class="text-sm leading-none hover:opacity-75" title="효과음 켜기/끄기">🔊</button>
-                                </div>
-                            </div>
-
-                            <div class="px-3 py-2 rounded-xl border mb-2.5 text-center" style="background: var(--paper-card); border-color: var(--paper-border);">
-                                <p id="mg-verse-text" class="text-[11.5px] font-medium leading-snug break-keep"></p>
-                                <p id="mg-verse-ref" class="text-[10px] font-bold mt-0.5" style="color: var(--paper-accent);"></p>
-                            </div>
-
-                            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl border mb-2" style="background: var(--paper-card); border-color: var(--paper-border);">
-                                <button type="button" data-action="mg-diff" data-diff="easy" id="mg-btn-easy" class="mg-diff-btn py-1.5 rounded-lg text-xs font-bold transition-all">쉬움</button>
-                                <button type="button" data-action="mg-diff" data-diff="normal" id="mg-btn-normal" class="mg-diff-btn py-1.5 rounded-lg text-xs font-bold transition-all">보통</button>
-                                <button type="button" data-action="mg-diff" data-diff="hard" id="mg-btn-hard" class="mg-diff-btn py-1.5 rounded-lg text-xs font-bold transition-all">어려움</button>
-                            </div>
-                        </div>
-
-                        <div class="flex-1 flex items-center justify-center overflow-hidden my-1">
-                            <div id="mg-game-board" class="w-full max-w-[330px] grid grid-cols-4 gap-2"></div>
-                        </div>
-
-                        <div class="flex gap-2 pt-1.5">
-                            <button type="button" data-action="mg-restart" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white shadow-sm transition-transform active:scale-95" style="background: var(--paper-accent);">
-                                다시 시작
-                            </button>
-                            <button type="button" data-action="mg-peek" id="mg-peek-btn" class="px-4 py-2.5 rounded-xl text-xs font-bold border transition-transform active:scale-95 disabled:opacity-40" style="background: var(--paper-card); border-color: var(--paper-border); color: var(--paper-accent);">
-                                👀 힌트 (<span id="mg-peek-count">1</span>)
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- 하단 상태표시줄 -->
@@ -1161,23 +946,6 @@
                     찢어내기
                 </button>
             </div>
-        </div>
-    </div>
-
-    <!-- ==================== 그림 짝 맞추기 클리어 모달 ==================== -->
-    <div id="mg-win-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4">
-        <div class="glass-modal w-full max-w-xs rounded-2xl p-6 text-center shadow-2xl">
-            <div class="text-4xl mb-2">✨</div>
-            <h3 class="text-lg font-bold mb-1">완벽해요!</h3>
-            <p class="text-xs opacity-75 mb-4">모든 카드의 짝을 찾았습니다</p>
-            <div class="rounded-xl p-3.5 mb-4 text-xs font-semibold space-y-2 border" style="background: var(--paper-card); border-color: var(--paper-border);">
-                <div class="flex justify-between"><span class="opacity-70">시간</span><span id="mg-final-time" class="font-bold">00:00</span></div>
-                <div class="flex justify-between"><span class="opacity-70">시도</span><span id="mg-final-moves" class="font-bold">0회</span></div>
-                <div class="flex justify-between"><span class="opacity-70">최고 콤보</span><span id="mg-final-combo" class="font-bold" style="color: var(--paper-accent);">0 COMBO</span></div>
-            </div>
-            <button type="button" data-action="close-mg-win" class="w-full py-2.5 rounded-xl text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90" style="background: var(--paper-accent);">
-                한 번 더 하기
-            </button>
         </div>
     </div>
 
@@ -1320,64 +1088,7 @@
         const STORAGE_KEY = 'page_turn_book_pages_v1';
         const SETTINGS_KEY = 'page_turn_book_settings_v1';
         const LOTTO_KEY = 'page_turn_weekly_lotto_v1';
-        const CAL_MEMO_KEY = 'page_turn_calendar_memos_v1';
         const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-        const FIXED_HOLIDAYS = {
-            '01-01': '신정',
-            '03-01': '삼일절',
-            '05-05': '어린이날',
-            '06-06': '현충일',
-            '07-17': '제헌절',
-            '08-15': '광복절',
-            '10-03': '개천절',
-            '10-09': '한글날',
-            '12-25': '성탄절'
-        };
-
-        const LUNAR_AND_ALT_HOLIDAYS = {
-            '2025-01-28': '설날 연휴', '2025-01-29': '설날', '2025-01-30': '설날 연휴',
-            '2025-03-03': '대체공휴일', '2025-05-06': '대체공휴일',
-            '2025-10-05': '추석 연휴', '2025-10-06': '추석', '2025-10-07': '추석 연휴', '2025-10-08': '대체공휴일',
-            '2026-02-16': '설날 연휴', '2026-02-17': '설날', '2026-02-18': '설날 연휴',
-            '2026-03-02': '대체공휴일',
-            '2026-05-24': '부처님오신날', '2026-05-25': '대체공휴일',
-            '2026-08-17': '대체공휴일',
-            '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
-            '2026-10-05': '대체공휴일',
-            '2027-02-06': '설날 연휴', '2027-02-07': '설날', '2027-02-08': '설날 연휴', '2027-02-09': '대체공휴일',
-            '2027-05-13': '부처님오신날',
-            '2027-08-16': '대체공휴일',
-            '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴',
-            '2027-10-04': '대체공휴일', '2027-10-11': '대체공휴일'
-        };
-
-        function getHolidayName(dateStr) {
-            if (LUNAR_AND_ALT_HOLIDAYS[dateStr]) return LUNAR_AND_ALT_HOLIDAYS[dateStr];
-            const mmdd = dateStr.slice(5);
-            return FIXED_HOLIDAYS[mmdd] || '';
-        }
-
-        function formatYMD(d) {
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
-
-        function getLunarDateText(d) {
-            try {
-                const parts = new Intl.DateTimeFormat('ko-KR-u-ca-chinese', {
-                    month: 'numeric',
-                    day: 'numeric'
-                }).formatToParts(d);
-                const monthPart = parts.find(p => p.type === 'month');
-                const dayPart = parts.find(p => p.type === 'day');
-                if (monthPart && dayPart) {
-                    const m = monthPart.value.replace(/[^0-9윤]/g, '');
-                    const day = dayPart.value.replace(/[^0-9]/g, '');
-                    if (m && day) return `음 ${m}.${day}`;
-                }
-            } catch (e) {}
-            return '';
-        }
 
         const RIBBON_COLORS = [
             'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)',
@@ -1389,34 +1100,12 @@
 
         let pages = loadPages();
         let settings = loadSettings();
-        let calendarMemos = loadCalendarMemos();
         let currentPageIndex = -2;
-        let calendarYear = new Date().getFullYear();
-        let calendarMonth = new Date().getMonth();
-        let selectedCalendarDate = formatYMD(new Date());
         let isTurning = false;
         let isEditingMemo = false;
         let currentLightboxIndex = 0;
 
-        function loadCalendarMemos() {
-            try {
-                const raw = localStorage.getItem(CAL_MEMO_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed === 'object') return parsed;
-                }
-            } catch (e) {}
-            return {};
-        }
-
-        function saveCalendarMemos() {
-            try {
-                localStorage.setItem(CAL_MEMO_KEY, JSON.stringify(calendarMemos));
-            } catch (e) {}
-        }
-
         const tocViewEl = document.getElementById('toc-view');
-        const calendarViewEl = document.getElementById('calendar-view');
         const memoViewEl = document.getElementById('memo-view');
         const tocListEl = document.getElementById('toc-list');
         const tocCountLabelEl = document.getElementById('toc-count-label');
@@ -1435,11 +1124,12 @@
         const turnOverlayEl = document.getElementById('turn-overlay');
         const turnFrontContentEl = document.getElementById('turn-front-content');
 
-        // v1.1.7: 페이지 항목은 일반 메모(type 없음·memo) 또는 미니게임(memory_game)만 쓴다.
-        //        예전 버전에 남아 있던 읽기 전용 보기 페이지 항목은 메모가 아니므로 걸러 낸다.
+        // v1.1.8: 페이지 항목은 일반 메모(type 없음·memo)만 쓴다.
+        //        예전 버전에 남아 있던 미니게임·읽기 전용 보기 페이지 항목은
+        //        메모가 아니므로 불러오기·백업 복원 시 조용히 걸러 낸다.
         function isMemoPageRecord(p) {
             if (!p || typeof p !== 'object') return false;
-            return !p.type || p.type === 'memo' || p.type === 'memory_game';
+            return !p.type || p.type === 'memo';
         }
 
         function loadPages() {
@@ -1454,21 +1144,7 @@
                             else localStorage.removeItem(STORAGE_KEY);
                         }
                         if (validPages.length > 0) {
-                            // 기존 데이터에 게임 페이지가 없으면 2번째 페이지로 삽입
-                            const hasGamePage = validPages.some(p => p && p.type === 'memory_game');
-                            if (!hasGamePage) {
-                                const gamePage = {
-                                    id: Date.now() + 1,
-                                    type: 'memory_game',
-                                    title: '그림 짝 맞추기',
-                                    content: '두뇌 트레이닝 카드 짝 맞추기 미니게임',
-                                    photos: [],
-                                    date: formatHeaderDateHtml(new Date()),
-                                    ribbonIndex: 2
-                                };
-                                validPages.splice(Math.min(1, validPages.length), 0, gamePage);
-                                localStorage.setItem(STORAGE_KEY, JSON.stringify(validPages));
-                            }
+                            // v1.1.8: 미니게임 페이지를 더 이상 넣지 않는다. 실제 메모만 그대로 돌려준다.
                             return validPages;
                         }
                     }
@@ -1482,15 +1158,6 @@
                     photos: [],
                     date: formatHeaderDateHtml(new Date()),
                     ribbonIndex: 0
-                },
-                {
-                    id: Date.now() + 1,
-                    type: 'memory_game',
-                    title: '그림 짝 맞추기',
-                    content: '두뇌 트레이닝 카드 짝 맞추기 미니게임',
-                    photos: [],
-                    date: formatHeaderDateHtml(new Date()),
-                    ribbonIndex: 2
                 }
             ];
         }
@@ -1530,18 +1197,14 @@
             } catch (e) {}
         }
 
+        // v1.1.8: 메모 작성 날짜는 "YYYY-MM-DD 요일" 텍스트만 보여준다.
         function formatHeaderDateHtml(d) {
             const yyyy = d.getFullYear();
             const mm = String(d.getMonth() + 1).padStart(2, '0');
             const dd = String(d.getDate()).padStart(2, '0');
             const ymd = `${yyyy}-${mm}-${dd}`;
             const weekdayEn = WEEKDAYS_EN[d.getDay()];
-            const lunarStr = getLunarDateText(d);
-            const holidayStr = getHolidayName(ymd);
-            const subInfo = [lunarStr, holidayStr ? `<span class="text-rose-500 font-semibold">${escapeHtml(holidayStr)}</span>` : '']
-                .filter(Boolean)
-                .join(' · ');
-            return `<span class="text-xs font-semibold tracking-wider">${ymd}</span><span class="text-[10px] font-medium tracking-wide opacity-80 mt-0.5">${weekdayEn}</span>${subInfo ? `<span class="text-[10px] font-medium opacity-75 mt-0.5">${subInfo}</span>` : ''}`;
+            return `<span class="text-xs font-semibold tracking-wider">${ymd}</span><span class="text-[10px] font-medium tracking-wide opacity-80 mt-0.5">${weekdayEn}</span>`;
         }
 
         function normalizeDateDisplay(rawDate) {
@@ -1557,17 +1220,6 @@
                 if (!isNaN(parsed.getTime())) return formatHeaderDateHtml(parsed);
             }
             return escapeHtml(rawDate);
-        }
-
-        function getShortDateText(rawDate) {
-            if (!rawDate) return '';
-            const hyphenMatch = rawDate.match(/(\d{4}-\d{2}-\d{2})/);
-            if (hyphenMatch) return hyphenMatch[1];
-            const korMatch = rawDate.match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
-            if (korMatch) {
-                return `${korMatch[1]}-${String(korMatch[2]).padStart(2, '0')}-${String(korMatch[3]).padStart(2, '0')}`;
-            }
-            return '';
         }
 
         function showToast(msg) {
@@ -1964,13 +1616,11 @@
 
         // ==================== 뷰 렌더링 및 편집/읽기 전환 ====================
         function renderCurrentView() {
-            if (typeof stopMgTimer === 'function' && mgState && mgState.timerId) stopMgTimer();
             exitTitleEditMode(true);
             exitEditMode(true);
 
             if (currentPageIndex === -2) {
                 tocViewEl.classList.remove('hidden');
-                calendarViewEl.classList.add('hidden');
                 memoViewEl.classList.add('hidden');
                 addPhotoBtn.classList.add('hidden');
                 deletePageBtn.classList.add('hidden');
@@ -1985,20 +1635,6 @@
                 renderWeeklyLotto();
                 renderTocList();
                 renderDailyQuote();
-            } else if (currentPageIndex === -1) {
-                tocViewEl.classList.add('hidden');
-                calendarViewEl.classList.remove('hidden');
-                memoViewEl.classList.add('hidden');
-                addPhotoBtn.classList.add('hidden');
-                deletePageBtn.classList.add('hidden');
-                tocBtn.classList.remove('opacity-35', 'pointer-events-none');
-
-                dateEl.innerHTML = formatHeaderDateHtml(new Date());
-                indicatorEl.textContent = '달력';
-                tocHintEl.textContent = '';
-                ribbonEl.style.background = RIBBON_COLORS[1];
-
-                renderCalendar();
             } else {
                 const page = pages[currentPageIndex];
                 if (!page) {
@@ -2008,7 +1644,6 @@
                 }
 
                 tocViewEl.classList.add('hidden');
-                calendarViewEl.classList.add('hidden');
                 memoViewEl.classList.remove('hidden');
                 addPhotoBtn.classList.remove('hidden');
                 deletePageBtn.classList.remove('hidden');
@@ -2018,24 +1653,9 @@
                 titleInputEl.value = page.title || '';
                 renderTitleView(page.title || '');
 
-                const isGamePage = page.type === 'memory_game';
-                const embeddedGameEl = document.getElementById('embedded-game-view');
-                const photosContainerEl = document.getElementById('memo-photos-container');
-
-                if (isGamePage) {
-                    addPhotoBtn.classList.add('hidden');
-                    photosContainerEl.classList.add('hidden');
-                    readViewEl.classList.add('hidden');
-                    contentInputEl.classList.add('hidden');
-                    embeddedGameEl.classList.remove('hidden');
-                    initMemoryGame();
-                } else {
-                    embeddedGameEl.classList.add('hidden');
-                    readViewEl.classList.remove('hidden');
-                    contentInputEl.value = page.content || '';
-                    renderMemoPhotos();
-                    renderLinkifiedContent(page.content || '');
-                }
+                contentInputEl.value = page.content || '';
+                renderMemoPhotos();
+                renderLinkifiedContent(page.content || '');
 
                 const rIdx = typeof page.ribbonIndex === 'number' ? page.ribbonIndex : 0;
                 ribbonEl.style.background = RIBBON_COLORS[rIdx % RIBBON_COLORS.length];
@@ -2064,16 +1684,12 @@
 
                 const titleText = p.title && p.title.trim() ? p.title.trim() : `제목 없는 메모 #${idx + 1}`;
                 const photoCount = Array.isArray(p.photos) ? p.photos.length : 0;
-                const previewText = p.type === 'memory_game'
-                    ? '🎮 미니게임 · 같은 그림 카드 짝 맞추기'
-                    : (p.content && p.content.trim()
-                        ? p.content.trim().replace(/\n+/g, ' ')
-                        : (photoCount > 0 ? `사진 ${photoCount}장 첨부됨` : '내용 없음 (터치하여 열기)'));
-                const photoBadge = p.type === 'memory_game'
-                    ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 shrink-0">GAME</span>`
-                    : (photoCount > 0
-                        ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-500/15 shrink-0">사진 ${photoCount}</span>`
-                        : '');
+                const previewText = p.content && p.content.trim()
+                    ? p.content.trim().replace(/\n+/g, ' ')
+                    : (photoCount > 0 ? `사진 ${photoCount}장 첨부됨` : '내용 없음 (터치하여 열기)');
+                const photoBadge = photoCount > 0
+                    ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-500/15 shrink-0">사진 ${photoCount}</span>`
+                    : '';
 
                 card.innerHTML = `
                     <div class="min-w-0 flex-1">
@@ -2088,135 +1704,6 @@
 
                 tocListEl.appendChild(card);
             });
-        }
-
-        // ==================== 달력 렌더링 및 월 이동 ====================
-        function changeCalendarMonth(delta) {
-            calendarMonth += delta;
-            if (calendarMonth < 0) {
-                calendarMonth = 11;
-                calendarYear -= 1;
-            } else if (calendarMonth > 11) {
-                calendarMonth = 0;
-                calendarYear += 1;
-            }
-            renderCalendar();
-        }
-
-        function resetCalendarToToday() {
-            const now = new Date();
-            calendarYear = now.getFullYear();
-            calendarMonth = now.getMonth();
-            selectedCalendarDate = formatYMD(now);
-            renderCalendar();
-        }
-
-        function selectCalendarDate(dateStr) {
-            selectedCalendarDate = dateStr;
-            renderCalendar();
-            const quickInput = document.getElementById('cal-quick-memo-input');
-            if (quickInput) quickInput.focus();
-        }
-
-        function clearCalendarDateMemo() {
-            if (!selectedCalendarDate) return;
-            delete calendarMemos[selectedCalendarDate];
-            saveCalendarMemos();
-            renderCalendar();
-            showToast('날짜 메모가 삭제되었습니다.');
-        }
-
-        function updateCalendarDetailPanel() {
-            const labelEl = document.getElementById('cal-selected-date-label');
-            const badgeEl = document.getElementById('cal-holiday-badge');
-            const inputEl = document.getElementById('cal-quick-memo-input');
-            const clearBtn = document.getElementById('cal-quick-memo-clear');
-            if (!labelEl || !inputEl) return;
-
-            labelEl.textContent = selectedCalendarDate;
-            const holiday = getHolidayName(selectedCalendarDate);
-            if (holiday) {
-                badgeEl.textContent = holiday;
-                badgeEl.classList.remove('hidden');
-            } else {
-                badgeEl.classList.add('hidden');
-            }
-
-            const memoText = calendarMemos[selectedCalendarDate] || '';
-            if (document.activeElement !== inputEl) {
-                inputEl.value = memoText;
-            }
-            if (memoText.trim()) {
-                clearBtn.classList.remove('hidden');
-            } else {
-                clearBtn.classList.add('hidden');
-            }
-        }
-
-        function renderCalendar() {
-            const titleEl = document.getElementById('calendar-month-title');
-            const gridEl = document.getElementById('calendar-grid');
-            if (!titleEl || !gridEl) return;
-
-            titleEl.textContent = `${calendarYear}년 ${calendarMonth + 1}월`;
-
-            const memoDates = new Set();
-            pages.forEach(p => {
-                const shortD = getShortDateText(p.date);
-                if (shortD) memoDates.add(shortD);
-            });
-
-            const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
-            const lastDate = new Date(calendarYear, calendarMonth + 1, 0).getDate();
-            const todayStr = formatYMD(new Date());
-
-            let html = '';
-            for (let i = 0; i < firstDay; i++) {
-                html += `<div></div>`;
-            }
-
-            for (let d = 1; d <= lastDate; d++) {
-                const dateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                const dayOfWeek = (firstDay + d - 1) % 7;
-                const isToday = dateStr === todayStr;
-                const isSelected = dateStr === selectedCalendarDate;
-                const holidayName = getHolidayName(dateStr);
-                const hasQuickMemo = Boolean(calendarMemos[dateStr] && calendarMemos[dateStr].trim());
-                const hasMemo = memoDates.has(dateStr) || hasQuickMemo;
-
-                let colorClass = '';
-                if (isToday) {
-                    colorClass = 'font-extrabold text-white shadow-sm';
-                } else if (holidayName || dayOfWeek === 0) {
-                    colorClass = 'text-rose-500 font-bold';
-                } else if (dayOfWeek === 6) {
-                    colorClass = 'text-sky-600 font-medium';
-                } else {
-                    colorClass = 'font-medium';
-                }
-
-                let cellStyle = isToday ? 'background: var(--paper-accent);' : '';
-                if (isSelected && !isToday) {
-                    cellStyle += 'outline: 1.5px solid var(--paper-accent); background: rgba(180, 83, 9, 0.1);';
-                }
-
-                const subLabel = holidayName
-                    ? `<span class="text-[8px] leading-none truncate max-w-full px-0.5 mt-0.5 ${isToday ? 'text-white/95' : 'text-rose-500'}">${escapeHtml(holidayName)}</span>`
-                    : (hasMemo
-                        ? `<span class="w-1 h-1 rounded-full mt-0.5" style="background: ${isToday ? '#ffffff' : 'var(--paper-accent)'};"></span>`
-                        : `<span class="text-[8px] leading-none mt-0.5 opacity-0">.</span>`);
-
-                html += `
-                    <button type="button" data-action="select-date" data-date="${dateStr}" title="${holidayName || dateStr}"
-                        class="flex flex-col items-center justify-center py-1 rounded-lg transition-all hover:bg-stone-500/10 ${colorClass}" style="${cellStyle}">
-                        <span class="leading-tight">${d}</span>
-                        ${subLabel}
-                    </button>
-                `;
-            }
-
-            gridEl.innerHTML = html;
-            updateCalendarDetailPanel();
         }
 
         // URL 자동 링크 변환 렌더링
@@ -2266,7 +1753,6 @@
 
         function enterEditMode() {
             if (currentPageIndex < 0 || isEditingMemo) return;
-            if (pages[currentPageIndex] && pages[currentPageIndex].type === 'memory_game') return;
             isEditingMemo = true;
             readViewEl.classList.add('hidden');
             contentInputEl.classList.remove('hidden');
@@ -2280,18 +1766,12 @@
             isEditingMemo = false;
             if (currentPageIndex >= 0 && pages[currentPageIndex]) {
                 pages[currentPageIndex].title = titleInputEl.value;
-                if (pages[currentPageIndex].type !== 'memory_game') {
-                    pages[currentPageIndex].content = contentInputEl.value;
-                    renderLinkifiedContent(contentInputEl.value);
-                }
+                pages[currentPageIndex].content = contentInputEl.value;
+                renderLinkifiedContent(contentInputEl.value);
                 savePages();
             }
             contentInputEl.classList.add('hidden');
-            if (currentPageIndex >= 0 && pages[currentPageIndex] && pages[currentPageIndex].type === 'memory_game') {
-                readViewEl.classList.add('hidden');
-            } else {
-                readViewEl.classList.remove('hidden');
-            }
+            readViewEl.classList.remove('hidden');
         }
 
         // ==================== 3D 책장 넘김 물리 애니메이션 ====================
@@ -2304,9 +1784,7 @@
 
             const currentTitle = currentPageIndex === -2
                 ? '목차'
-                : currentPageIndex === -1
-                    ? '달력'
-                    : (pages[currentPageIndex]?.title || `${currentPageIndex + 1}쪽`);
+                : (pages[currentPageIndex]?.title || `${currentPageIndex + 1}쪽`);
             turnFrontContentEl.innerHTML = `
                 <div class="text-xs opacity-50 mb-4">${dateEl.innerHTML}</div>
                 <div class="text-xl font-bold opacity-60">${escapeHtml(currentTitle)}</div>
@@ -2336,8 +1814,6 @@
 
         function turnNextPage() {
             if (currentPageIndex === -2) {
-                animatePageTurn('next', -1);
-            } else if (currentPageIndex === -1) {
                 if (pages.length === 0) addNewPage();
                 else animatePageTurn('next', 0);
             } else if (currentPageIndex < pages.length - 1) {
@@ -2350,13 +1826,10 @@
         function turnPrevPage() {
             if (currentPageIndex === -2) {
                 if (pages.length > 0) animatePageTurn('prev', pages.length - 1);
-                else animatePageTurn('prev', -1);
-            } else if (currentPageIndex === -1) {
-                animatePageTurn('prev', -2);
             } else if (currentPageIndex > 0) {
                 animatePageTurn('prev', currentPageIndex - 1);
             } else {
-                animatePageTurn('prev', -1);
+                animatePageTurn('prev', -2);
             }
         }
 
@@ -2581,7 +2054,7 @@
             if (isEditingMemo) exitEditMode();
             return {
                 app: 'page_turn_memo',
-                version: '1.1.7',
+                version: '1.1.8',
                 exportedAt: new Date().toISOString(),
                 settings,
                 pages
@@ -2916,27 +2389,16 @@
                     const parsed = JSON.parse(String(e.target.result || ''));
                     const importedPages = Array.isArray(parsed) ? parsed : parsed.pages;
                     if (!Array.isArray(importedPages)) throw new Error('Invalid format');
-                    // v1.1.7: 옛 백업에 들어 있던 읽기 전용 보기 페이지 항목은 메모가 아니므로 건너뛴다
+                    // v1.1.8: 옛 백업에 들어 있던 미니게임·읽기 전용 보기 페이지 항목은
+                    //        메모가 아니므로 조용히 건너뛰고 실제 메모만 복원한다.
                     const nextPages = importedPages.filter(isMemoPageRecord).map(p => ({
                         id: (p && p.id) || Date.now() + Math.random(),
-                        type: p && p.type === 'memory_game' ? 'memory_game' : undefined,
                         title: (p && p.title) || '',
                         content: (p && p.content) || '',
                         photos: p && Array.isArray(p.photos) ? p.photos : [],
                         date: (p && p.date) || formatHeaderDateHtml(new Date()),
                         ribbonIndex: p && typeof p.ribbonIndex === 'number' ? p.ribbonIndex : 0
                     }));
-                    if (!nextPages.some(p => p.type === 'memory_game')) {
-                        nextPages.splice(Math.min(1, nextPages.length), 0, {
-                            id: Date.now() + 1,
-                            type: 'memory_game',
-                            title: '그림 짝 맞추기',
-                            content: '두뇌 트레이닝 카드 짝 맞추기 미니게임',
-                            photos: [],
-                            date: formatHeaderDateHtml(new Date()),
-                            ribbonIndex: 2
-                        });
-                    }
                     const prevPages = pages;
                     pages = nextPages;
                     if (!savePages()) { pages = prevPages; return; }
@@ -2997,366 +2459,16 @@
             setTimeout(updateFullscreenIcon, 60);
         }
 
-        // ==================== 2번째 페이지 내장 그림 짝 맞추기 게임 ====================
-        const MG_EMOJI_POOL = ['🍎', '🍊', '🍋', '🍇', '🍓', '🍒', '🍑', '🥝', '🍍', '🥥', '🍉', '🍌', '🍐', '🫐', '🥭', '🍈'];
-        const MG_DIFFICULTY = {
-            easy: { pairs: 6, label: '쉬움' },
-            normal: { pairs: 8, label: '보통' },
-            hard: { pairs: 10, label: '어려움' }
-        };
-        const MG_VERSES = [
-            { text: '수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라', ref: '마태복음 11:28' },
-            { text: '너는 마음을 다하여 여호와를 신뢰하고 네 명철을 의지하지 말라', ref: '잠언 3:5' },
-            { text: '할 수 있느니라 믿는 자에게는 능히 하지 못할 일이 없느니라', ref: '마가복음 9:23' },
-            { text: '여호와는 나의 목자시니 내게 부족함이 없으리로다', ref: '시편 23:1' },
-            { text: '피곤한 자에게는 능력을 주시며 무능한 자에게는 힘을 더하시나니', ref: '이사야 40:29' },
-            { text: '항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라', ref: '데살로니가전서 5:16-18' },
-            { text: '내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라', ref: '빌립보서 4:13' },
-            { text: '두려워하지 말라 내가 너와 함께 함이라 놀라지 말라 나는 네 하나님이 됨이라', ref: '이사야 41:10' },
-            { text: '사랑은 오래 참고 사랑은 온유하며 시기하지 아니하며 자랑하지 아니하며 교만하지 아니하며', ref: '고린도전서 13:4' },
-            { text: '주님은 내 힘이시요 내 방패시니 내 마음이 주님을 의지하였고 내가 도움을 받았도다', ref: '시편 28:7' },
-            { text: '그러므로 내일 일을 위하여 염려하지 말라 내일 일은 내일이 염려할 것이요 한 날의 괴로움은 그 날로 족하니라', ref: '마태복음 6:34' },
-            { text: '지혜는 진주보다 귀하니 너희가 사모할 만한 모든 것과 비교할 수 없느니라', ref: '잠언 8:11' }
-        ];
-
-        let mgState = {
-            difficulty: 'normal',
-            deck: [],
-            flipped: [],
-            matchedPairs: 0,
-            moves: 0,
-            combo: 0,
-            maxCombo: 0,
-            seconds: 0,
-            timerId: null,
-            lock: false,
-            finished: false,
-            started: false,
-            peeksLeft: 1,
-            soundOn: true
-        };
-        let mgAudioCtx = null;
-        let mgVerseIndex = 0;
-
-        function formatMgTime(totalSeconds) {
-            const s = Math.max(0, Number(totalSeconds) || 0);
-            return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-        }
-
-        function updateMgTimerDisplay() {
-            const timerEl = document.getElementById('mg-timer');
-            if (timerEl) timerEl.textContent = formatMgTime(mgState.seconds);
-        }
-
-        function updateMgComboDisplay() {
-            const comboEl = document.getElementById('mg-combo-text');
-            if (!comboEl) return;
-            if (mgState.combo >= 2) {
-                comboEl.textContent = `🔥 ${mgState.combo} COMBO`;
-                comboEl.classList.remove('hidden');
-            } else {
-                comboEl.classList.add('hidden');
-            }
-        }
-
-        function updateMgPeekButton() {
-            const btn = document.getElementById('mg-peek-btn');
-            const countEl = document.getElementById('mg-peek-count');
-            if (countEl) countEl.textContent = String(Math.max(0, mgState.peeksLeft));
-            if (btn) btn.disabled = mgState.peeksLeft <= 0;
-        }
-
-        function updateMgDifficultyButtons() {
-            ['easy', 'normal', 'hard'].forEach(level => {
-                const btn = document.getElementById('mg-btn-' + level);
-                if (!btn) return;
-                btn.classList.toggle('active', mgState.difficulty === level);
-            });
-        }
-
-        function renderMgVerse() {
-            const textEl = document.getElementById('mg-verse-text');
-            const refEl = document.getElementById('mg-verse-ref');
-            if (!textEl || !refEl || MG_VERSES.length === 0) return;
-            mgVerseIndex = (mgVerseIndex + 1) % MG_VERSES.length;
-            const verse = MG_VERSES[mgVerseIndex];
-            textEl.textContent = `“${verse.text}”`;
-            refEl.textContent = `— ${verse.ref} —`;
-        }
-
-        function stopMgTimer() {
-            if (mgState.timerId) {
-                clearTimeout(mgState.timerId);
-                mgState.timerId = null;
-            }
-        }
-
-        function startMgTimer() {
-            if (mgState.timerId || mgState.finished) return;
-            const tick = () => {
-                if (mgState.finished) return;
-                mgState.seconds += 1;
-                updateMgTimerDisplay();
-                mgState.timerId = setTimeout(tick, 1000);
-            };
-            mgState.timerId = setTimeout(tick, 1000);
-        }
-
-        function mgGetAudioContext() {
-            if (!mgState.soundOn) return null;
-            try {
-                const AC = window.AudioContext || window.webkitAudioContext;
-                if (!AC) return null;
-                if (!mgAudioCtx) mgAudioCtx = new AC();
-                if (mgAudioCtx.state === 'suspended' && typeof mgAudioCtx.resume === 'function') mgAudioCtx.resume();
-                return mgAudioCtx;
-            } catch (e) {
-                return null;
-            }
-        }
-
-        function mgPlayTone(freq, duration, delay = 0, type = 'sine', volume = 0.06) {
-            const ctx = mgGetAudioContext();
-            if (!ctx) return;
-            try {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                const startAt = ctx.currentTime + delay;
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, startAt);
-                gain.gain.setValueAtTime(0.0001, startAt);
-                gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.015);
-                gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(startAt);
-                osc.stop(startAt + duration + 0.03);
-            } catch (e) {}
-        }
-
-        function mgPlayFlipSound() { mgPlayTone(520, 0.08, 0, 'triangle', 0.05); }
-        function mgPlayMatchSound() {
-            mgPlayTone(660, 0.12, 0, 'sine', 0.06);
-            mgPlayTone(880, 0.16, 0.09, 'sine', 0.06);
-        }
-        function mgPlayMismatchSound() { mgPlayTone(220, 0.14, 0, 'sawtooth', 0.03); }
-        function mgPlayWinFanfare() {
-            [523, 659, 784, 1046].forEach((f, i) => mgPlayTone(f, 0.22, i * 0.12, 'triangle', 0.06));
-        }
-
-        function toggleMgSound() {
-            mgState.soundOn = !mgState.soundOn;
-            const btn = document.getElementById('mg-sound-btn');
-            if (btn) {
-                btn.textContent = mgState.soundOn ? '🔊' : '🔇';
-                btn.setAttribute('aria-label', mgState.soundOn ? '효과음 끄기' : '효과음 켜기');
-            }
-            if (mgState.soundOn) mgPlayFlipSound();
-            showToast(mgState.soundOn ? '효과음을 켰습니다.' : '효과음을 껐습니다.');
-        }
-
-        function initMemoryGame() {
-            stopMgTimer();
-            const diff = MG_DIFFICULTY[mgState.difficulty] || MG_DIFFICULTY.normal;
-            const emojis = MG_EMOJI_POOL.slice(0, diff.pairs);
-            const deck = [];
-            emojis.forEach((emoji, pairId) => {
-                deck.push({ pairId, emoji, flipped: false, matched: false, el: null });
-                deck.push({ pairId, emoji, flipped: false, matched: false, el: null });
-            });
-            for (let i = deck.length - 1; i > 0; i -= 1) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [deck[i], deck[j]] = [deck[j], deck[i]];
-            }
-            mgState.deck = deck;
-            mgState.flipped = [];
-            mgState.matchedPairs = 0;
-            mgState.moves = 0;
-            mgState.combo = 0;
-            mgState.maxCombo = 0;
-            mgState.seconds = 0;
-            mgState.lock = false;
-            mgState.finished = false;
-            mgState.started = false;
-            mgState.peeksLeft = 1;
-
-            const movesEl = document.getElementById('mg-moves');
-            if (movesEl) movesEl.textContent = '0';
-            updateMgTimerDisplay();
-            updateMgComboDisplay();
-            updateMgPeekButton();
-            updateMgDifficultyButtons();
-            renderMgVerse();
-
-            const board = document.getElementById('mg-game-board');
-            if (board) {
-                board.innerHTML = deck.map((card, idx) => `
-                    <button type="button" class="mg-card" data-action="mg-flip" data-idx="${idx}" aria-label="카드 ${idx + 1}">
-                        <div class="mg-card-inner">
-                            <div class="mg-card-face mg-card-back"><span class="mg-dot"></span></div>
-                            <div class="mg-card-face mg-card-front">${card.emoji}</div>
-                        </div>
-                    </button>
-                `).join('');
-                // 카드 버튼 DOM 을 deck 항목에 연결해야 flipped/matched/shake 클래스가 실제로 적용된다
-                Array.from(board.children).forEach((el, idx) => {
-                    if (deck[idx]) deck[idx].el = el;
-                });
-                fitMgBoard();
-            }
-        }
-
-        // 남는 높이가 작은 화면에서도 게임판 전체가 보이도록 카드 크기를 맞춘다
-        function fitMgBoard() {
-            const board = document.getElementById('mg-game-board');
-            if (!board || !board.parentElement) return;
-            board.style.width = '';
-            const wrap = board.parentElement;
-            const availW = wrap.clientWidth || 0;
-            const availH = wrap.clientHeight || 0;
-            if (!availW || !availH) return;
-            const cols = 4;
-            const gap = 8;
-            const rows = Math.max(1, Math.ceil(mgState.deck.length / cols));
-            const naturalW = Math.min(330, availW);
-            const naturalCard = (naturalW - gap * (cols - 1)) / cols;
-            const naturalH = rows * naturalCard + gap * (rows - 1);
-            if (naturalH <= availH) return;
-            const fittedCard = (availH - gap * (rows - 1)) / rows;
-            const fittedW = Math.min(naturalW, fittedCard * cols + gap * (cols - 1));
-            board.style.width = Math.max(120, Math.floor(fittedW)) + 'px';
-        }
-
-        function setMgDifficulty(level) {
-            if (!MG_DIFFICULTY[level]) return;
-            mgState.difficulty = level;
-            initMemoryGame();
-            showToast(`난이도: ${MG_DIFFICULTY[level].label}`);
-        }
-
-        function peekMgCards() {
-            if (mgState.peeksLeft <= 0 || mgState.lock || mgState.finished || mgState.deck.length === 0) return;
-            mgState.peeksLeft -= 1;
-            updateMgPeekButton();
-            mgState.lock = true;
-            if (!mgState.started) {
-                mgState.started = true;
-                startMgTimer();
-            }
-            const hiddenCards = mgState.deck.filter((c, idx) => !c.matched && !c.flipped && mgState.flipped.indexOf(idx) === -1);
-            hiddenCards.forEach(c => { if (c.el) c.el.classList.add('flipped'); });
-            setTimeout(() => {
-                hiddenCards.forEach(c => {
-                    const idx = mgState.deck.indexOf(c);
-                    if (c.el && !c.matched && mgState.flipped.indexOf(idx) === -1) c.el.classList.remove('flipped');
-                });
-                mgState.lock = false;
-            }, 650);
-        }
-
-        function mgHandleFlip(idx) {
-            if (mgState.lock || mgState.finished) return;
-            const card = mgState.deck[idx];
-            if (!card || card.flipped || card.matched) return;
-            if (!mgState.started) {
-                mgState.started = true;
-                startMgTimer();
-            }
-
-            card.flipped = true;
-            if (card.el) card.el.classList.add('flipped');
-            mgPlayFlipSound();
-            mgState.flipped.push(idx);
-
-            if (mgState.flipped.length < 2) return;
-
-            mgState.moves += 1;
-            const movesEl = document.getElementById('mg-moves');
-            if (movesEl) movesEl.textContent = String(mgState.moves);
-
-            const firstIdx = mgState.flipped[0];
-            const secondIdx = mgState.flipped[1];
-            const first = mgState.deck[firstIdx];
-            const second = mgState.deck[secondIdx];
-
-            if (first.pairId === second.pairId) {
-                first.matched = true;
-                second.matched = true;
-                mgState.matchedPairs += 1;
-                mgState.combo += 1;
-                if (mgState.combo > mgState.maxCombo) mgState.maxCombo = mgState.combo;
-                updateMgComboDisplay();
-                if (first.el) first.el.classList.add('matched');
-                if (second.el) second.el.classList.add('matched');
-                mgPlayMatchSound();
-                mgState.flipped = [];
-                renderMgVerse();
-                const diff = MG_DIFFICULTY[mgState.difficulty] || MG_DIFFICULTY.normal;
-                if (mgState.matchedPairs >= diff.pairs) {
-                    mgState.finished = true;
-                    stopMgTimer();
-                    setTimeout(showMgWinModal, 420);
-                }
-            } else {
-                mgState.lock = true;
-                mgState.combo = 0;
-                updateMgComboDisplay();
-                const els = [first.el, second.el].filter(Boolean);
-                els.forEach(el => el.classList.add('shake'));
-                mgPlayMismatchSound();
-                setTimeout(() => {
-                    els.forEach(el => {
-                        el.classList.remove('flipped');
-                        el.classList.remove('shake');
-                    });
-                    first.flipped = false;
-                    second.flipped = false;
-                    mgState.flipped = [];
-                    mgState.lock = false;
-                }, 760);
-            }
-        }
-
-        function showMgWinModal() {
-            const finalTime = document.getElementById('mg-final-time');
-            const finalMoves = document.getElementById('mg-final-moves');
-            const finalCombo = document.getElementById('mg-final-combo');
-            if (finalTime) finalTime.textContent = formatMgTime(mgState.seconds);
-            if (finalMoves) finalMoves.textContent = `${mgState.moves}회`;
-            if (finalCombo) finalCombo.textContent = `${mgState.maxCombo} COMBO`;
-            const modal = document.getElementById('mg-win-modal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-            mgPlayWinFanfare();
-        }
-
-        function hideMgWinModal() {
-            const modal = document.getElementById('mg-win-modal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function closeMgWinModal() {
-            hideMgWinModal();
-            initMemoryGame();
-        }
-
         // ==================== 이벤트 위임 · 제스처 · 초기화 ====================
         function closeAllTransientModals() {
             closeDeleteModal();
             closeSettingsModal();
             closeBackupExportModal();
             closePhotoLightbox();
-            const winModal = document.getElementById('mg-win-modal');
-            if (winModal && !winModal.classList.contains('hidden')) closeMgWinModal();
-            else hideMgWinModal();
         }
 
         function isOverlayOpen() {
-            return ['delete-modal', 'mg-win-modal', 'photo-lightbox-modal', 'settings-modal', 'backup-export-modal'].some(id => {
+            return ['delete-modal', 'photo-lightbox-modal', 'settings-modal', 'backup-export-modal'].some(id => {
                 const el = document.getElementById(id);
                 return el && !el.classList.contains('hidden');
             });
@@ -3374,21 +2486,8 @@
             'confirm-delete': () => confirmDeletePage(),
             'copy-lotto': () => copyWeeklyLotto(),
             'copy-quote': () => copyDailyQuote(),
-            'cal-prev': () => changeCalendarMonth(-1),
-            'cal-next': () => changeCalendarMonth(1),
-            'cal-today': () => resetCalendarToToday(),
-            'clear-date-memo': () => clearCalendarDateMemo(),
             'edit-title': () => enterTitleEditMode(),
             'edit-memo': () => enterEditMode(),
-            'mg-sound': () => toggleMgSound(),
-            'mg-diff': (el) => setMgDifficulty(el.dataset.diff),
-            'mg-restart': () => {
-                initMemoryGame();
-                showToast('새 판을 시작합니다.');
-            },
-            'mg-peek': () => peekMgCards(),
-            'mg-flip': (el) => mgHandleFlip(Number(el.dataset.idx)),
-            'close-mg-win': () => closeMgWinModal(),
             'go-toc': () => goToToc(),
             'open-settings': () => openSettingsModal(),
             'close-settings': () => closeSettingsModal(),
@@ -3409,7 +2508,6 @@
             'lightbox-next': () => stepPhotoLightbox(1),
             'open-photo': (el) => openPhotoLightbox(Number(el.dataset.idx)),
             'remove-photo': (el) => removeMemoPhoto(Number(el.dataset.idx), { stopPropagation: () => {} }),
-            'select-date': (el) => selectCalendarDate(el.dataset.date),
             'prev-page': () => turnPrevPage(),
             'next-page': () => turnNextPage()
         };
@@ -3477,7 +2575,7 @@
                 if (elapsed > 900) return;
                 if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
                 const target = event.target;
-                if (target && target.closest && (target.closest('.overflow-x-auto') || target.closest('.mg-card'))) return;
+                if (target && target.closest && target.closest('.overflow-x-auto')) return;
                 const sel = window.getSelection ? window.getSelection() : null;
                 if (sel && sel.toString && sel.toString().length > 0) return;
                 if (dx < 0) turnNextPage();
@@ -3532,28 +2630,6 @@
             if (isEditingMemo) exitEditMode();
         });
 
-        const quickMemoInput = document.getElementById('cal-quick-memo-input');
-        if (quickMemoInput) {
-            quickMemoInput.addEventListener('input', function () {
-                if (!selectedCalendarDate) return;
-                const val = quickMemoInput.value;
-                if (val && val.trim()) calendarMemos[selectedCalendarDate] = val;
-                else delete calendarMemos[selectedCalendarDate];
-                saveCalendarMemos();
-                const clearBtn = document.getElementById('cal-quick-memo-clear');
-                if (clearBtn) clearBtn.classList.toggle('hidden', !val.trim());
-            });
-            quickMemoInput.addEventListener('change', function () {
-                renderCalendar();
-            });
-            quickMemoInput.addEventListener('keydown', function (event) {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    if (event.target && event.target.blur) event.target.blur();
-                }
-            });
-        }
-
         const photoInput = document.getElementById('memo-photo-input');
         if (photoInput) photoInput.addEventListener('change', handlePhotoFilesSelected);
         const importInput = document.getElementById('import-json-input');
@@ -3571,9 +2647,6 @@
         });
         document.addEventListener('fullscreenchange', updateFullscreenIcon);
         document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
-        window.addEventListener('resize', function () {
-            if (currentPageIndex >= 0 && pages[currentPageIndex] && pages[currentPageIndex].type === 'memory_game') fitMgBoard();
-        });
 
         setupTouchGestures();
         applySettings();
