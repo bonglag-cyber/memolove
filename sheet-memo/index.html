@@ -67,38 +67,27 @@
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
-  .icon-btn {
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    font-size: 14px;
+  .conn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 13px;
     font-weight: 700;
+    color: var(--muted);
     white-space: nowrap;
   }
-  .icon-btn:active { background: #d7dfcb; }
-
-  .badge-row { padding-top: 10px; }
-  .badge {
-    display: block;
-    width: 100%;
-    min-height: 46px;
-    padding: 8px 14px;
-    border-radius: 12px;
-    border: 1px dashed var(--border);
-    background: var(--card-soft);
-    color: var(--muted);
-    font-size: 14px;
-    font-weight: 700;
-    text-align: center;
+  .conn-dot {
+    flex: 0 0 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #9aa596;
   }
-  .badge.connected {
-    border-style: solid;
-    border-color: #8ea87a;
-    background: #dfe9d3;
-    color: var(--ok);
-  }
+  .conn-dot.ok { background: #3f8a46; }
+  .conn-dot.error { background: var(--danger); }
+  .conn.ok { color: var(--ok); }
+  .conn.error { color: var(--danger); }
 
   /* 검색 */
   .search-row {
@@ -204,11 +193,6 @@
     background: var(--danger-bg);
     border-color: #d7b0b0;
     color: var(--danger);
-  }
-  .btn.danger.armed {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: #fff;
   }
   .size-info { font-size: 13px; color: var(--muted); font-weight: 700; }
 
@@ -409,109 +393,6 @@
     margin-top: 6px;
   }
   .modal-btns .btn { flex: 1 1 40%; }
-  .code-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-  }
-  .code-row .btn { flex: 1; min-width: 0; }
-  .code-preview {
-    max-width: 100%;
-    max-height: 260px;
-    margin: 10px 0 0;
-    padding: 10px 12px;
-    overflow: auto;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: #f2f5ec;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    line-height: 1.45;
-    white-space: pre;
-    word-break: normal;
-    -webkit-overflow-scrolling: touch;
-  }
-  .code-download {
-    display: inline-block;
-    margin-top: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--accent);
-  }
-  .steps {
-    margin: 0 0 10px;
-    padding-left: 18px;
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.65;
-  }
-
-  /* 삭제 비밀번호 설정 */
-  .pw-section {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--border);
-  }
-  .pw-section h3 {
-    margin: 0 0 8px;
-    font-size: 16px;
-    font-weight: 800;
-  }
-  .pw-state-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-    font-size: 14px;
-    font-weight: 700;
-  }
-  .pw-pill {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--card-soft);
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 800;
-  }
-  .pw-pill.on {
-    border-color: #8ea87a;
-    background: #dfe9d3;
-    color: var(--ok);
-  }
-  .pw-note {
-    margin: 0 0 10px;
-    font-size: 13px;
-    line-height: 1.55;
-    color: var(--muted);
-  }
-  .pw-section .field {
-    font-size: 16px;
-    min-height: 46px;
-  }
-  .pw-section label { margin-top: 6px; }
-  .pw-show {
-    display: flex !important;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    margin: 4px 0 2px !important;
-    font-size: 14px !important;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .pw-show input[type="checkbox"] {
-    width: 22px;
-    height: 22px;
-    margin: 0;
-    accent-color: var(--accent);
-  }
-  .pw-section .modal-status { min-height: 0; margin: 0 0 8px; }
-  .pw-section .modal-status:empty { margin: 0; }
-
   /* 삭제 비밀번호 확인 모달 */
   #deletePwInput {
     font-size: 16px;
@@ -573,12 +454,8 @@
 <div class="wrap">
   <header class="topbar">
     <div class="brand">📝 간단메모장</div>
-    <button type="button" id="btnSettings" class="icon-btn">⚙️ 연결 설정</button>
+    <div class="conn" id="connStatus" role="status" aria-live="polite"><span class="conn-dot" id="connDot"></span><span id="connLabel">연결 중…</span></div>
   </header>
-
-  <div class="badge-row">
-    <button type="button" id="modeBadge" class="badge">로컬 체험 중 · Google 시트 연결</button>
-  </div>
 
   <div class="search-row">
     <input type="search" id="searchInput" placeholder="🔍 메모 검색 (내용·파일명)" autocomplete="off" enterkeyhint="search">
@@ -611,44 +488,6 @@
   </noscript>
 </div>
 
-<!-- 연결 설정 모달 -->
-<div class="modal-backdrop" id="settingsModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <h2 id="settingsTitle">⚙️ Google 시트 연결 설정</h2>
-    <p>구글 시트의 Apps Script에 <b>Code.gs</b>를 붙여넣고 <b>웹 앱</b>으로 배포한 뒤, 끝이 <b>/exec</b>인 주소를 아래에 붙여넣으세요. 비워 두면 이 브라우저의 <b>로컬 체험 모드</b>로 쓸 수 있어요.</p>
-    <label for="execUrlInput">웹 앱 URL (/exec)</label>
-    <input type="url" id="execUrlInput" class="field" placeholder="https://script.google.com/macros/s/..../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <div id="modalStatus" class="modal-status" role="status"></div>
-    <div class="modal-btns">
-      <button type="button" id="btnTestConn" class="btn">🔌 연결 확인</button>
-      <button type="button" id="btnSaveSettings" class="btn primary">저장</button>
-      <button type="button" id="btnResetConn" class="btn ghost">연결 초기화</button>
-      <button type="button" id="btnCloseSettings" class="btn ghost">닫기</button>
-    </div>
-    <div class="code-row">
-      <button type="button" id="btnViewCode" class="btn">📄 Code.gs 보기</button>
-      <button type="button" id="btnCopyCode" class="btn">📋 Code.gs 복사</button>
-    </div>
-    <pre id="codePreview" class="code-preview" hidden aria-label="Code.gs 내용"></pre>
-    <a class="code-download" href="./Code.gs" download="Code.gs">⬇ Code.gs 파일로 받기</a>
-    <ol class="steps">
-      <li>새 구글 시트 → 확장 프로그램 → Apps Script</li>
-      <li>Code.gs 전체를 붙여넣고 저장</li>
-      <li>배포 → 새 배포 → 웹 앱 (실행: 나 / 액세스: 모든 사용자) → 권한 승인</li>
-      <li>나온 /exec 주소를 위에 붙여넣고 <b>연결 확인</b> → <b>저장</b></li>
-    </ol>
-
-    <section class="pw-section" id="deletePwSection" aria-labelledby="deletePwTitle">
-      <h3 id="deletePwTitle">🔒 삭제 비밀번호</h3>
-      <div class="pw-state-row">
-        <span>상태</span>
-        <span id="deletePwState" class="pw-pill on">1004 고정</span>
-      </div>
-      <p class="pw-note">아무나 볼 수 있게 공개된 메모장이에요. 메모 보기·작성·첨부·수정은 누구나 바로 가능하고, <b>삭제할 때만</b> 비밀번호를 확인해요. <b>삭제 비밀번호: 1004 고정</b> — 화면과 Google 시트 서버 양쪽에서 확인하며, 바꾸거나 해제할 수 없어요.</p>
-    </section>
-  </div>
-</div>
-
 <!-- 삭제 비밀번호 확인 모달 -->
 <div class="modal-backdrop" id="deleteModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
@@ -671,8 +510,9 @@
 (function () {
   'use strict';
 
-  var KEY_URL = 'sheetMemo.execUrl.v1';
-  var KEY_MEMOS = 'sheetMemo.localMemos.v1';
+  // 구글 시트 Apps Script 웹 앱(/exec) 주소는 코드에 고정되어 있다. 화면에서 연결을 설정하지 않는다.
+  var DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzluOjQHdrbYvxfrht1EIy_mU9A9htgibXacmLnl1XSRDNaRWXb4x0CuENcAciIwGb5QA/exec';
+  var LEGACY_KEY_URL = 'sheetMemo.execUrl.v1'; // 예전 버전이 저장하던 /exec 주소(지금은 쓰지 않고 지운다)
   var KEY_DELETE_PW = 'sheetMemo.deletePwHash.v1'; // 예전 버전의 삭제 비밀번호 해시(지금은 쓰지 않고 지운다)
   // 삭제 비밀번호는 1004 고정. 화면에서는 SHA-256 해시로 확인하고, 입력값을 서버에도 보내 이중 확인한다.
   var FIXED_DELETE_PW_SHA256 = '75992a5ac67ff644d3063976c2effd10bdd93fcc109798e3d5c1acf2e530d01a';
@@ -680,7 +520,7 @@
   var MAX_FILE_BYTES = 25 * 1024 * 1024;
 
   var state = {
-    execUrl: '',
+    execUrl: DEFAULT_EXEC_URL,
     memos: [],
     editingId: null,
     pending: [],
@@ -697,8 +537,9 @@
   function $(id) { return document.getElementById(id); }
 
   function initEls() {
-    els.badge = $('modeBadge');
-    els.settingsBtn = $('btnSettings');
+    els.connStatus = $('connStatus');
+    els.connDot = $('connDot');
+    els.connLabel = $('connLabel');
     els.search = $('searchInput');
     els.refresh = $('btnRefresh');
     els.composeHeading = $('composeHeading');
@@ -712,20 +553,7 @@
     els.cancelEdit = $('btnCancelEdit');
     els.count = $('countLabel');
     els.list = $('memoList');
-    els.modal = $('settingsModal');
-    els.urlInput = $('execUrlInput');
-    els.modalStatus = $('modalStatus');
-    els.btnTest = $('btnTestConn');
-    els.btnSaveSettings = $('btnSaveSettings');
-    els.btnReset = $('btnResetConn');
-    els.btnCloseModal = $('btnCloseSettings');
-    els.btnCopyCode = $('btnCopyCode');
-    els.btnViewCode = $('btnViewCode');
-    els.codePreview = $('codePreview');
     els.toast = $('toast');
-    // 삭제 비밀번호 안내
-    els.pwSection = $('deletePwSection');
-    els.pwState = $('deletePwState');
     // 삭제 확인 모달
     els.deleteModal = $('deleteModal');
     els.deleteTarget = $('deleteTarget');
@@ -807,38 +635,9 @@
   }
 
   /* ---------- 저장소 ---------- */
-  function isConnected() { return !!state.execUrl; }
-
-  function loadUrl() {
-    try { state.execUrl = localStorage.getItem(KEY_URL) || ''; } catch (e) { state.execUrl = ''; }
-  }
-
-  function saveUrl(u) {
-    state.execUrl = u || '';
-    try {
-      if (u) localStorage.setItem(KEY_URL, u);
-      else localStorage.removeItem(KEY_URL);
-    } catch (e) { /* 저장 실패해도 이번 화면에서는 동작 */ }
-  }
-
-  function loadLocalMemos() {
-    try {
-      var raw = localStorage.getItem(KEY_MEMOS);
-      var parsed = raw ? JSON.parse(raw) : [];
-      state.memos = Array.isArray(parsed) ? parsed.map(normalizeMemo) : [];
-    } catch (e) {
-      state.memos = [];
-    }
-  }
-
-  function persistLocal() {
-    try {
-      localStorage.setItem(KEY_MEMOS, JSON.stringify(state.memos));
-      return true;
-    } catch (e) {
-      toast('브라우저 저장 공간이 부족해요. 파일 크기를 줄이거나 Google 시트에 연결해 주세요.', 'error');
-      return false;
-    }
+  function clearLegacyUrl() {
+    // 예전 버전이 이 브라우저에 저장해 둔 /exec 주소는 더 이상 쓰지 않는다. 항상 코드의 고정 주소(DEFAULT_EXEC_URL)로 연결한다.
+    try { localStorage.removeItem(LEGACY_KEY_URL); } catch (e) {}
   }
 
   function normalizeMemo(m) {
@@ -915,7 +714,7 @@
       try {
         return JSON.parse(text);
       } catch (e) {
-        throw new Error('응답을 읽지 못했어요. 웹 앱 주소(/exec)와 액세스 권한 "모든 사용자"를 확인해 주세요.');
+        throw new Error('응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
     });
   }
@@ -925,21 +724,15 @@
 
   /* ---------- 렌더 ---------- */
   function renderAll() {
-    renderMode();
     renderPending();
     renderList();
   }
 
-  function renderMode() {
-    if (isConnected()) {
-      els.badge.textContent = '🟢 Google 시트 연결됨';
-      els.badge.classList.add('connected');
-      els.badge.title = 'Google 시트에 저장하고 있어요';
-    } else {
-      els.badge.textContent = '로컬 체험 중 · Google 시트 연결';
-      els.badge.classList.remove('connected');
-      els.badge.title = '눌러서 Google 시트 /exec 주소를 연결하세요';
-    }
+  // 상단 상태 점: 구글 시트 연결 상태를 간단히 보여 준다.
+  function setConnection(kind, label) {
+    els.connDot.className = 'conn-dot' + (kind ? ' ' + kind : '');
+    els.connStatus.className = 'conn' + (kind ? ' ' + kind : '');
+    els.connLabel.textContent = label;
   }
 
   function removePending(key) {
@@ -1005,10 +798,7 @@
     }
     els.list.innerHTML = '';
     if (!list.length) {
-      var msg;
-      if (state.memos.length) msg = '🔍 찾는 메모가 없어요.';
-      else if (isConnected()) msg = '아직 메모가 없어요. 위에 첫 메모를 적어 보세요.';
-      else msg = '아직 메모가 없어요. 위에 첫 메모를 적으면 로컬 체험 모드로 바로 저장돼요.';
+      var msg = state.memos.length ? '🔍 찾는 메모가 없어요.' : '아직 메모가 없어요. 위에 첫 메모를 적어 보세요.';
       els.list.appendChild(el('div', 'empty', msg));
     } else {
       list.forEach(function (m) { els.list.appendChild(renderMemo(m)); });
@@ -1049,27 +839,9 @@
 
     var delBtn = el('button', 'btn small danger', '🗑 삭제');
     delBtn.type = 'button';
-    var armed = false;
-    var armTimer = null;
     delBtn.addEventListener('click', function () {
-      if (hasDeletePassword()) {
-        // 삭제 비밀번호가 설정돼 있으면 바로 비밀번호 확인 모달을 띄운다
-        openDeleteModal(m.id, true);
-        return;
-      }
-      if (!armed) {
-        armed = true;
-        delBtn.textContent = '정말 삭제할까요?';
-        delBtn.classList.add('armed');
-        armTimer = setTimeout(function () {
-          armed = false;
-          delBtn.textContent = '🗑 삭제';
-          delBtn.classList.remove('armed');
-        }, 3000);
-      } else {
-        clearTimeout(armTimer);
-        deleteMemo(m.id);
-      }
+      // 삭제 비밀번호(1004 고정) 확인 모달을 띄운다
+      openDeleteModal(m.id, true);
     });
     actions.appendChild(delBtn);
     card.appendChild(actions);
@@ -1083,7 +855,7 @@
     main.href = href || '#';
     main.setAttribute('aria-label', f.name + ' 열기');
     if (!href || href.indexOf('data:') === 0) {
-      // 로컬 체험 모드(data: URL)에서는 새 탭 열기가 막히므로 다운로드로 동작시킨다
+      // data: URL 첨부 파일은 새 탭 열기가 막히므로 다운로드로 동작시킨다
       main.setAttribute('download', f.name);
     } else {
       main.target = '_blank';
@@ -1124,20 +896,16 @@
 
   /* ---------- 목록 불러오기 ---------- */
   function refreshList(showToast) {
-    if (isConnected()) {
-      return apiGet('list').then(function (data) {
-        var list = data.memos || data.data || [];
-        state.memos = list.map(normalizeMemo);
-        renderAll();
-        if (showToast) toast('Google 시트에서 새로 불러왔어요.');
-      }).catch(function (err) {
-        toast('불러오지 못했어요: ' + err.message, 'error');
-      });
-    }
-    loadLocalMemos();
-    renderAll();
-    if (showToast) toast('새로고침했어요.');
-    return Promise.resolve();
+    return apiGet('list').then(function (data) {
+      var list = data.memos || data.data || [];
+      state.memos = list.map(normalizeMemo);
+      setConnection('ok', 'Google 시트 연결됨');
+      renderAll();
+      if (showToast) toast('Google 시트에서 새로 불러왔어요.');
+    }).catch(function (err) {
+      setConnection('error', '연결 실패');
+      toast('불러오지 못했어요: ' + err.message, 'error');
+    });
   }
 
   /* ---------- 작성 / 수정 ---------- */
@@ -1249,16 +1017,6 @@
     };
   }
 
-  function toLocalFile(f) {
-    return {
-      id: f.id || ('lf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)),
-      name: f.name,
-      mimeType: f.mimeType,
-      size: f.size,
-      dataUrl: f.dataUrl || (String(f.url || '').indexOf('data:') === 0 ? f.url : '')
-    };
-  }
-
   function setSaveBusy(busy) {
     els.save.disabled = busy;
     els.save.textContent = busy ? '⏳ 저장 중…' : (state.editingId ? '✅ 수정 저장' : '💾 저장');
@@ -1274,72 +1032,30 @@
       return;
     }
 
-    if (isConnected()) {
-      var total = state.pending.reduce(function (s, f) { return s + (Number(f.size) || 0); }, 0);
-      if (total > MAX_TOTAL_BYTES) {
-        var go = window.confirm('첨부가 ' + formatSize(total) + '로 10MB를 넘어 저장에 실패할 수 있어요. 그래도 저장할까요?');
-        if (!go) return;
-      }
-      state.saving = true;
-      setSaveBusy(true);
-      var wasEdit = !!state.editingId;
-      var payload = wasEdit
-        ? { action: 'update', id: state.editingId, title: title, content: content, files: state.pending.map(toWireFile) }
-        : { action: 'create', title: title, content: content, files: state.pending.map(toWireFile) };
-      apiPost(payload).then(function (res) {
-        var memo = normalizeMemo(res.memo);
-        if (wasEdit) replaceMemo(memo);
-        else state.memos.push(memo);
-        resetForm();
-        renderAll();
-        toast(wasEdit ? '수정해서 Google 시트에 저장했어요.' : 'Google 시트에 저장했어요.');
-      }).catch(function (err) {
-        toast('저장하지 못했어요: ' + err.message, 'error');
-      }).then(function () {
-        state.saving = false;
-        setSaveBusy(false);
-      });
-      return;
+    var total = state.pending.reduce(function (s, f) { return s + (Number(f.size) || 0); }, 0);
+    if (total > MAX_TOTAL_BYTES) {
+      var go = window.confirm('첨부가 ' + formatSize(total) + '로 10MB를 넘어 저장에 실패할 수 있어요. 그래도 저장할까요?');
+      if (!go) return;
     }
-
-    // 로컬 체험 모드
-    var now = new Date().toISOString();
-    if (state.editingId) {
-      var idx = -1;
-      for (var i = 0; i < state.memos.length; i++) {
-        if (state.memos[i].id === state.editingId) { idx = i; break; }
-      }
-      if (idx < 0) {
-        toast('수정할 메모를 찾지 못했어요.', 'error');
-        resetForm();
-        renderAll();
-        return;
-      }
-      var prev = state.memos[idx];
-      state.memos[idx] = normalizeMemo({
-        id: prev.id,
-        createdAt: prev.createdAt,
-        updatedAt: now,
-        title: title,
-        content: content,
-        files: state.pending.map(toLocalFile)
-      });
-      persistLocal();
-      toast('수정했어요. (이 기기의 로컬 체험 저장)');
-    } else {
-      state.memos.push(normalizeMemo({
-        id: 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-        createdAt: now,
-        updatedAt: now,
-        title: title,
-        content: content,
-        files: state.pending.map(toLocalFile)
-      }));
-      persistLocal();
-      toast('메모를 저장했어요. (로컬 체험 모드)');
-    }
-    resetForm();
-    renderAll();
+    state.saving = true;
+    setSaveBusy(true);
+    var wasEdit = !!state.editingId;
+    var payload = wasEdit
+      ? { action: 'update', id: state.editingId, title: title, content: content, files: state.pending.map(toWireFile) }
+      : { action: 'create', title: title, content: content, files: state.pending.map(toWireFile) };
+    apiPost(payload).then(function (res) {
+      var memo = normalizeMemo(res.memo);
+      if (wasEdit) replaceMemo(memo);
+      else state.memos.push(memo);
+      resetForm();
+      renderAll();
+      toast(wasEdit ? '수정해서 Google 시트에 저장했어요.' : 'Google 시트에 저장했어요.');
+    }).catch(function (err) {
+      toast('저장하지 못했어요: ' + err.message, 'error');
+    }).then(function () {
+      state.saving = false;
+      setSaveBusy(false);
+    });
   }
 
   /* ---------- 삭제 비밀번호 (SHA-256 해시) ---------- */
@@ -1448,8 +1164,6 @@
   }
 
   // 삭제 비밀번호는 1004 고정: 설정·변경·해제 없이 삭제할 때 항상 확인한다.
-  function hasDeletePassword() { return true; }
-
   function checkDeletePassword(pw) {
     return sha256Hex(String(pw == null ? '' : pw)).then(function (h) { return h === FIXED_DELETE_PW_SHA256; });
   }
@@ -1526,50 +1240,30 @@
     }).catch(function () { setDeleteBusy(false); });
   }
 
-  function deleteMemo(id) {
-    if (hasDeletePassword()) {
-      openDeleteModal(id, true);
-      return;
-    }
-    // 비밀번호 미설정: 기존처럼 한 번 더 누른 뒤 바로 삭제를 시도한다
-    // (서버에만 DELETE_PASSWORD가 있으면 응답의 needDeletePassword를 보고 모달을 띄운다)
-    state.deleteTargetId = id;
-    state.deleteLocalCheck = false;
-    setDeleteBusy(true);
-    runDelete(id, '');
-  }
-
   function runDelete(id, pw) {
-    if (isConnected()) {
-      var payload = { action: 'delete', id: id };
-      if (pw) payload.deletePassword = pw;
-      return apiPost(payload).then(function () {
-        finishDelete(id);
-      }).catch(function (err) {
-        setDeleteBusy(false);
-        var msg = (err && err.message) ? err.message : '알 수 없는 오류';
-        if (err && err.needDeletePassword) {
-          if (!deleteModalOpen()) {
-            openDeleteModal(id, true);
-          }
-          els.deletePwInput.value = '';
-          setDeleteModalStatus('❌ 삭제 비밀번호가 맞지 않아요. 다시 입력해 주세요.', 'error');
-          try { els.deletePwInput.focus(); } catch (e) {}
-        } else if (deleteModalOpen()) {
-          setDeleteModalStatus('❌ 삭제하지 못했어요: ' + msg, 'error');
-        } else {
-          toast('삭제하지 못했어요: ' + msg, 'error');
-        }
-      });
-    }
-    finishDelete(id);
-    return Promise.resolve();
+    var payload = { action: 'delete', id: id };
+    if (pw) payload.deletePassword = pw;
+    return apiPost(payload).then(function () {
+      finishDelete(id);
+    }).catch(function (err) {
+      setDeleteBusy(false);
+      var msg = (err && err.message) ? err.message : '알 수 없는 오류';
+      if (err && err.needDeletePassword) {
+        if (!deleteModalOpen()) openDeleteModal(id, true);
+        els.deletePwInput.value = '';
+        setDeleteModalStatus('❌ 삭제 비밀번호가 맞지 않아요. 다시 입력해 주세요.', 'error');
+        try { els.deletePwInput.focus(); } catch (e) {}
+      } else if (deleteModalOpen()) {
+        setDeleteModalStatus('❌ 삭제하지 못했어요: ' + msg, 'error');
+      } else {
+        toast('삭제하지 못했어요: ' + msg, 'error');
+      }
+    });
   }
 
   function finishDelete(id) {
     state.memos = state.memos.filter(function (m) { return m.id !== id; });
     if (state.editingId === id) resetForm();
-    if (!isConnected()) persistLocal();
     state.deleting = false;
     state.deleteTargetId = null;
     state.deleteLocalCheck = false;
@@ -1582,140 +1276,12 @@
     toast('삭제했어요.');
   }
 
-  /* ---------- 연결 설정 ---------- */
-  function openSettings() {
-    els.urlInput.value = state.execUrl;
-    setModalStatus('', '');
-    els.codePreview.hidden = true;
-    els.modal.hidden = false;
-    setTimeout(function () { try { els.urlInput.focus(); } catch (e) {} }, 50);
-  }
-
-  function closeSettings() {
-    els.modal.hidden = true;
-  }
-
-  function setModalStatus(text, kind) {
-    els.modalStatus.textContent = text;
-    els.modalStatus.className = 'modal-status' + (kind ? ' ' + kind : '');
-  }
-
-  function normalizeUrl(u) {
-    u = String(u || '').trim();
-    if (!u) return '';
-    if (!/^https:\/\//i.test(u)) {
-      if (/^http:\/\//i.test(u)) throw new Error('https:// 로 시작하는 주소여야 해요.');
-      throw new Error('https:// 로 시작하는 /exec 주소를 넣어 주세요.');
-    }
-    return u;
-  }
-
-  function testConnection() {
-    var u;
-    try { u = normalizeUrl(els.urlInput.value); } catch (err) {
-      setModalStatus('❌ ' + err.message, 'error');
-      return;
-    }
-    if (!u) {
-      setModalStatus('❌ 먼저 /exec 주소를 붙여넣어 주세요.', 'error');
-      return;
-    }
-    els.btnTest.disabled = true;
-    setModalStatus('연결을 확인하는 중…', '');
-    apiRequest(u, 'GET', { action: 'ping' }).then(function (data) {
-      if (data && data.ok) setModalStatus('✅ 연결됐어요! 이제 [저장]을 누르면 연결 설정이 저장됩니다.', 'ok');
-      else setModalStatus('❌ 응답이 올바르지 않아요.', 'error');
-    }).catch(function (err) {
-      setModalStatus('❌ 연결하지 못했어요: ' + err.message, 'error');
-    }).then(function () {
-      els.btnTest.disabled = false;
-    });
-  }
-
-  function saveSettings() {
-    var u;
-    try { u = normalizeUrl(els.urlInput.value); } catch (err) {
-      setModalStatus('❌ ' + err.message, 'error');
-      return;
-    }
-    saveUrl(u);
-    resetForm();
-    closeSettings();
-    if (u) {
-      toast('연결 설정을 저장했어요. Google 시트에서 목록을 불러옵니다.');
-      return refreshList(false);
-    }
-    loadLocalMemos();
-    renderAll();
-    toast('연결을 해제하고 로컬 체험 모드로 돌아왔어요.');
-    return Promise.resolve();
-  }
-
-  function resetConnection() {
-    saveUrl('');
-    els.urlInput.value = '';
-    resetForm();
-    closeSettings();
-    loadLocalMemos();
-    renderAll();
-    toast('연결을 초기화했어요. 로컬 체험 모드예요.');
-  }
-
-  var codeCache = '';
-
-  // GitHub Pages는 .gs 를 octet-stream 으로 내보내 새 탭 "보기"가 안 되므로,
-  // 화면 안에 코드를 펼쳐 보여 주고 복사 버튼도 같은 글자를 쓴다.
-  function loadCodeGs() {
-    if (codeCache) return Promise.resolve(codeCache);
-    return fetch('./Code.gs', { cache: 'no-store' }).then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.text();
-    }).then(function (text) {
-      codeCache = text;
-      return text;
-    });
-  }
-
-  function viewCodeGs() {
-    var pre = els.codePreview;
-    if (!pre.hidden) {
-      pre.hidden = true;
-      return;
-    }
-    loadCodeGs().then(function (text) {
-      pre.textContent = text;
-      pre.hidden = false;
-      setModalStatus('아래 코드를 길게 눌러 전체 선택해 복사해도 돼요. [📋 Code.gs 복사] 버튼이 더 간단해요.', '');
-    }).catch(function () {
-      setModalStatus('Code.gs를 불러오지 못했어요. [⬇ Code.gs 파일로 받기]를 눌러 주세요.', 'error');
-    });
-  }
-
-  function copyCodeGs() {
-    loadCodeGs().then(function (text) {
-      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('no clipboard');
-      return navigator.clipboard.writeText(text).then(function () {
-        setModalStatus('📋 Code.gs를 복사했어요. 구글 시트의 Apps Script 편집기에 붙여넣으세요.', 'ok');
-      });
-    }).catch(function () {
-      setModalStatus('자동 복사가 안 됐어요. [📄 Code.gs 보기]를 눌러 코드를 길게 눌러 전체 선택해 복사해 주세요.', 'error');
-    });
-  }
-
   /* ---------- 시작 ---------- */
   function boot() {
     initEls();
     clearLegacyDeletePwHash();
+    clearLegacyUrl();
 
-    els.badge.addEventListener('click', openSettings);
-    els.settingsBtn.addEventListener('click', openSettings);
-    els.btnCloseModal.addEventListener('click', closeSettings);
-    els.modal.addEventListener('click', function (e) { if (e.target === els.modal) closeSettings(); });
-    els.btnTest.addEventListener('click', testConnection);
-    els.btnSaveSettings.addEventListener('click', saveSettings);
-    els.btnReset.addEventListener('click', resetConnection);
-    els.btnCopyCode.addEventListener('click', copyCodeGs);
-    els.btnViewCode.addEventListener('click', viewCodeGs);
     els.search.addEventListener('input', function () { state.query = els.search.value || ''; renderList(); });
     els.refresh.addEventListener('click', function () { refreshList(true); });
     els.pick.addEventListener('click', function () { els.fileInput.click(); });
@@ -1729,18 +1295,14 @@
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (deleteModalOpen()) closeDeleteModal();
-      else if (!els.modal.hidden) closeSettings();
     });
 
-    loadUrl();
-    if (isConnected()) {
-      state.memos = [];
-      renderAll();
-      refreshList(false);
-    } else {
-      loadLocalMemos();
-      renderAll();
-    }
+    // 주소 설정 없이 코드에 고정된 Google 시트(/exec)로 바로 연결한다.
+    state.execUrl = DEFAULT_EXEC_URL;
+    setConnection('', '연결 중…');
+    state.memos = [];
+    renderAll();
+    refreshList(false);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
