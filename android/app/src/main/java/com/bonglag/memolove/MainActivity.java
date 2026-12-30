@@ -28,7 +28,6 @@ import android.widget.FrameLayout;
 import org.json.JSONObject;
 
 import java.io.BufferedWriter;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -36,16 +35,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.zip.GZIPInputStream;
 
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
@@ -69,12 +62,6 @@ public class MainActivity extends Activity {
     private static final int REQUEST_CREATE_BACKUP_DOCUMENT = 1002;
     private static final String BACKUP_TEMP_NAME = "memolove_backup_export.json";
     private static final String BACKUP_PROVIDER_AUTHORITY = "com.bonglag.memolove.fileprovider";
-
-    // RSS 피드/원문 조회용 백그라운드 실행기 (동시 최대 3개)
-    private final ExecutorService rssExecutor = Executors.newFixedThreadPool(3);
-    private static final int RSS_MAX_FEED_BYTES = 3 * 1024 * 1024;
-    private static final int RSS_MAX_PAGE_BYTES = 2 * 1024 * 1024;
-    private static final int RSS_TIMEOUT_MS = 12000;
 
     private FrameLayout rootLayout;
     private WebView webView;
@@ -214,8 +201,6 @@ public class MainActivity extends Activity {
             }
         });
 
-        // RSS 피드 조회·외부 브라우저 열기 브리지 (window.AndroidRSS)
-        webView.addJavascriptInterface(new RSSBridge(), "AndroidRSS");
         // JSON 백업 내보내기 브리지 (window.AndroidBackup — SAF 저장 · 다른 앱으로 공유)
         webView.addJavascriptInterface(new BackupBridge(), "AndroidBackup");
 
@@ -232,7 +217,7 @@ public class MainActivity extends Activity {
 
     /**
      * 파일 선택기 인텐트 구성.
-     * EPUB(.epub)·TXT(.txt)·JSON 처럼 확장자 기반 형식은 기기 파일 관리자가 MIME 을
+     * JSON·텍스트처럼 확장자 기반 형식은 기기 파일 관리자가 MIME 을
      * application/octet-stream 등으로 다르게 보고하는 경우가 있어, 그런 입력은
      * 모든 파일을 고를 수 있게 열고 형식 검사는 페이지 스크립트에서 한다.
      * 사진 전용 입력(image)은 이미지 필터를 그대로 유지한다.
@@ -249,7 +234,7 @@ public class MainActivity extends Activity {
             for (String type : acceptTypes) {
                 if (type == null) continue;
                 String t = type.trim().toLowerCase(Locale.US);
-                if (t.isEmpty() || t.equals("*/*") || t.contains("epub") || t.contains("text/")
+                if (t.isEmpty() || t.equals("*/*") || t.contains("text/")
                         || t.contains("json") || t.contains("octet-stream") || t.contains("html")) {
                     needsAnyFile = true;
                     break;
@@ -676,182 +661,8 @@ public class MainActivity extends Activity {
         hideSystemBars();
     }
 
-    // ------------------------------------------------------------------
-    // RSS 피드 네트워크 브리지 (window.AndroidRSS)
-    //   fetchFeed(requestId, url) / fetchPage(requestId, url)
-    //     → window.__onRssResult(requestId, {ok, text, contentType, charset, finalUrl, status})
-    //   openExternal(url) → 폰 기본 브라우저(ACTION_VIEW)
-    //   ※ 읽기 전용 조회만 하며 어떤 파일도 기기에 저장하지 않는다.
-    // ------------------------------------------------------------------
-    private void deliverRssResult(final String requestId, final JSONObject res) {
-        final WebView wv = webView;
-        if (wv == null) return;
-        wv.post(new Runnable() {
-            @Override
-            public void run() {
-                if (webView != null) {
-                    webView.evaluateJavascript(
-                            "(window.__onRssResult && window.__onRssResult("
-                                    + JSONObject.quote(requestId) + "," + res.toString() + "))",
-                            null);
-                }
-            }
-        });
-    }
-
-    private void rssFetch(final String requestId, final String urlStr, final int maxBytes) {
-        rssExecutor.execute(new Runnable() {
-            @Override
-            public void run() {
-                JSONObject res = new JSONObject();
-                HttpURLConnection conn = null;
-                try {
-                    String target = urlStr == null ? "" : urlStr.trim();
-                    URL url = new URL(target);
-                    String scheme = url.getProtocol();
-                    if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
-                        throw new IOException("http/https 주소만 열 수 있어요");
-                    }
-                    int code = 0;
-                    for (int hop = 0; hop <= 5; hop++) {
-                        conn = (HttpURLConnection) url.openConnection();
-                        conn.setInstanceFollowRedirects(false);
-                        conn.setConnectTimeout(RSS_TIMEOUT_MS);
-                        conn.setReadTimeout(RSS_TIMEOUT_MS);
-                        conn.setRequestMethod("GET");
-                        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) MEMOLOVE/1.1.1");
-                        conn.setRequestProperty("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.8");
-                        conn.setRequestProperty("Accept-Encoding", "gzip");
-                        conn.setRequestProperty("Accept-Language", "ko-KR,ko;q=0.9");
-                        code = conn.getResponseCode();
-                        if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                            String loc = conn.getHeaderField("Location");
-                            conn.disconnect();
-                            conn = null;
-                            if (loc == null || loc.trim().isEmpty()) throw new IOException("리다이렉트 주소가 없어요");
-                            URL next = new URL(url, loc.trim());
-                            String ns = next.getProtocol();
-                            if (!"http".equalsIgnoreCase(ns) && !"https".equalsIgnoreCase(ns)) {
-                                throw new IOException("허용되지 않는 주소예요");
-                            }
-                            url = next;
-                            continue;
-                        }
-                        break;
-                    }
-                    if (conn == null) throw new IOException("연결하지 못했어요");
-                    if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
-
-                    InputStream in = conn.getInputStream();
-                    String encHeader = conn.getContentEncoding();
-                    if (encHeader != null && encHeader.toLowerCase(Locale.US).contains("gzip")) {
-                        in = new GZIPInputStream(in);
-                    }
-                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                    byte[] buf = new byte[8192];
-                    int n, total = 0;
-                    while ((n = in.read(buf)) > 0) {
-                        total += n;
-                        if (total > maxBytes) {
-                            in.close();
-                            throw new IOException("파일이 너무 커요 (최대 " + (maxBytes / (1024 * 1024)) + "MB)");
-                        }
-                        bos.write(buf, 0, n);
-                    }
-                    in.close();
-                    byte[] bytes = bos.toByteArray();
-                    String contentType = conn.getContentType();
-                    Charset cs = detectCharset(bytes, contentType);
-                    res.put("ok", true);
-                    res.put("text", new String(bytes, cs));
-                    res.put("contentType", contentType == null ? "" : contentType);
-                    res.put("charset", cs.name());
-                    res.put("finalUrl", url.toString());
-                    res.put("status", code);
-                } catch (Exception e) {
-                    try {
-                        res.put("ok", false);
-                        res.put("error", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-                    } catch (Exception ignored) { }
-                } finally {
-                    if (conn != null) conn.disconnect();
-                }
-                deliverRssResult(requestId, res);
-            }
-        });
-    }
-
-    /** Content-Type 헤더 · BOM · XML/HTML encoding 선언에서 문자셋 판별 (UTF-8 / EUC-KR·CP949 / UTF-16) */
-    private Charset detectCharset(byte[] bytes, String contentType) {
-        try {
-            if (bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF)
-                return StandardCharsets.UTF_8;
-            if (bytes.length >= 2 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xFE)
-                return StandardCharsets.UTF_16LE;
-            if (bytes.length >= 2 && (bytes[0] & 0xFF) == 0xFE && (bytes[1] & 0xFF) == 0xFF)
-                return StandardCharsets.UTF_16BE;
-            String name = null;
-            if (contentType != null) {
-                Matcher m = Pattern.compile("charset\\s*=\\s*[\"']?\\s*([\\w.:-]+)", Pattern.CASE_INSENSITIVE).matcher(contentType);
-                if (m.find()) name = m.group(1);
-            }
-            if (name == null) {
-                int n = Math.min(bytes.length, 2048);
-                String head = new String(bytes, 0, n, StandardCharsets.ISO_8859_1);
-                Matcher mx = Pattern.compile("<\\?xml[^>]*encoding\\s*=\\s*[\"']([\\w.:-]+)[\"']", Pattern.CASE_INSENSITIVE).matcher(head);
-                if (mx.find()) name = mx.group(1);
-                else {
-                    Matcher mm = Pattern.compile("<meta[^>]+charset\\s*=\\s*[\"']?\\s*([\\w.:-]+)", Pattern.CASE_INSENSITIVE).matcher(head);
-                    if (mm.find()) name = mm.group(1);
-                }
-            }
-            if (name != null) {
-                String c = name.trim().toLowerCase(Locale.US);
-                if (c.equals("euc-kr") || c.equals("euckr") || c.equals("ks_c_5601-1987") || c.equals("ksc5601")
-                        || c.equals("cp949") || c.equals("ms949") || c.equals("windows-949") || c.equals("x-windows-949")
-                        || c.equals("uhc") || c.equals("ksx1001")) {
-                    return Charset.forName("EUC-KR");
-                }
-                try { return Charset.forName(name.trim()); } catch (Exception ignored) { }
-            }
-        } catch (Exception ignored) { }
-        return StandardCharsets.UTF_8;
-    }
-
-    /** 웹(JavaScript)에서 window.AndroidRSS 로 접근하는 RSS/원문 브리지 */
-    public class RSSBridge {
-        @JavascriptInterface
-        public void fetchFeed(final String requestId, final String url) {
-            rssFetch(requestId, url, RSS_MAX_FEED_BYTES);
-        }
-
-        @JavascriptInterface
-        public void fetchPage(final String requestId, final String url) {
-            rssFetch(requestId, url, RSS_MAX_PAGE_BYTES);
-        }
-
-        @JavascriptInterface
-        public void openExternal(final String url) {
-            if (url == null) return;
-            final String u = url.trim();
-            if (!(u.startsWith("http://") || u.startsWith("https://"))) return;
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    openExternally(Uri.parse(u));
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public boolean isAvailable() {
-            return true;
-        }
-    }
-
     @Override
     protected void onDestroy() {
-        try { rssExecutor.shutdownNow(); } catch (Exception ignored) { }
         try { backupExecutor.shutdownNow(); } catch (Exception ignored) { }
         synchronized (backupLock) { closeBackupWriterLocked(); }
         deleteBackupTemp(backupTempFile);
