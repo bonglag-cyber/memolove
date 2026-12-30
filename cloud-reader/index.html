@@ -1294,7 +1294,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
    · 태백은하수체 굵은체(font-weight:700, font-synthesis:weight) · 미색 녹차(#dce3cf) 바탕
    · 화면 탭 → 상/하단 툴바 토글 · 스크롤 내리면 자동 숨김, 올리면 나타남
    · 목차(TOC) 드로어 · 다중 북마크 · ‹ 이전 장 · 다음 장 › · 읽던 위치 자동 저장/복원
-   · 글자 크기 4단계(100 · 130 · 160 · 200%) — 읽던 문단이 같은 자리에 남도록 스크롤을 맞춘다
+   · 글자 크기 5단계(80 · 100 · 120 · 140 · 160%) — 읽던 문단이 같은 자리에 남도록 스크롤을 맞춘다
    · 책 안 링크(<a href>) · 성경/오래된 EPUB의 #앵커(id · name) 이동
    · 읽어 주기(TTS) — Web Speech API(speechSynthesis) 지원 시 재생/일시정지/속도/취침 타이머
    ========================================================================== */
@@ -1307,7 +1307,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
   const BM_SAME_PX = 8;
-  const TEXT_SCALE_STEPS = [100, 130, 160, 200];
+  const TEXT_SCALE_STEPS = [80, 100, 120, 140, 160];
+  const TEXT_SCALE_DEFAULT = 100;
   const LS_TTS_RATE = 'cer.tts.rate';
   const NATIVE_ENDPOINT = ''; /* 이 파일은 단독 실행용 — 네이티브 브리지가 없습니다 */
 
@@ -2058,13 +2059,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
 
   /* ======================================================================
-     3-1. 글자 크기 4단계 (100 · 130 · 160 · 200%)
+     3-1. 글자 크기 5단계 (80 · 100 · 120 · 140 · 160%)
      ====================================================================== */
+  /* 어떤 값이 와도 유효한 단계 하나로 맞춘다.
+     · 범위 밖(예: 옛 200%)은 가장 가까운 끝 단계(160%, 옛 50%는 80%)로 clamp
+     · 단계 사이(예: 옛 130%)는 더 가까운 단계로, 정확히 가운데(130%)면 작은 쪽(120%)
+     · 값이 없거나 잘못되면 기본 100% */
   function numberInSteps(percent) {
     const pct = Number(percent);
-    if (!isFinite(pct) || pct <= 0) return 100;
+    if (!isFinite(pct) || pct <= 0) return TEXT_SCALE_DEFAULT;
     let best = TEXT_SCALE_STEPS[0];
-    for (let i = 0; i < TEXT_SCALE_STEPS.length; i++) {
+    for (let i = 1; i < TEXT_SCALE_STEPS.length; i++) {
       if (Math.abs(TEXT_SCALE_STEPS[i] - pct) < Math.abs(best - pct)) best = TEXT_SCALE_STEPS[i];
     }
     return best;
@@ -2115,7 +2120,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     for (let k = 0; k < TEXT_SCALE_STEPS.length; k++) if (TEXT_SCALE_STEPS[k] === currentScalePercent) i = k;
     const ni = clamp(i + dir, 0, TEXT_SCALE_STEPS.length - 1);
     if (ni === i) {
-      toast(dir > 0 ? '가장 큰 글자예요 (200%)' : '가장 작은 글자예요 (100%)');
+      toast(dir > 0 ? '가장 큰 글자예요 (160%)' : '가장 작은 글자예요 (80%)');
       return currentScalePercent;
     }
     return setTextScale(TEXT_SCALE_STEPS[ni]);
@@ -2914,7 +2919,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if (!parsed) parsed = await parseEpubBook(o.arrayBuffer, o.fileName || '');
       book = parsed;
       renderBook(book);
-      applyScaleStyle(numberInSteps(o.textScale != null ? o.textScale : (o.progress && o.progress.textScale)));
+      const wantScale = o.textScale != null ? o.textScale : (o.progress && o.progress.textScale);
+      const sc = numberInSteps(wantScale);
+      applyScaleStyle(sc);
+      /* 옛 단계(예: 130% · 200%)가 저장돼 있던 기기는 보정한 값을 다시 저장해 둔다 */
+      if (wantScale != null && Number(wantScale) !== sc) { try { hooks.onTextScale(sc); } catch (e2) { } }
       bookmarks = normalizeBookmarks([].concat(o.bookmarks || []));
       let upgraded = false;
       for (let i = 0; i < bookmarks.length; i++) if (upgradeBookmarkAnchor(bookmarks[i])) upgraded = true;
