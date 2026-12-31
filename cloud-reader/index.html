@@ -582,7 +582,7 @@ body.tts-open #toast { bottom: 92px; }
   <section id="bmSheet" class="sheet" hidden role="dialog" aria-label="북마크">
     <header class="sheet-head">
       <div class="sheet-title">북마크 <span id="bmSheetCount" class="sheet-count">0</span></div>
-      <div class="bm-policy">마지막 북마크 1개만 저장돼요</div>
+      <div class="bm-policy">가장 많이 읽은 북마크 1개만 저장돼요</div>
       <button class="sheet-close" type="button" data-close aria-label="닫기">✕</button>
     </header>
     <div class="bm-add-wrap">
@@ -1578,30 +1578,52 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       updatedAt: updated
     };
   }
-  /* 이 책에는 맨 마지막 북마크 1개만 남긴다.
-     updatedAt(없으면 createdAt) → seq → 배열 순서(맨 마지막) 순으로 가장 최근 항목을 고른다. */
-  function latestBookmarkRaw(list) {
-    let best = null, bestUpd = -1, bestCreated = -1, bestSeq = -1, bestIdx = -1;
+  /* ── 읽은 위치 비교 (앱의 compareReadingPosition 과 같은 규칙) ──
+     1) 장 번호(chapterIndex)가 큰 쪽  2) 같은 장이면 스크롤 비율(ratio, 없으면 percent÷100)이 큰 쪽
+     (오차 1e-4 이내는 같은 위치)  3) 완전 동률이면 updatedAt 이 최신인 쪽 */
+  const BM_POS_EPS = 1e-4;
+  function bookmarkRatio(b) {
+    if (!b) return 0;
+    if (typeof b.ratio === 'number' && isFinite(b.ratio)) return clamp(b.ratio, 0, 1);
+    if (typeof b.percent === 'number' && isFinite(b.percent)) return clamp(b.percent / 100, 0, 1);
+    return 0;
+  }
+  function compareBookmarkReading(a, b) {
+    const ca = Math.max(0, Math.floor(Number(a && a.chapterIndex) || 0));
+    const cb = Math.max(0, Math.floor(Number(b && b.chapterIndex) || 0));
+    if (ca !== cb) return ca > cb ? 1 : -1;
+    const ra = bookmarkRatio(a), rb = bookmarkRatio(b);
+    if (Math.abs(ra - rb) > BM_POS_EPS) return ra > rb ? 1 : -1;
+    const ua = Number(a && (a.updatedAt || a.createdAt)) || 0;
+    const ub = Number(b && (b.updatedAt || b.createdAt)) || 0;
+    if (ua !== ub) return ua > ub ? 1 : -1;
+    return 0;
+  }
+  /* 이 책에는 제일 많이 읽은 위치의 북마크 1개만 남긴다.
+     위치(장 → 비율) 우선, 완전 동률일 때만 updatedAt(없으면 createdAt) → createdAt → seq → 배열 순서. */
+  function furthestBookmarkRaw(list) {
+    let best = null, bestIdx = -1;
     const arr = list || [];
     for (let i = 0; i < arr.length; i++) {
       const raw = arr[i];
       if (!raw || typeof raw !== 'object' || raw.deleted === true) continue;
-      const upd = Number(raw.updatedAt) || Number(raw.createdAt) || 0;
-      const created = Number(raw.createdAt) || 0;
-      const seq = Math.max(0, Math.floor(Number(raw.seq) || 0));
-      if (!best || upd > bestUpd ||
-          (upd === bestUpd && (created > bestCreated ||
-            (created === bestCreated && (seq > bestSeq || (seq === bestSeq && i > bestIdx)))))) {
-        best = raw; bestUpd = upd; bestCreated = created; bestSeq = seq; bestIdx = i;
-      }
+      if (!best) { best = raw; bestIdx = i; continue; }
+      const cc = compareBookmarkReading(raw, best);
+      if (cc > 0) { best = raw; bestIdx = i; continue; }
+      if (cc < 0) continue;
+      const dc = (Number(raw.createdAt) || 0) - (Number(best.createdAt) || 0);
+      if (dc) { if (dc > 0) { best = raw; bestIdx = i; } continue; }
+      const ds = (Math.max(0, Math.floor(Number(raw.seq) || 0))) - (Math.max(0, Math.floor(Number(best.seq) || 0)));
+      if (ds) { if (ds > 0) { best = raw; bestIdx = i; } continue; }
+      if (i > bestIdx) { best = raw; bestIdx = i; }
     }
     return best;
   }
   function normalizeBookmarks(list) {
-    const best = latestBookmarkRaw(list);
+    const best = furthestBookmarkRaw(list);
     const b = cleanBookmark(best);
     if (!b) return [];
-    b.seq = 1; /* 마지막 북마크 1개만 유지하므로 번호는 항상 1 */
+    b.seq = 1; /* 제일 많이 읽은 북마크 1개만 유지하므로 번호는 항상 1 */
     return [b];
   }
   function bookmarkSignature(list) {
@@ -1654,8 +1676,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (!book || status !== 'ready') { toast('이북을 펼치는 중이에요'); return null; }
     const y = Math.round(scrollY());
     const dup = bookmarks.find(function (b) { return Math.abs(bookmarkTargetY(b) - y) < BM_SAME_PX; });
-    if (dup) { toast('이미 저장된 곳이에요 · 마지막 북마크 1개'); return null; }
-    const seq = 1; /* 마지막 북마크 1개만 저장하므로 번호는 항상 1 */
+    if (dup) { toast('이미 저장된 곳이에요 · 가장 많이 읽은 북마크 1개'); return null; }
+    const seq = 1; /* 가장 많이 읽은 북마크 1개만 저장하므로 번호는 항상 1 */
     const id = 'bm-' + bookId + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const info = bookmarkAnchorInfo(y);
     const max = maxScroll();
@@ -1666,12 +1688,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       chapterIndex: info.chapterIndex, chapterTitle: info.chapterTitle,
       snippet: info.snippet, percent: info.percent, anchor: info.anchor, createdAt: now, updatedAt: now
     };
-    /* 새 북마크를 찍으면 이전 북마크는 대체된다 — 책마다 맨 마지막 1개만 유지 */
+    /* 새 북마크를 찍으면 이전 북마크는 대체된다 — 책마다 북마크 1개만 유지(멀티기기에선 더 많이 읽은 쪽이 남는다) */
     bookmarks = [bm];
     persistBookmarks();
     renderBookmarkUi({ highlightId: bm.id, scrollToId: bm.id });
     updateBmAddHint();
-    toast('마지막 북마크로 저장됨 · ' + bm.chapterTitle);
+    toast('북마크로 저장됨 · ' + bm.chapterTitle);
     return bm;
   }
   function jumpToBookmark(id) {
@@ -1702,6 +1724,27 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     renderBookmarkUi();
     updateBmAddHint();
     return true;
+  }
+  /* 다른 기기가 더 뒤까지 읽은 진행률로 독서 중 화면을 옮긴다 (제일 많이 읽은 위치).
+     옮긴 자리를 로컬·서버 진행률에도 반영한다. */
+  function applyExternalProgress(p) {
+    if (status !== 'ready' || !book) return false;
+    const next = {
+      scrollTop: isFinite(Number(p && p.scrollTop)) ? Math.max(0, Math.round(Number(p.scrollTop))) : 0,
+      ratio: (p && typeof p.ratio === 'number' && isFinite(p.ratio)) ? clamp(p.ratio, 0, 1) : 0,
+      chapterIndex: Math.max(0, Math.floor(Number(p && (p.chapterIndex != null ? p.chapterIndex : p.chapterIdx)) || 0)),
+      chapterTitle: (p && typeof p.chapterTitle === 'string') ? p.chapterTitle : '',
+      percent: (p && typeof p.percent === 'number' && isFinite(p.percent)) ? p.percent : 0,
+      textScale: currentScalePercent,
+      anchor: (p && p.anchor && typeof p.anchor === 'object') ? p.anchor : null,
+      updatedAt: Number(p && p.updatedAt) || Date.now()
+    };
+    storedProgress = next;
+    restoreProgress();
+    updateScrollUi();
+    lastScrollY = scrollY();
+    const saved = saveProgressNow();
+    return !!saved;
   }
   /* 북마크 패널 안의 한 줄 동기화 상태 표시 */
   function setBookmarkSync(text, kind) {
@@ -2502,6 +2545,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     jumpToBookmark: jumpToBookmark,
     deleteBookmark: deleteBookmark,
     applyBookmarks: applyExternalBookmarks,
+    applyProgress: applyExternalProgress,
     setBookmarkSync: setBookmarkSync,
     getBookmarks: function () { return bookmarks.slice(); },
     setTextScale: setTextScale,
@@ -2938,17 +2982,22 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     for (let k = 0; k < state.cloudBooks.length; k++) {
       const cb = state.cloudBooks[k];
       const cur = map.get(cb.id) || { hasFile: false };
-      /* 방금 이 기기에서 읽은 진행률(local rec.updatedAt)이 서버 응답보다 최신이면 그 값을 보여 준다 */
-      const localNewer = !!(cur && cur.updatedAt && cb.updatedAt
-        && (Date.parse(cur.updatedAt) || 0) > (Date.parse(cb.updatedAt) || 0));
+      /* 로컬과 서버 중 '더 많이 읽은 위치'를 보여 준다 — 위치가 같으면 최신 updatedAt 쪽 */
+      const localPos = {
+        chapterIdx: (cur && cur.chapterIdx) || 0,
+        scrollRatio: (cur && cur.scrollRatio) || 0,
+        progressPct: (cur && cur.progressPct) || 0,
+        updatedAt: (cur && toMs(cur.updatedAt)) || 0
+      };
+      const localWins = compareReadingPosition(localPos, progressPosFromCloud(cb)) > 0;
       map.set(cb.id, {
         id: cb.id, title: cb.title || cur.title || '', author: cb.author || cur.author || '',
         fileName: cb.fileName || cur.fileName || '', fileSize: cb.fileSize || cur.fileSize || 0,
         source: 'cloud', hasFile: !!cur.hasFile,
-        progressPct: localNewer ? cur.progressPct : cb.progressPct,
-        chapterIdx: localNewer ? cur.chapterIdx : cb.chapterIdx,
-        scrollRatio: localNewer ? cur.scrollRatio : cb.scrollRatio,
-        updatedAt: localNewer ? cur.updatedAt : cb.updatedAt,
+        progressPct: localWins ? cur.progressPct : cb.progressPct,
+        chapterIdx: localWins ? cur.chapterIdx : cb.chapterIdx,
+        scrollRatio: localWins ? cur.scrollRatio : cb.scrollRatio,
+        updatedAt: localWins ? cur.updatedAt : cb.updatedAt,
         createdAt: cb.createdAt || cur.createdAt || '',
         cloud: cb
       });
@@ -2964,7 +3013,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
      · 살아 있는 북마크: 기존 북마크 객체 + updatedAt(ms)
      · 삭제 기록(툼스톤): { id, deleted: true, deletedAt(ms) } — 같은 배열에 함께 보관
      · 기존 배열(updatedAt/툼스톤 없음)도 그대로 읽어 updatedAt = createdAt 으로 업그레이드
-     병합: id 합집합 + 툼스톤 우선(더 최신 삭제는 되살아나지 않음) + 같은 id/같은 위치 중복 제거. */
+     병합: id 합집합 + 같은 id 툼스톤 우선(명시적 삭제는 되살아나지 않음)
+           + 책마다 '제일 많이 읽은 위치' 1개만 남김(동률일 때만 최신 updatedAt). */
   function hasOwn(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
   function toMs(v) {
     if (typeof v === 'number' && isFinite(v)) return v;
@@ -3032,18 +3082,82 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function bmUpdatedTime(it) {
     return toMs(it && it.updatedAt) || toMs(it && it.createdAt) || 0;
   }
-  /* 이 책에서 남길 맨 마지막 북마크 1개를 고른다.
-     updatedAt(없으면 createdAt) → createdAt → seq(저장 순서) → id 순으로 결정적이라 기기마다 같게 수렴한다. */
-  function pickLatestBookmarkItem(list) {
+  /* ── 읽은 위치 비교 — 제일 많이 읽은 위치가 이긴다 ──
+     1) 장 번호(chapterIndex/chapterIdx)가 큰 쪽
+     2) 같은 장이면 스크롤 비율(ratio/scrollRatio, 없으면 percent/progressPct÷100)이 큰 쪽
+        (부동소수 오차 1e-4 이내는 같은 위치로 본다)
+     3) 완전 동률이면 updatedAt 이 더 최신인 쪽
+     반환값 > 0 이면 a 승리, < 0 이면 b 승리, 0 이면 완전 동률. */
+  const POS_EPS = 1e-4;
+  function posChapter(p) {
+    if (!p) return 0;
+    const raw = p.chapterIndex != null ? p.chapterIndex : p.chapterIdx;
+    const v = Math.floor(Number(raw) || 0);
+    return v > 0 ? v : 0;
+  }
+  function posRatio(p) {
+    if (!p) return 0;
+    let r = p.ratio != null ? p.ratio : p.scrollRatio;
+    if (typeof r === 'number' && isFinite(r)) return clampNum(r, 0, 1);
+    r = p.percent != null ? p.percent : p.progressPct;
+    if (typeof r === 'number' && isFinite(r)) return clampNum(r / 100, 0, 1);
+    return 0;
+  }
+  /* 위치만 비교(updatedAt 제외) */
+  function positionCompare(a, b) {
+    if (!a && !b) return 0;
+    if (!a) return -1;
+    if (!b) return 1;
+    const ca = posChapter(a), cb = posChapter(b);
+    if (ca !== cb) return ca > cb ? 1 : -1;
+    const ra = posRatio(a), rb = posRatio(b);
+    if (Math.abs(ra - rb) > POS_EPS) return ra > rb ? 1 : -1;
+    return 0;
+  }
+  function compareReadingPosition(a, b) {
+    const c = positionCompare(a, b);
+    if (c) return c;
+    const ua = toMs(a && a.updatedAt) || 0;
+    const ub = toMs(b && b.updatedAt) || 0;
+    if (ua !== ub) return ua > ub ? 1 : -1;
+    return 0;
+  }
+  /* 로컬 진행률(cer.progress.<id>) → 위치 비교용 객체 */
+  function progressPosFromLocal(p) {
+    if (!p) return null;
+    return {
+      chapterIdx: Math.max(0, Math.floor(Number(p.chapterIndex) || 0)),
+      scrollRatio: (typeof p.ratio === 'number' && isFinite(p.ratio)) ? clampNum(p.ratio, 0, 1)
+        : clampNum((Number(p.percent) || 0) / 100, 0, 1),
+      progressPct: Number(p.percent) || 0,
+      updatedAt: toMs(p.updatedAt) || 0
+    };
+  }
+  /* 서버 책 행의 진행률 → 위치 비교용 객체 */
+  function progressPosFromCloud(cb) {
+    if (!cb) return null;
+    return {
+      chapterIdx: Math.max(0, Math.floor(Number(cb.chapterIdx) || 0)),
+      scrollRatio: clampNum(cb.scrollRatio, 0, 1),
+      progressPct: Number(cb.progressPct) || 0,
+      updatedAt: toMs(cb.updatedAt) || 0
+    };
+  }
+  function progressHasData(pos) {
+    return !!(pos && (pos.chapterIdx > 0 || pos.scrollRatio > 0 || pos.progressPct > 0));
+  }
+  /* 이 책에서 남길 북마크 1개 = 제일 많이 읽은 위치.
+     위치(장 → 스크롤 비율) 우선, 완전 동률일 때만 updatedAt 최신 → createdAt → seq → id 순. */
+  function pickFurthestBookmarkItem(list) {
     let best = null;
     for (let i = 0; i < (list || []).length; i++) {
       const it = list[i];
       if (!it) continue;
       if (!best) { best = it; continue; }
-      const du = bmUpdatedTime(it) - bmUpdatedTime(best);
-      if (du) { if (du > 0) best = it; continue; }
-      const dc = (toMs(it.createdAt) || 0) - (toMs(best.createdAt) || 0);
+      const dc = compareReadingPosition(it, best);
       if (dc) { if (dc > 0) best = it; continue; }
+      const dcr = (toMs(it.createdAt) || 0) - (toMs(best.createdAt) || 0);
+      if (dcr) { if (dcr > 0) best = it; continue; }
       const ds = (Number(it.seq) || 0) - (Number(best.seq) || 0);
       if (ds) { if (ds > 0) best = it; continue; }
       if (String(it.id).localeCompare(String(best.id)) > 0) best = it;
@@ -3071,24 +3185,25 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         nm.updatedAt = toMs(src.updatedAt) || toMs(src.createdAt) || 0;
         const cur = items.get(nm.id);
         if (!cur) { items.set(nm.id, nm); continue; }
-        const cu = toMs(cur.updatedAt) || 0;
-        if (nm.updatedAt > cu) items.set(nm.id, nm);
-        else if (nm.updatedAt === cu && JSON.stringify(nm) < JSON.stringify(cur)) items.set(nm.id, nm);
+        const cc = compareReadingPosition(nm, cur);
+        if (cc > 0) items.set(nm.id, nm);
+        else if (cc === 0 && JSON.stringify(nm) < JSON.stringify(cur)) items.set(nm.id, nm);
       }
     }
     addTombs(a); addTombs(b); addItems(a); addItems(b);
-    /* 툼스톤보다 더 새로운 살아있는 항목만 남긴다 (삭제가 기본적으로 우선 → 부활 방지) */
+    /* 같은 id 를 명시적으로 지운 툼스톤(deletedAt)이 북마크 updatedAt 보다 같거나 최신이면 삭제 유지(부활 방지).
+       id 가 다른 옛 툼스톤은 다른 북마크를 지우지 않는다. */
     Object.keys(deleted).forEach(function (id) {
       const it = items.get(id);
       if (!it) return;
       if ((toMs(it.updatedAt) || 0) > deleted[id]) delete deleted[id];
       else items.delete(id);
     });
-    /* 맨 마지막 북마크 1개만 유지: 가장 최근 항목만 남기고 나머지는 툼스톤으로 정리한다.
+    /* 책마다 1개만 유지: 제일 많이 읽은 위치(동률이면 최신 updatedAt)만 남기고 나머지는 툼스톤으로 정리한다.
        (기존에 여러 개가 저장돼 있던 책도 다음 동기화 때 1개로 수렴) */
     const now = Date.now();
     const live = Array.from(items.values());
-    const winner = pickLatestBookmarkItem(live);
+    const winner = pickFurthestBookmarkItem(live);
     const kept = [];
     if (winner) {
       kept.push(winner);
@@ -3551,24 +3666,26 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     let pendingBookmark = false;
     let bookmarks = [];
     if (cloud) {
-      const cloudAt = Date.parse(cloud.updatedAt || '') || 0;
-      const stamp = getCloudStamp(bookId);
-      const localAt = localProg ? (Number(localProg.updatedAt) || 0) : 0;
-      const inSync = !!(localProg && stamp && stamp === cloud.updatedAt);
-      if (!inSync && cloudAt > localAt + 500) {
-        /* 다른 기기(또는 방금 시트에 올라온 기록)가 더 최근 → 진행률만 서버 값으로 맞춘다.
-           북마크는 진행률 시각과 무관하게 아래에서 항상 병합한다. */
+      const cloudProg = progressPosFromCloud(cloud);
+      const localPos = progressPosFromLocal(localProg);
+      /* 진행률도 '제일 많이 읽은 위치' 기준으로 합친다 (같은 위치면 최신 updatedAt).
+         · 다른 기기(서버)가 더 뒤까지 읽었으면 그 자리로 연다 → 오래된 기기가 앞부분으로 되돌리지 않는다
+         · 이 기기가 더 뒤까지 읽었으면 그대로 열고 서버로 올려 맞춘다
+         북마크는 진행률과 무관하게 아래에서 항상 병합한다. */
+      const cloudWins = localPos
+        ? compareReadingPosition(cloudProg, localPos) > 0
+        : progressHasData(cloudProg);
+      if (cloudWins) {
         progress = {
           scrollTop: 0, ratio: clampNum(cloud.scrollRatio, 0, 1), chapterIndex: cloud.chapterIdx,
-          percent: cloud.progressPct, textScale: textScale, anchor: null, updatedAt: cloudAt
+          percent: cloud.progressPct, textScale: textScale, anchor: null, updatedAt: cloudProg.updatedAt || Date.now()
         };
         saveLocalProgress(bookId, progress);
         setCloudStamp(bookId, cloud.updatedAt);
-      } else if (localProg && !inSync) {
-        /* 이 기기의 기록이 더 최근 → 열고 나서 시트로 올려 맞춘다 */
+      } else if (localPos && compareReadingPosition(localPos, cloudProg) > 0) {
         pendingProgress = true;
       }
-      /* 북마크: 로컬 + 서버(최신 목록) 병합 — 스크롤 시각과 무관 */
+      /* 북마크: 로컬 + 서버(최신 목록) 병합 — 제일 많이 읽은 위치 1개 */
       const mr = mergeCloudBookmarks(bookId, parseBookmarkEnvelope(cloud.bookmarksJson));
       bookmarks = mr.merged.items;
       pendingBookmark = mr.needPush;
@@ -3674,8 +3791,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       rec.progressPct = data.percent; rec.chapterIdx = data.chapterIndex; rec.scrollRatio = data.ratio; rec.updatedAt = iso;
       idbPut(rec).catch(function () { });
     }
-    const cb = state.cloudBooks.find(function (b) { return b.id === id; });
-    if (cb) { cb.progressPct = data.percent; cb.chapterIdx = data.chapterIndex; cb.scrollRatio = data.ratio; }
+    /* 서버(cloudBooks)에는 서버가 마지막으로 알려 준 진행률만 보관한다 — 여기서 덮어쓰면
+       '다른 기기가 더 뒤까지 읽었는지' 비교할 기준이 사라진다. 카드 표시는 libraryItems 가 비교한다. */
     if (state.execUrl && state.reader.source === 'cloud' && state.reader.open) scheduleCloudSync(1500);
   }
   function handleBookmarks(list) {
@@ -3702,8 +3819,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       live.push(b);
     }
     const env = { items: [], deleted: Object.assign({}, before.deleted) };
-    /* 리더가 어떤 목록을 넘기더라도 책에는 맨 마지막 북마크 1개만 남긴다 */
-    const winner = pickLatestBookmarkItem(live);
+    /* 리더가 어떤 목록을 넘기더라도 책에는 제일 많이 읽은 위치 북마크 1개만 남긴다 */
+    const winner = pickFurthestBookmarkItem(live);
     if (winner) {
       winner.seq = 1;
       env.items = [winner];
@@ -3755,7 +3872,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     let snap = null;
     if (state.reader.open && state.reader.bookId === id && CEReader.isOpen()) {
       const p = CEReader.progress() || readLocalProgress(id);
-      if (p) snap = { progressPct: p.percent, chapterIdx: p.chapterIndex, scrollRatio: p.ratio };
+      if (p) snap = { progressPct: p.percent, chapterIdx: p.chapterIndex, scrollRatio: p.ratio, updatedAt: p.updatedAt };
     }
     const entry = { skipPull: !!(opts && opts.skipPull), progress: snap };
     if (pendingSyncIds[id]) {
@@ -3782,11 +3899,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       return !!(state.reader.open && state.reader.bookId === id && CEReader.isOpen() && state.reader.source === 'cloud');
     };
     const wasDirty = !!dirtyBookmarks[id];
-    /* 북마크가 바뀐 경우: 올리기 전에 서버 최신 상태를 받아와 양방향 병합한다 */
-    if (wasDirty && !opts.skipPull) await pullCloudListSafe(SYNC_PULL_TIMEOUT_MS);
-
+    const curOpenNow = isCurrent();
+    const progressNow = curOpenNow ? (CEReader.progress() || readLocalProgress(id)) : null;
+    const hasLocalProgress = !!(progressNow || opts.progress);
+    /* 북마크가 바뀌었거나 진행률을 올릴 때: 먼저 서버 최신 상태를 받아와 양방향 병합한다.
+       (진행률도 다른 기기가 더 뒤까지 읽었으면 앞부분으로 덮어쓰지 않도록 최신 서버 위치와 비교) */
+    let pulled = false;
+    if (!opts.skipPull && (wasDirty || hasLocalProgress)) {
+      pulled = await pullCloudListSafe(SYNC_PULL_TIMEOUT_MS);
+    }
     let cloudBook = state.cloudBooks.find(function (b) { return b.id === id; }) || null;
-    if (wasDirty && state.online && cloudBook) {
+    if ((wasDirty || pulled) && state.online && cloudBook) {
       const mr = mergeCloudBookmarks(id, parseBookmarkEnvelope(cloudBook.bookmarksJson));
       if (mr.cloudAdded) toast('다른 기기 북마크를 동기화했어요');
       cloudBook = state.cloudBooks.find(function (b) { return b.id === id; }) || cloudBook;
@@ -3796,16 +3919,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const sendBookmarks = bookmarkStateKey(env) !== bookmarkStateKey(cloudEnv);
     const curOpen = isCurrent();
     const progressData = curOpen ? (CEReader.progress() || readLocalProgress(id)) : null;
-    const payload = { action: 'updateProgress', id: id };
+    let sendPosition = null;
     if (curOpen && progressData) {
-      payload.progressPct = progressData.percent;
-      payload.chapterIdx = progressData.chapterIndex;
-      payload.scrollRatio = progressData.ratio;
+      sendPosition = {
+        chapterIdx: Math.max(0, Math.floor(Number(progressData.chapterIndex) || 0)),
+        scrollRatio: clampNum(progressData.ratio, 0, 1),
+        progressPct: Number(progressData.percent) || 0,
+        updatedAt: toMs(progressData.updatedAt) || Date.now()
+      };
     } else if (opts.progress) {
       /* 리더를 닫기 직전에 잡아 둔 진행률 스냅샷 */
-      payload.progressPct = opts.progress.progressPct;
-      payload.chapterIdx = opts.progress.chapterIdx;
-      payload.scrollRatio = opts.progress.scrollRatio;
+      sendPosition = {
+        chapterIdx: Math.max(0, Math.floor(Number(opts.progress.chapterIdx) || 0)),
+        scrollRatio: clampNum(opts.progress.scrollRatio, 0, 1),
+        progressPct: Number(opts.progress.progressPct) || 0,
+        updatedAt: toMs(opts.progress.updatedAt) || Date.now()
+      };
+    }
+    /* 서버(다른 기기)가 더 뒤까지 읽었으면 앞부분 진행률을 올리지 않는다 — 진행률은 뒷걸음치지 않는다 */
+    let allowProgress = !!sendPosition;
+    if (sendPosition && cloudBook) {
+      const cloudPos = progressPosFromCloud(cloudBook);
+      if (progressHasData(cloudPos) && positionCompare(sendPosition, cloudPos) < 0) allowProgress = false;
+    }
+    const payload = { action: 'updateProgress', id: id };
+    if (allowProgress) {
+      payload.progressPct = sendPosition.progressPct;
+      payload.chapterIdx = sendPosition.chapterIdx;
+      payload.scrollRatio = sendPosition.scrollRatio;
     }
     const hasProgress = payload.progressPct != null;
     if (sendBookmarks) payload.bookmarksJson = serializeBookmarkEnvelope(env);
@@ -3854,12 +3995,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (!id) return;
     const prog = CEReader.progress();
     const payload = { action: 'updateProgress', id: id };
-    if (prog) { payload.progressPct = prog.percent; payload.chapterIdx = prog.chapterIndex; payload.scrollRatio = prog.ratio; }
+    if (prog) {
+      /* 서버(다른 기기)가 더 뒤까지 읽었으면 앞부분 진행률은 보내지 않는다 */
+      const cloudPos = progressPosFromCloud(state.cloudBooks.find(function (b) { return b.id === id; }));
+      const sendPos = {
+        chapterIdx: Math.max(0, Math.floor(Number(prog.chapterIndex) || 0)),
+        scrollRatio: clampNum(prog.ratio, 0, 1),
+        progressPct: Number(prog.percent) || 0
+      };
+      if (!progressHasData(cloudPos) || positionCompare(sendPos, cloudPos) >= 0) {
+        payload.progressPct = prog.percent; payload.chapterIdx = prog.chapterIndex; payload.scrollRatio = prog.ratio;
+      }
+    }
     /* 병합된 최신 북마크 상태(툼스톤 포함)를 keepalive 로 보낸다 */
     const env = currentEnvelopeForSync(id);
     const hasBookmarkState = env.items.length > 0 || Object.keys(env.deleted).length > 0;
     if (dirtyBookmarks[id] || hasBookmarkState) payload.bookmarksJson = serializeBookmarkEnvelope(env);
-    if (payload.bookmarksJson == null && !prog) return;
+    if (payload.bookmarksJson == null && payload.progressPct == null) return;
     try {
       fetch(state.execUrl, {
         method: 'POST', redirect: 'follow', keepalive: true,
@@ -3869,7 +4021,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     } catch (e) { }
   }
   /* 앱으로 돌아올 때(visible · pageshow · online · 🔄) 가볍게 서버 최신 상태를 확인하고
-     다른 기기의 북마크 변경을 즉시 반영한다. */
+     다른 기기의 북마크 변경 · 더 많이 읽은 진행률을 즉시 반영한다. */
   async function refreshFromCloudLight() {
     if (!state.execUrl || state.reader.loading) return false;
     if (document.visibilityState === 'hidden') return false;
@@ -3888,10 +4040,27 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (mr.cloudAdded) externalChange = true;
         if (mr.needPush) anyDirty = true;
       }
+      /* 독서 중이면 다른 기기가 더 뒤까지 읽은 위치(제일 많이 읽은 곳)로 자동 이동 — 뒷걸음질 방지 */
+      let progressJumped = false;
+      if (state.reader.open && state.reader.bookId && state.reader.source === 'cloud' && CEReader.isOpen()) {
+        const rid = state.reader.bookId;
+        const cb = state.cloudBooks.find(function (b) { return b.id === rid; });
+        const cloudPos = progressPosFromCloud(cb);
+        const curPos = progressPosFromLocal(CEReader.progress() || readLocalProgress(rid));
+        if (cb && progressHasData(cloudPos) && (!curPos || positionCompare(cloudPos, curPos) > 0)) {
+          const jumped = CEReader.applyProgress({
+            scrollTop: 0, ratio: clampNum(cb.scrollRatio, 0, 1), chapterIndex: cb.chapterIdx,
+            percent: cb.progressPct, updatedAt: cloudPos.updatedAt || Date.now()
+          });
+          if (jumped) progressJumped = true;
+        }
+      }
       if (!state.reader.open) await refreshLocalBooks();
       if (externalChange) {
-        toast('다른 기기 북마크를 동기화했어요');
+        toast(progressJumped ? '다른 기기 북마크를 동기화했어요 · 더 많이 읽은 위치로 이동' : '다른 기기 북마크를 동기화했어요');
         if (state.reader.open) setBookmarkSyncStatus('ok');
+      } else if (progressJumped) {
+        toast('더 많이 읽은 위치로 이동했어요');
       }
       if (anyDirty) {
         Object.keys(dirtyBookmarks).forEach(function (bid) {
@@ -4092,7 +4261,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       parse: parseBookmarkEnvelope,
       merge: mergeBookmarkEnvelopes,
       serialize: serializeBookmarkEnvelope,
-      stateKey: bookmarkStateKey
+      stateKey: bookmarkStateKey,
+      compare: compareReadingPosition,
+      positionCompare: positionCompare,
+      pick: pickFurthestBookmarkItem
     }
   };
 
