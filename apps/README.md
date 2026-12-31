@@ -72,6 +72,11 @@ LD_LIBRARY_PATH=/workspace/tools/lib/usr/lib/x86_64-linux-gnu \
 python3 e2e_test.py       # Playwright (모바일 390×844 · 데스크톱 1280×720)
 ```
 
+검증 결과 (2026-12-31): **PASS 86 · FAIL 0** — 모바일 390×844(레거시 22개 항목 M01~M69) + 데스크톱 1280×720(D01~D16). 외부 요청 0건, 콘솔·페이지 오류 0건, 가로 넘침 0, 이름 한 줄 고정, 추가·편집·고정·순서·삭제·새로고침 유지·JSON 내보내기/가져오기·초기화 모두 통과. 결과 파일 `shots/e2e_result.json`.
+라이브(`https://bonglag-cyber.github.io/memolove/apps/`) 스모크: 18개 앱·22개 타일·태백은하수체 로드·오류 0·페이지 외 요청 0건, 라이브 HTML SHA-256 `fb43adbf…a3e4974`.
+
+미리보기: `/workspace/downloads/apps_preview_mobile.png`(기본 화면) · `/workspace/downloads/apps_preview_add.png`(앱 추가 시트).
+
 파일:
 
 ```
