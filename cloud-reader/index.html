@@ -340,6 +340,7 @@ body.tts-open #toast { bottom: 92px; }
 .sheet-title { font-size: .92rem; color: var(--ink); }
 .sheet-count { color: var(--sub); font-size: .74rem; margin-left: 2px; }
 .sheet-book { margin-top: 5px; font-size: .66rem; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bm-policy { margin-top: 4px; font-size: .64rem; line-height: 1.2; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sheet-close { position: absolute; right: 6px; top: 5px; width: 46px; height: 46px; color: var(--sub); font-size: .95rem; }
 .sheet-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -581,6 +582,7 @@ body.tts-open #toast { bottom: 92px; }
   <section id="bmSheet" class="sheet" hidden role="dialog" aria-label="북마크">
     <header class="sheet-head">
       <div class="sheet-title">북마크 <span id="bmSheetCount" class="sheet-count">0</span></div>
+      <div class="bm-policy">마지막 북마크 1개만 저장돼요</div>
       <button class="sheet-close" type="button" data-close aria-label="닫기">✕</button>
     </header>
     <div class="bm-add-wrap">
@@ -1576,19 +1578,31 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       updatedAt: updated
     };
   }
-  function normalizeBookmarks(list) {
-    const out = [], seen = {};
-    let nextSeqNo = 1;
-    for (let i = 0; i < (list || []).length; i++) {
-      const b = cleanBookmark(list[i]);
-      if (!b || seen[b.id]) continue;
-      if (!b.seq) b.seq = nextSeqNo;
-      nextSeqNo = Math.max(nextSeqNo, b.seq + 1);
-      seen[b.id] = true;
-      out.push(b);
+  /* 이 책에는 맨 마지막 북마크 1개만 남긴다.
+     updatedAt(없으면 createdAt) → seq → 배열 순서(맨 마지막) 순으로 가장 최근 항목을 고른다. */
+  function latestBookmarkRaw(list) {
+    let best = null, bestUpd = -1, bestCreated = -1, bestSeq = -1, bestIdx = -1;
+    const arr = list || [];
+    for (let i = 0; i < arr.length; i++) {
+      const raw = arr[i];
+      if (!raw || typeof raw !== 'object' || raw.deleted === true) continue;
+      const upd = Number(raw.updatedAt) || Number(raw.createdAt) || 0;
+      const created = Number(raw.createdAt) || 0;
+      const seq = Math.max(0, Math.floor(Number(raw.seq) || 0));
+      if (!best || upd > bestUpd ||
+          (upd === bestUpd && (created > bestCreated ||
+            (created === bestCreated && (seq > bestSeq || (seq === bestSeq && i > bestIdx)))))) {
+        best = raw; bestUpd = upd; bestCreated = created; bestSeq = seq; bestIdx = i;
+      }
     }
-    out.sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
-    return out;
+    return best;
+  }
+  function normalizeBookmarks(list) {
+    const best = latestBookmarkRaw(list);
+    const b = cleanBookmark(best);
+    if (!b) return [];
+    b.seq = 1; /* 마지막 북마크 1개만 유지하므로 번호는 항상 1 */
+    return [b];
   }
   function bookmarkSignature(list) {
     return (list || []).map(function (b) {
@@ -1640,9 +1654,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (!book || status !== 'ready') { toast('이북을 펼치는 중이에요'); return null; }
     const y = Math.round(scrollY());
     const dup = bookmarks.find(function (b) { return Math.abs(bookmarkTargetY(b) - y) < BM_SAME_PX; });
-    if (dup) { toast('이미 저장된 곳이에요 · 북마크 ' + bookmarks.length + '개'); return null; }
-    const seq = nextSeq();
-    const id = 'bm-' + bookId + '-' + seq + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    if (dup) { toast('이미 저장된 곳이에요 · 마지막 북마크 1개'); return null; }
+    const seq = 1; /* 마지막 북마크 1개만 저장하므로 번호는 항상 1 */
+    const id = 'bm-' + bookId + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const info = bookmarkAnchorInfo(y);
     const max = maxScroll();
     const now = Date.now();
@@ -1652,11 +1666,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       chapterIndex: info.chapterIndex, chapterTitle: info.chapterTitle,
       snippet: info.snippet, percent: info.percent, anchor: info.anchor, createdAt: now, updatedAt: now
     };
-    bookmarks.push(bm);
+    /* 새 북마크를 찍으면 이전 북마크는 대체된다 — 책마다 맨 마지막 1개만 유지 */
+    bookmarks = [bm];
     persistBookmarks();
     renderBookmarkUi({ highlightId: bm.id, scrollToId: bm.id });
     updateBmAddHint();
-    toast('북마크 저장됨 (' + bookmarks.length + '개) · ' + bm.chapterTitle);
+    toast('마지막 북마크로 저장됨 · ' + bm.chapterTitle);
     return bm;
   }
   function jumpToBookmark(id) {
@@ -3012,6 +3027,27 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     return env;
   }
+  function bmUpdatedTime(it) {
+    return toMs(it && it.updatedAt) || toMs(it && it.createdAt) || 0;
+  }
+  /* 이 책에서 남길 맨 마지막 북마크 1개를 고른다.
+     updatedAt(없으면 createdAt) → createdAt → seq(저장 순서) → id 순으로 결정적이라 기기마다 같게 수렴한다. */
+  function pickLatestBookmarkItem(list) {
+    let best = null;
+    for (let i = 0; i < (list || []).length; i++) {
+      const it = list[i];
+      if (!it) continue;
+      if (!best) { best = it; continue; }
+      const du = bmUpdatedTime(it) - bmUpdatedTime(best);
+      if (du) { if (du > 0) best = it; continue; }
+      const dc = (toMs(it.createdAt) || 0) - (toMs(best.createdAt) || 0);
+      if (dc) { if (dc > 0) best = it; continue; }
+      const ds = (Number(it.seq) || 0) - (Number(best.seq) || 0);
+      if (ds) { if (ds > 0) best = it; continue; }
+      if (String(it.id).localeCompare(String(best.id)) > 0) best = it;
+    }
+    return best;
+  }
   function mergeBookmarkEnvelopes(a, b) {
     const items = new Map();
     const deleted = {};
@@ -3046,38 +3082,22 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if ((toMs(it.updatedAt) || 0) > deleted[id]) delete deleted[id];
       else items.delete(id);
     });
-    /* 같은 위치 중복 제거: 더 최근 항목을 남기고 나머지는 툼스톤으로 */
+    /* 맨 마지막 북마크 1개만 유지: 가장 최근 항목만 남기고 나머지는 툼스톤으로 정리한다.
+       (기존에 여러 개가 저장돼 있던 책도 다음 동기화 때 1개로 수렴) */
     const now = Date.now();
     const live = Array.from(items.values());
-    live.sort(function (x, y) {
-      const d = (toMs(y.updatedAt) || 0) - (toMs(x.updatedAt) || 0);
-      if (d) return d;
-      const c = (toMs(y.createdAt) || 0) - (toMs(x.createdAt) || 0);
-      if (c) return c;
-      return String(x.id).localeCompare(String(y.id));
-    });
-    const byLoc = new Map();
+    const winner = pickLatestBookmarkItem(live);
     const kept = [];
-    for (let i = 0; i < live.length; i++) {
-      const it = live[i];
-      const lk = bmLocKey(it);
-      if (lk && byLoc.has(lk)) {
+    if (winner) {
+      kept.push(winner);
+      for (let i = 0; i < live.length; i++) {
+        const it = live[i];
+        if (it === winner) continue;
         const ts = Math.max(now, toMs(it.updatedAt) || 0, toMs(it.createdAt) || 0);
         deleted[it.id] = Math.max(deleted[it.id] || 0, ts);
-        continue;
       }
-      if (lk) byLoc.set(lk, it.id);
-      kept.push(it);
+      winner.seq = 1;
     }
-    /* 번호(seq)는 만든 시각 순으로 1..N — 기기마다 같게 정해진다 */
-    kept.sort(function (x, y) {
-      const cx = toMs(x.createdAt) || 0, cy = toMs(y.createdAt) || 0;
-      if (cx !== cy) return cx - cy;
-      const sx = Number(x.seq) || 0, sy = Number(y.seq) || 0;
-      if (sx !== sy) return sx - sy;
-      return String(x.id).localeCompare(String(y.id));
-    });
-    for (let i = 0; i < kept.length; i++) kept[i].seq = i + 1;
     return { items: kept, deleted: deleted };
   }
   function bookmarkLiveKey(env) {
@@ -3212,6 +3232,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (needPush) dirtyBookmarks[id] = true;
     else dirtyBookmarks[id] = false;
     return { merged: merged, localChanged: mergedKey !== localKey, visibleChanged: visibleChanged, cloudAdded: cloudAdded, needPush: needPush };
+  }
+  /* 클라우드에 올리지 않는 이 기기 전용 책도 옛 다중 북마크를 맨 마지막 1개로 정리한다 */
+  function collapseLocalBookmarksOnly(id) {
+    const localEnv = readLocalBookmarkEnvelope(id);
+    const merged = mergeBookmarkEnvelopes(localEnv, { items: [], deleted: {} });
+    if (bookmarkStateKey(merged) !== bookmarkStateKey(localEnv) || JSON.stringify(merged.items) !== JSON.stringify(localEnv.items)) {
+      saveLocalBookmarkEnvelope(id, merged);
+      const rec = state.localBooks.find(function (r) { return r.id === id; });
+      if (rec) { rec.bookmarksJson = JSON.stringify(merged.items); idbPut(rec).catch(function () { }); }
+    }
+    return merged.items;
   }
   function setBookmarkSyncStatus(kind) {
     if (!state.reader.open) return;
@@ -3516,7 +3547,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (localProg && typeof localProg.textScale === 'number' && localProg.textScale > 0) textScale = localProg.textScale;
     let pendingProgress = false;
     let pendingBookmark = false;
-    let bookmarks = readLocalBookmarkEnvelope(bookId).items;
+    let bookmarks = [];
     if (cloud) {
       const cloudAt = Date.parse(cloud.updatedAt || '') || 0;
       const stamp = getCloudStamp(bookId);
@@ -3539,6 +3570,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const mr = mergeCloudBookmarks(bookId, parseBookmarkEnvelope(cloud.bookmarksJson));
       bookmarks = mr.merged.items;
       pendingBookmark = mr.needPush;
+    } else {
+      bookmarks = collapseLocalBookmarksOnly(bookId);
     }
     state.reader.pendingSync = pendingProgress || pendingBookmark;
     state.reader.pendingBookmarkSync = pendingBookmark;
@@ -3666,15 +3699,28 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       b.updatedAt = (prev && toMs(prev.updatedAt)) || toMs(raw.updatedAt) || toMs(raw.createdAt) || now;
       live.push(b);
     }
-    const env = { items: live, deleted: Object.assign({}, before.deleted) };
+    const env = { items: [], deleted: Object.assign({}, before.deleted) };
+    /* 리더가 어떤 목록을 넘기더라도 책에는 맨 마지막 북마크 1개만 남긴다 */
+    const winner = pickLatestBookmarkItem(live);
+    if (winner) {
+      winner.seq = 1;
+      env.items = [winner];
+      for (let i = 0; i < live.length; i++) {
+        const it = live[i];
+        if (it === winner) continue;
+        const ts = Math.max(now, toMs(it.updatedAt) || 0, toMs(it.createdAt) || 0);
+        env.deleted[it.id] = Math.max(env.deleted[it.id] || 0, ts);
+      }
+    }
     before.items.forEach(function (b) {
-      if (seen[b.id]) return;
+      if (winner && b.id === winner.id) return;
       const ts = Math.max(now, toMs(b.updatedAt) || 0, toMs(b.createdAt) || 0);
       env.deleted[b.id] = Math.max(env.deleted[b.id] || 0, ts);
     });
-    Object.keys(seen).forEach(function (bid) { if (hasOwn(env.deleted, bid)) delete env.deleted[bid]; });
+    if (winner) delete env.deleted[winner.id];
+    else Object.keys(seen).forEach(function (bid) { if (hasOwn(env.deleted, bid)) delete env.deleted[bid]; });
     saveLocalBookmarkEnvelope(id, env);
-    const json = JSON.stringify(live);
+    const json = JSON.stringify(env.items);
     const rec = state.localBooks.find(function (r) { return r.id === id; });
     if (rec) { rec.bookmarksJson = json; idbPut(rec).catch(function () { }); }
     if (state.execUrl && state.reader.source === 'cloud' && state.reader.bookId === id) {
