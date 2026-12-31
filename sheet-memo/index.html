@@ -492,7 +492,7 @@
 <div class="modal-backdrop" id="deleteModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <h2 id="deleteModalTitle">🔒 삭제 확인</h2>
-    <p>이 메모를 삭제하려면 삭제 비밀번호를 입력해 주세요. 삭제 비밀번호는 <b>1004</b>로 고정되어 있어요. 삭제한 메모는 되돌릴 수 없어요.</p>
+    <p>이 메모를 삭제하려면 삭제 비밀번호를 입력해 주세요. 삭제한 메모는 되돌릴 수 없어요.</p>
     <div id="deleteTarget" class="delete-target" hidden></div>
     <label for="deletePwInput">삭제 비밀번호</label>
     <input type="password" id="deletePwInput" class="field" placeholder="삭제 비밀번호" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
@@ -514,7 +514,7 @@
   var DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzluOjQHdrbYvxfrht1EIy_mU9A9htgibXacmLnl1XSRDNaRWXb4x0CuENcAciIwGb5QA/exec';
   var LEGACY_KEY_URL = 'sheetMemo.execUrl.v1'; // 예전 버전이 저장하던 /exec 주소(지금은 쓰지 않고 지운다)
   var KEY_DELETE_PW = 'sheetMemo.deletePwHash.v1'; // 예전 버전의 삭제 비밀번호 해시(지금은 쓰지 않고 지운다)
-  // 삭제 비밀번호는 1004 고정. 화면에서는 SHA-256 해시로 확인하고, 입력값을 서버에도 보내 이중 확인한다.
+  // 삭제 비밀번호는 고정값. 화면에서는 SHA-256 해시로 확인하고, 입력값을 서버에도 보내 이중 확인한다.
   var FIXED_DELETE_PW_SHA256 = '75992a5ac67ff644d3063976c2effd10bdd93fcc109798e3d5c1acf2e530d01a';
   var MAX_TOTAL_BYTES = 10 * 1024 * 1024; // Apps Script 1회 POST 권장 상한 약 10MB
   var MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -840,7 +840,7 @@
     var delBtn = el('button', 'btn small danger', '🗑 삭제');
     delBtn.type = 'button';
     delBtn.addEventListener('click', function () {
-      // 삭제 비밀번호(1004 고정) 확인 모달을 띄운다
+      // 삭제 비밀번호 확인 모달을 띄운다
       openDeleteModal(m.id, true);
     });
     actions.appendChild(delBtn);
@@ -1163,7 +1163,7 @@
     try { localStorage.removeItem(KEY_DELETE_PW); } catch (e) {}
   }
 
-  // 삭제 비밀번호는 1004 고정: 설정·변경·해제 없이 삭제할 때 항상 확인한다.
+  // 삭제 비밀번호는 고정값: 설정·변경·해제 없이 삭제할 때 항상 확인한다.
   function checkDeletePassword(pw) {
     return sha256Hex(String(pw == null ? '' : pw)).then(function (h) { return h === FIXED_DELETE_PW_SHA256; });
   }
@@ -1197,7 +1197,7 @@
     } else {
       box.hidden = true;
     }
-    setDeleteModalStatus('삭제 비밀번호(1004 고정)를 입력해 주세요.', '');
+    setDeleteModalStatus('삭제 비밀번호를 입력해 주세요.', '');
     els.deleteModal.hidden = false;
     setTimeout(function () { try { els.deletePwInput.focus(); } catch (e) {} }, 60);
   }
