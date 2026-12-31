@@ -112,6 +112,20 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #todayBtn { background: var(--today); color: var(--today-ink); border-color: transparent; padding: 0 13px; }
 #todayBtn:active { background: var(--olive-deep); }
 #modeBtn[aria-pressed="true"] { background: rgba(43, 74, 36, .16); border-color: rgba(43, 74, 36, .35); }
+#geoBtn { gap: 2px; padding: 0 9px; font-size: 12.5px; }
+#geoBtn .geo-ico { font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; font-size: 11px; line-height: 1; }
+#geoBtn .geo-txt { line-height: 1; }
+#geoBtn.locating .geo-ico, #geoBtn.fetching .geo-ico { animation: geoPulse 1.1s ease-in-out infinite; }
+@keyframes geoPulse { 50% { opacity: .3; } }
+@media (max-width: 420px) {
+  #hdr { gap: 4px; }
+  #hdrLeft { gap: 3px; }
+  #hdrRight { gap: 4px; }
+  .nav { width: 34px; height: 34px; font-size: 21px; }
+  #todayBtn { padding: 0 10px; }
+  #modeBtn { padding: 0 9px; }
+  #geoBtn { padding: 0 8px; font-size: 12px; }
+}
 
 /* ───────── weekdays ───────── */
 #weekRow {
@@ -223,6 +237,29 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .tag.term { color: var(--term); background: var(--term-bg); }
 .tag.mem { color: var(--memo); background: transparent; padding: 0 2px; }
 
+/* 날씨 (칸) — 모바일은 아이콘+최고°, 넓은 화면은 아이콘+최고/최저° */
+.wx {
+  display: inline-flex; align-items: center; gap: 1px;
+  margin-top: 1px; padding-left: 2px;
+  max-width: 100%;
+  font-size: clamp(9.5px, 2.65vw, 12px);
+  line-height: 1.1;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+.wx-ico { font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; font-size: .96em; line-height: 1; }
+.wx-max { color: #9c432f; }
+.wx-sep { color: var(--ink-faint); display: none; }
+.wx-min { color: #3f5f86; display: none; }
+.cell.other .wx { display: none; }
+#app.brief .wx { display: none; }
+
+/* 날씨 (상세 카드) */
+.wx-s-ico { font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; font-size: 15px; line-height: 1; }
+.wx-hi { color: #9c432f; }
+.wx-lo { color: #3f5f86; }
+
 /* 간략 모드 */
 #app.brief .lun, #app.brief .tag.term, #app.brief .tag.mem { display: none; }
 #app.brief .num { font-size: clamp(28px, 7.2vw, 38px); }
@@ -293,6 +330,20 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   background: rgba(43, 74, 36, .12); border-radius: 6px; padding: 1px 6px 2px; margin-left: 4px;
 }
 
+/* ───────── toast ───────── */
+#toast {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60;
+  transform: translate(-50%, 8px);
+  max-width: calc(100vw - 28px);
+  padding: 9px 15px 10px; border-radius: 999px;
+  background: rgba(43, 74, 36, .94); color: #f4f7ea;
+  font-size: 13px; line-height: 1.3; text-align: center;
+  box-shadow: 0 8px 22px rgba(20, 34, 16, .32);
+  opacity: 0; pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
 /* ───────── picker ───────── */
 #picker {
   position: fixed; inset: 0; z-index: 40;
@@ -341,6 +392,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   .cell { padding: 10px 12px 9px 13px; border-radius: 15px; }
   .num { min-width: 1.6em; }
   .tags { gap: 2px; padding-top: 4px; }
+  .wx { position: absolute; top: 10px; right: 12px; margin: 0; padding: 0; gap: 2px; font-size: 12.5px; }
+  .wx-sep, .wx-min { display: inline; }
   #sheet {
     left: 50%; right: auto; bottom: 26px;
     width: min(440px, 92vw);
@@ -350,6 +403,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   }
   #sheet.show { transform: translate(-50%, 0); }
   .srow { grid-template-columns: 84px minmax(0, 1fr); padding: 9px 2px; }
+}
+@media (min-width: 900px) {
+  /* 넓은 화면에서는 라벨을 한 줄로 나란히 두어 낮은 칸에서도 잘리지 않게 */
+  .tags { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 2px 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #grid.slide-l, #grid.slide-r { animation: none; }
@@ -369,6 +426,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
       <button type="button" id="nextBtn" class="nav" aria-label="다음 달">›</button>
     </div>
     <div id="hdrRight">
+      <button type="button" id="geoBtn" class="pill" aria-label="위치·날씨 새로고침"><span class="geo-ico" aria-hidden="true">📍</span><span class="geo-txt" id="geoTxt">전주</span></button>
       <button type="button" id="todayBtn" class="pill" aria-label="오늘로 이동">오늘</button>
       <button type="button" id="modeBtn" class="pill" aria-pressed="false" aria-label="간략·상세 보기 전환">상세</button>
     </div>
@@ -408,6 +466,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
     <div class="pfoot"><button type="button" id="pickClose">닫기</button></div>
   </div>
 </div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -761,6 +821,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   var pickPrevY = document.getElementById('pickPrevY');
   var pickNextY = document.getElementById('pickNextY');
   var pickClose = document.getElementById('pickClose');
+  var geoBtn = document.getElementById('geoBtn');
+  var geoTxt = document.getElementById('geoTxt');
+  var toastEl = document.getElementById('toast');
 
   var view = { y: TODAY.y, m: TODAY.m };
   var pickState = { y: TODAY.y, open: false };
@@ -768,6 +831,215 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   var mode = 'detail';
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  /* ══════════════════ 날씨 (GPS + Open-Meteo) ══════════════════
+     · 위치: 브라우저 GPS(navigator.geolocation) 1회 요청 → 실패/거부/오프라인 시
+       마지막 성공 위치(localStorage) 또는 전주 기본 좌표(35.8242, 127.1480).
+     · 날씨: Open-Meteo Forecast API 1회 요청(키 없음, CORS *) — 지난 31일 ~ 앞 16일.
+       좌표는 소수 둘째 자리(약 1km)로 반올림해 보내고, 좌표는 화면에 표시하지 않는다.
+     · 캐시: localStorage 1시간 TTL(같은 날 기준), 실패 시 기존 캐시 유지. */
+  var GEO_DEFAULT = { lat: 35.8242, lon: 127.1480 };
+  var LS_GEO = 'memolove.cal.geo.v1';
+  var LS_WX = 'memolove.cal.wx.v1';
+  var WX_TTL = 3600000;
+  var WX_TIMEOUT = 8000;
+  var WX_API = 'https://api.open-meteo.com/v1/forecast';
+
+  // WMO weather_code → [한국어 설명, 아이콘]
+  var WMO = {
+    0: ['맑음', '☀️'], 1: ['구름조금', '🌤️'], 2: ['구름많음', '⛅'], 3: ['흐림', '☁️'],
+    45: ['안개', '🌫️'], 48: ['짙은 안개', '🌫️'],
+    51: ['이슬비', '🌦️'], 53: ['이슬비', '🌦️'], 55: ['이슬비', '🌦️'],
+    56: ['어는 이슬비', '🌧️'], 57: ['어는 이슬비', '🌧️'],
+    61: ['약한 비', '🌧️'], 63: ['비', '🌧️'], 65: ['강한 비', '🌧️'],
+    66: ['어는 비', '🌧️'], 67: ['어는 비', '🌧️'],
+    71: ['약한 눈', '❄️'], 73: ['눈', '❄️'], 75: ['많은 눈', '❄️'], 77: ['싸락눈', '❄️'],
+    80: ['약한 소나기', '🌦️'], 81: ['소나기', '🌦️'], 82: ['강한 소나기', '⛈️'],
+    85: ['소낙눈', '🌨️'], 86: ['소낙눈', '🌨️'],
+    95: ['뇌우', '⛈️'], 96: ['뇌우·우박', '⛈️'], 99: ['뇌우·우박', '⛈️']
+  };
+  function wmoInfo(code) {
+    if (code === null || code === undefined || code === '' || !isFinite(Number(code))) return null;
+    return WMO[Number(code)] || ['날씨', '🌥️'];
+  }
+  function fmtTemp(v) { return Math.round(v) + '°'; }
+  function tempWords(v) {
+    var n = Math.round(v);
+    if (n < 0) return '영하 ' + (-n) + '도';
+    return n + '도';
+  }
+  function round2(v) { return Math.round(v * 100) / 100; }
+  function coordKey(lat, lon) { return round2(lat).toFixed(2) + ',' + round2(lon).toFixed(2); }
+  function lsGet(k) { try { var s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  var geo = { lat: GEO_DEFAULT.lat, lon: GEO_DEFAULT.lon, isDefault: true, ts: 0 };
+  var geoTok = 0, geoBusy = false;
+  var wxMap = {}, wxKey = null, wxStamp = 0, wxDay = '';
+  var wxReq = null;
+
+  var toastTimer = null;
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2800);
+  }
+
+  function updateGeoBadge() {
+    if (!geoBtn) return;
+    var t = geo.isDefault ? '전주' : '현위치';
+    if (geoTxt.textContent !== t) geoTxt.textContent = t;
+    geoBtn.classList.toggle('locating', geoBusy);
+    geoBtn.classList.toggle('fetching', !!wxReq);
+    geoBtn.setAttribute('aria-label', '위치·날씨 새로고침 — ' + (geo.isDefault ? '기본 위치 전주' : '현위치') + ' 기준');
+    geoBtn.title = geo.isDefault ? '기본 위치 전주 기준 · 탭하면 현위치로 갱신' : '현위치 기준 · 탭하면 새로고침';
+  }
+
+  function buildWxMap(daily) {
+    var map = {};
+    if (!daily || !daily.time || !daily.time.length) return map;
+    for (var i = 0; i < daily.time.length; i++) {
+      var code = daily.weather_code ? daily.weather_code[i] : null;
+      var tmax = daily.temperature_2m_max ? daily.temperature_2m_max[i] : null;
+      var tmin = daily.temperature_2m_min ? daily.temperature_2m_min[i] : null;
+      var pp = daily.precipitation_probability_max ? daily.precipitation_probability_max[i] : null;
+      if (code === null && tmax === null && tmin === null && pp === null) continue;
+      if (!daily.time[i]) continue;
+      map[daily.time[i]] = {
+        code: (code === undefined) ? null : code,
+        tmax: (tmax === undefined) ? null : tmax,
+        tmin: (tmin === undefined) ? null : tmin,
+        pp: (pp === undefined) ? null : pp
+      };
+    }
+    return map;
+  }
+  function wxOf(y, m, d) { return wxMap[iso(y, m, d)] || null; }
+
+  function applyCache(rec, fromNetwork) {
+    if (!rec || !rec.daily) return;
+    if (wxStamp === rec.ts && wxKey === rec.key && wxDay === (rec.day || '')) return;
+    var map = buildWxMap(rec.daily);
+    if (!Object.keys(map).length) return;
+    wxMap = map; wxKey = rec.key; wxStamp = rec.ts || 0; wxDay = rec.day || '';
+    renderMonth(0);
+    if (sheetOpen && sheetIso) {
+      var p = sheetIso.split('-');
+      if (p.length === 3) fillSheet(+p[0], +p[1], +p[2]);
+    }
+  }
+
+  function wxBusy() { updateGeoBadge(); }
+
+  function loadWeather(opts) {
+    opts = opts || {};
+    var key = coordKey(geo.lat, geo.lon);
+    var cache = lsGet(LS_WX);
+    if (cache && cache.key === key && cache.daily) applyCache(cache, false);
+    var fresh = !!(cache && cache.key === key && cache.daily && cache.day === TODAY_ISO && (Date.now() - (cache.ts || 0)) < WX_TTL);
+    if (fresh && !opts.force && wxKey === key) return;
+    if (wxReq && wxReq.key === key && !opts.force) return;
+    if (wxReq && wxReq.ctrl) { try { wxReq.ctrl.abort(); } catch (e) {} }
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var req = { key: key, ctrl: ctrl };
+    wxReq = req;
+    wxBusy();
+    var lat = round2(geo.lat), lon = round2(geo.lon);
+    var url = WX_API + '?latitude=' + lat + '&longitude=' + lon +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+      '&timezone=Asia%2FSeoul&past_days=31&forecast_days=16';
+    var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, WX_TIMEOUT);
+    fetch(url, ctrl ? { signal: ctrl.signal } : {}).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      clearTimeout(timer);
+      if (wxReq !== req) return;
+      var daily = data && data.daily;
+      if (!daily || !daily.time || !daily.time.length) {
+        wxReq = null; wxBusy();
+        if (opts.manual) toast('날씨를 불러오지 못했어요. 잠시 후 다시 시도해 주세요');
+        return;
+      }
+      wxReq = null; wxBusy();
+      var rec = {
+        key: key, lat: lat, lon: lon, ts: Date.now(), day: TODAY_ISO,
+        daily: {
+          time: daily.time,
+          weather_code: daily.weather_code || [],
+          temperature_2m_max: daily.temperature_2m_max || [],
+          temperature_2m_min: daily.temperature_2m_min || [],
+          precipitation_probability_max: daily.precipitation_probability_max || []
+        }
+      };
+      lsSet(LS_WX, rec);
+      if (coordKey(geo.lat, geo.lon) === key) applyCache(rec, true);
+      if (opts.manual) toast('날씨를 새로 불러왔어요');
+    }).catch(function () {
+      clearTimeout(timer);
+      if (wxReq !== req) return; // 새 요청으로 교체됨
+      wxReq = null; wxBusy();
+      if (opts.manual) toast('날씨를 불러오지 못했어요. 잠시 후 다시 시도해 주세요');
+    });
+  }
+
+  function geoFail(err, manual) {
+    var denied = !!(err && err.code === 1);
+    if (manual) {
+      var where = geo.isDefault ? '전주(기본)' : '마지막 위치';
+      toast(denied ? '위치 권한이 꺼져 있어 ' + where + '로 보여 드려요' : '현재 위치를 확인하지 못해 ' + where + '로 보여 드려요');
+    }
+    loadWeather({ force: false, manual: false });
+  }
+
+  function requestGeo(opts) {
+    opts = opts || {};
+    var manual = !!opts.manual;
+    if (!navigator.geolocation) { geoBusy = false; updateGeoBadge(); geoFail(null, manual); return; }
+    var my = ++geoTok;
+    geoBusy = true; updateGeoBadge();
+    function settle() {
+      if (my !== geoTok) return false;
+      geoBusy = false; updateGeoBadge();
+      return true;
+    }
+    try {
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        if (!settle()) return;
+        var lat = pos && pos.coords ? pos.coords.latitude : NaN;
+        var lon = pos && pos.coords ? pos.coords.longitude : NaN;
+        if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) { geoFail(null, manual); return; }
+        var oldKey = coordKey(geo.lat, geo.lon);
+        var newKey = coordKey(lat, lon);
+        var changed = newKey !== oldKey || geo.isDefault;
+        geo = { lat: lat, lon: lon, isDefault: false, ts: Date.now() };
+        lsSet(LS_GEO, { lat: lat, lon: lon, ts: geo.ts });
+        if (changed && wxKey !== newKey) { wxMap = {}; wxKey = null; wxStamp = 0; wxDay = ''; renderMonth(0); }
+        updateGeoBadge();
+        if (manual && changed) toast('현위치 기준으로 날씨를 불러와요');
+        loadWeather({ force: manual || changed, manual: manual });
+      }, function (err) {
+        if (!settle()) return;
+        geoFail(err, manual);
+      }, { enableHighAccuracy: false, timeout: 7000, maximumAge: 600000 });
+    } catch (e) {
+      if (settle()) geoFail(e, manual);
+    }
+  }
+
+  function initWeather() {
+    var saved = lsGet(LS_GEO);
+    if (saved && isFinite(saved.lat) && isFinite(saved.lon)) {
+      geo = { lat: +saved.lat, lon: +saved.lon, isDefault: false, ts: saved.ts || 0 };
+    }
+    updateGeoBadge();
+    var cache = lsGet(LS_WX);
+    if (cache && cache.key === coordKey(geo.lat, geo.lon) && cache.daily) applyCache(cache, false);
+    requestGeo({ manual: false });
+  }
 
   function lunarLabel(lk) {
     if (!lk) return '';
@@ -779,7 +1051,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
     var hol = holidayOf(y, m, d);
     var term = SOLAR_TERMS[iso(y, m, d)] || null;
     var mem = memorialsOf(y, m, d, lk);
-    return { lk: lk, hol: hol, term: term, mem: mem };
+    var wx = wxOf(y, m, d);
+    return { lk: lk, hol: hol, term: term, mem: mem, wx: wx };
   }
 
   function renderMonth(animDir) {
@@ -813,6 +1086,14 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
       if (k.hol) aria += ', ' + (k.hol.kind === 'substitute' ? '대체공휴일 ' + k.hol.replaces + ' 대체' : k.hol.name);
       if (k.term) aria += ', 절기 ' + k.term[0];
       if (k.mem.length) aria += ', ' + k.mem.join(' ');
+      var kwi = k.wx ? wmoInfo(k.wx.code) : null;
+      if (k.wx) {
+        var wAria = [];
+        if (kwi) wAria.push(kwi[0]);
+        if (k.wx.tmax != null) wAria.push('최고 ' + tempWords(k.wx.tmax));
+        if (k.wx.tmin != null) wAria.push('최저 ' + tempWords(k.wx.tmin));
+        if (wAria.length) aria += ', 날씨 ' + wAria.join(' ');
+      }
       if (isToday) aria += ', 오늘';
 
       var parts = ['<button type="button" class="' + cls.join(' ') + '" role="gridcell" data-y="' + dt.y + '" data-m="' + dt.m + '" data-d="' + dt.d + '" aria-label="' + esc(aria) + '">'];
@@ -820,6 +1101,14 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
       if (k.lk) {
         var lcls = 'lun' + (k.lk.day === 1 ? ' first' : k.lk.day === 15 ? ' half' : '');
         parts.push('<span class="' + lcls + '">' + (k.lk.leap ? '<span class="leap">윤</span>' : '') + k.lk.month + '.' + pad2(k.lk.day) + '</span>');
+      }
+      if (k.wx && (kwi || k.wx.tmax != null || k.wx.tmin != null)) {
+        var wp = ['<span class="wx"' + (k.wx.code != null ? ' data-code="' + k.wx.code + '"' : '') + '>'];
+        if (kwi) wp.push('<span class="wx-ico" aria-hidden="true">' + kwi[1] + '</span>');
+        if (k.wx.tmax != null) wp.push('<span class="wx-max">' + fmtTemp(k.wx.tmax) + '</span>');
+        if (k.wx.tmin != null) wp.push('<span class="wx-sep">/</span><span class="wx-min">' + fmtTemp(k.wx.tmin) + '</span>');
+        wp.push('</span>');
+        parts.push(wp.join(''));
       }
       var tags = [];
       if (k.hol) {
@@ -866,17 +1155,16 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
     return (-diff) + '일 전 (D+' + (-diff) + ')';
   }
 
-  function openSheet(y, m, d) {
-    sheetIso = iso(y, m, d);
+  function fillSheet(y, m, d) {
     var dow = new Date(y, m - 1, d).getDay();
     var lk = lunarOf(y, m, d);
     var hol = holidayOf(y, m, d);
-    var term = SOLAR_TERMS[sheetIso] || null;
+    var term = SOLAR_TERMS[iso(y, m, d)] || null;
     var mem = memorialsOf(y, m, d, lk);
     var gY = yearGanji(lk ? lk.year : y);
     var gM = monthGanji(y, m, d, lk ? lk.year : y);
     var gD = dayGanji(y, m, d);
-    var isToday = sheetIso === TODAY_ISO;
+    var isToday = iso(y, m, d) === TODAY_ISO;
 
     sheetDate.textContent = y + '년 ' + m + '월 ' + d + '일' + (isToday ? ' · 오늘' : '');
     sheetWeek.textContent = WEEK_FULL[dow] + ' · ' + ddayText(dayNum(y, m, d));
@@ -903,6 +1191,24 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
     }
     // 간지
     rows.push(['간지', esc(gY.name + '년(' + gY.zodiac + '띠) · ' + gM.name + '월 · ' + gD.name + '일')]);
+    // 날씨 (Open-Meteo 범위 안일 때만)
+    var w = wxOf(y, m, d);
+    if (w) {
+      var wi = wmoInfo(w.code);
+      var wt = [];
+      if (wi) wt.push('<span class="wx-s-ico" aria-hidden="true">' + wi[1] + '</span> <span class="wx-desc">' + esc(wi[0]) + '</span>');
+      if (w.tmin != null || w.tmax != null) {
+        var wr = [];
+        if (w.tmin != null) wr.push('최저 <span class="wx-lo">' + fmtTemp(w.tmin) + 'C</span>');
+        if (w.tmax != null) wr.push('최고 <span class="wx-hi">' + fmtTemp(w.tmax) + 'C</span>');
+        wt.push(wr.join(' ~ '));
+      }
+      if (w.pp != null && (wi || w.tmin != null || w.tmax != null)) wt.push('강수확률 ' + Math.round(w.pp) + '%');
+      if (wt.length && (wi || w.tmin != null || w.tmax != null)) {
+        wt.push('<span class="muted">' + (geo.isDefault ? '전주(기본)' : '현위치') + ' 기준</span>');
+        rows.push(['날씨', wt.join(' · ')]);
+      }
+    }
     // 24절기
     if (term) rows.push(['24절기', '<span class="green">' + esc(term[0]) + '</span> <span class="muted">' + esc(term[1]) + ' (한국시간)</span>']);
     else rows.push(['24절기', '<span class="muted">해당 없음</span>']);
@@ -924,6 +1230,11 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
     rows.push(['오늘 기준', esc(ddayText(dayNum(y, m, d)))]);
 
     sheetRows.innerHTML = rows.map(function (r) { return '<div class="srow"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('');
+  }
+
+  function openSheet(y, m, d) {
+    sheetIso = iso(y, m, d);
+    fillSheet(y, m, d);
 
     backdrop.hidden = false;
     sheet.hidden = false;
@@ -978,6 +1289,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   /* ───────── 이벤트 ───────── */
   prevBtn.addEventListener('click', function () { shiftMonth(-1); });
   nextBtn.addEventListener('click', function () { shiftMonth(1); });
+  geoBtn.addEventListener('click', function () { requestGeo({ manual: true }); });
   todayBtn.addEventListener('click', goToday);
   titleBtn.addEventListener('click', openPicker);
   modeBtn.addEventListener('click', function () {
@@ -1069,9 +1381,12 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
     if (s !== lastToday) {
       lastToday = s; TODAY_T = dayNum(n.y, n.m, n.d); TODAY_ISO = s;
       renderMonth(0);
+      loadWeather({ force: false });
     }
   }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkToday(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') { checkToday(); loadWeather({ force: false }); }
+  });
   setInterval(checkToday, 60000);
 
   /* 앱 테스트용 훅 */
@@ -1090,9 +1405,25 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
     dayGanji: dayGanji,
     yearGanji: yearGanji,
     memorialsOf: memorialsOf,
-    view: function () { return { y: view.y, m: view.m }; }
+    view: function () { return { y: view.y, m: view.m }; },
+    todayNow: function () { return TODAY_ISO; },
+    weather: {
+      state: function () {
+        return {
+          geo: { lat: geo.lat, lon: geo.lon, isDefault: geo.isDefault, ts: geo.ts },
+          key: wxKey, stamp: wxStamp, day: wxDay, count: Object.keys(wxMap).length,
+          busy: !!wxReq, locating: geoBusy
+        };
+      },
+      of: function (y, m, d) { return wxOf(y, m, d); },
+      wmo: wmoInfo,
+      refresh: function () { loadWeather({ force: true, manual: false }); },
+      requestGeo: function (manual) { requestGeo({ manual: manual !== false }); },
+      clearCache: function () { lsDel(LS_WX); lsDel(LS_GEO); }
+    }
   };
 
+  initWeather();
   renderMonth(0);
 })();
 </script>
