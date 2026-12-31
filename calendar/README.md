@@ -33,7 +33,7 @@ python3 build_terms.py     # (선택) 24절기 재계산 — Skyfield de421.bsp 
 python3 build.py           # → dist/calendar/index.html
 PYTHONPATH=/workspace/tools/pylib \
 LD_LIBRARY_PATH=/workspace/tools/lib/usr/lib/x86_64-linux-gnu \
-python3 e2e_test.py        # Playwright E2E 111 PASS
+python3 e2e_test.py        # Playwright E2E 112 PASS
 ```
 
 - 배포 파일: `work/memolove-repo/calendar/index.html` (이 README 포함).
