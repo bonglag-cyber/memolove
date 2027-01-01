@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#dce3cf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="간단메모장">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>간단메모장 · Google 시트 파일첨부 메모</title>
 <style>
   :root {
@@ -43,7 +48,7 @@
     width: 100%;
     max-width: 480px;
     margin: 0 auto;
-    padding: 0 12px 40px;
+    padding: 0 12px calc(40px + env(safe-area-inset-bottom, 0px));
   }
 
   /* 상단 바 */
@@ -56,7 +61,7 @@
     justify-content: space-between;
     gap: 8px;
     margin: 0 -12px;
-    padding: 10px 14px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
     background: rgba(220, 227, 207, 0.96);
     border-bottom: 1px solid var(--border);
     backdrop-filter: blur(6px);
