@@ -417,6 +417,19 @@ body.light .fchip.on{color:#2f4a28;}
 .pl-mini.del{color:#f0a9a0;}
 body.light .pl-mini.del{color:#a3443a;}
 
+/* (v1.0.4) 간단메모장 재생목록 자동 동기화 */
+.sync-box{padding:10px 12px 11px;}
+.sync-row{display:flex;align-items:center;gap:9px;}
+.sync-txt{flex:1;min-width:0;}
+.sync-title{display:flex;align-items:center;gap:5px;font-size:12.5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sync-title .tag{margin-left:0;}
+.sync-status{font-size:10.5px;line-height:1.45;color:var(--muted);margin-top:3px;-webkit-text-stroke:0.1px currentColor;font-weight:400;overflow-wrap:anywhere;}
+.sync-status.ok{color:var(--accent);-webkit-text-stroke:0;}
+.sync-status.err{color:#f0a9a0;}
+body.light .sync-status.err{color:#a3443a;}
+.sync-btn{flex:0 0 auto;height:36px;padding:0 12px;border-radius:12px;font-size:11.5px;}
+.sync-btn:disabled{opacity:.55;}
+
 @media (orientation: landscape) and (max-height: 540px){
   #plBar{height:24px;padding:0 12px;}
   .fchip{font-size:9.5px;padding:4px 8px;}
@@ -591,6 +604,16 @@ body.light .pl-mini.del{color:#a3443a;}
     <div class="box" id="plStoreBox">
       <div class="box-title">저장된 재생목록 <span class="tag" id="plStoreCount">1개</span></div>
       <div class="pl-store-list" id="plStoreList" role="tablist" aria-label="저장된 재생목록"></div>
+    </div>
+    <!-- (v1.0.4) 간단메모장 재생목록 자동 동기화 — 수동 동기화 버튼 + 상태 -->
+    <div class="box sync-box" id="syncBox">
+      <div class="sync-row">
+        <div class="sync-txt">
+          <div class="sync-title">☁️ 간단메모장 동기화 <span class="tag">자동</span></div>
+          <div class="sync-status" id="syncStatus">아직 연결 전</div>
+        </div>
+        <button type="button" id="btnSyncNow" class="pl-mini sync-btn" aria-label="간단메모장과 지금 동기화">🔄 동기화</button>
+      </div>
     </div>
     <div class="box">
       <div class="pl-head">
@@ -788,6 +811,24 @@ const S = {
   pendingFetch: null,   // 네이티브 재생목록 응답을 기다리는 요청 {mode:'add'|'refresh', targetId}
   storeTimer: 0,        // lastTrackId 등 잦은 저장 디바운스
   storeSavedAt: 0,      // 마지막 저장 시각 (점검·E2E용)
+  // (v1.0.4) 간단메모장 재생목록 자동 동기화 상태
+  syncState: 'never',        // never | loading | saving | ok | offline | error | too_big
+  syncDetail: '',
+  syncResult: '',
+  syncLastAt: 0,
+  syncUpdatedAt: 0,          // 이 기기 재생목록 상태의 논리적 수정 시각(ms)
+  syncHasMeta: false,        // 이 기기에서 한 번이라도 updatedAt 을 저장했는지
+  syncMemoId: '',            // 간단메모장의 [웨이브2 재생목록 자동백업] 메모 id
+  syncDirty: false,
+  syncBusy: false,
+  syncQueued: false,
+  syncQueuedReason: '',
+  syncReady: false,
+  syncApplying: false,
+  syncTimer: 0,
+  syncCheckTimer: 0,
+  syncLastAttemptAt: 0,
+  syncTooBigWarned: false,
   // (v1.0.1) 화면 꺼짐·백그라운드 재생
   bg: false,            // 네이티브가 알려 준 「앱이 뒤로 감/화면 꺼짐」
   userPaused: false,    // 사용자가 직접(버튼·알림·타이머) 일시정지한 상태
@@ -1480,7 +1521,7 @@ function saveLastTrack(){
   if (t && t.id) { S.savedTrackId = t.id; lsSet('wave2_track', t.id); }
   // (v1.0.2) 그 재생목록의 '마지막 듣던 곡'으로 기억 — 다음에 칩으로 전환할 때 그 곡을 복원한다
   const e = activeEntry();
-  if (t && e && e.lastTrackId !== t.id) { e.lastTrackId = t.id; scheduleSaveStore(); }
+  if (t && e && e.lastTrackId !== t.id) { e.lastTrackId = t.id; scheduleSaveStore(); markLocalChanged(); }
 }
 
 /* ============================================================== 재생목록 불러오기 · 시트 */
@@ -1874,6 +1915,7 @@ function switchPlaylist(id){
   S.activeId = id;
   applyEntry(e, { restoreId: e.lastTrackId || '' });
   persistStore();
+  markLocalChanged();
   return true;
 }
 
@@ -1895,6 +1937,7 @@ function removePlaylist(id){
     applyEntry(next, { restoreId: next.lastTrackId || '' });
   }
   persistStore();
+  markLocalChanged();
   renderPlaylistChips();
   renderStoreList();
   renderPlaylistHeader();
@@ -1968,6 +2011,7 @@ function onPlaylistResult(data){
   S.activeId = e.id;
   applyEntry(e, { restoreId: e.lastTrackId || '' });
   persistStore();
+  markLocalChanged();
   renderPlaylistChips();
   renderStoreList();
   const urlInput = $('#plUrl'); if (urlInput) urlInput.value = '';
@@ -2470,6 +2514,641 @@ window.__waveHandleBack = function(){
   return false;
 };
 
+/* ============================================================== (v1.0.4) 간단메모장 재생목록 자동 동기화
+   - 간단메모장(sheet-memo) 구글 시트에 전용 메모 [웨이브2 재생목록 자동백업] 1건만 create/update 한다.
+     다른 메모(일반 메모 · [초간단브라우저 북마크 자동백업])는 절대 수정·삭제하지 않는다(delete 요청 없음).
+   - 내장 3개(찬송가·드라마바이블 구약·신약)는 곡 1,813개를 올리지 않고 메타만 올린다.
+     사용자가 직접 추가한 재생목록만 곡(tracks 컴팩트 배열)을 올린다.
+   - iOS Safari 호환: GET 은 그대로, POST 는 Content-Type: text/plain;charset=utf-8 (preflight 없음) · redirect: follow.
+   - updatedAt 최신 우선 병합 · 원격이 없으면 로컬을 1회 업로드 · 변경은 1.8초 디바운스 자동 업로드. */
+const SYNC_MARKER = '[웨이브2 재생목록 자동백업]';
+const SYNC_TITLE = '웨이브2 재생목록 자동백업';
+const SYNC_APP = 'wave2';
+const SYNC_VERSION = 1;
+const SYNC_MAX_CHARS = 48000;          // 구글 시트 셀 한도 50,000자 안쪽(안전 여유 2,000자)
+const SYNC_DEBOUNCE_MS = 1800;
+const SYNC_TIMEOUT_MS = 15000;
+const LS_SYNC_UPDATED = 'wave2_sync_updated_at';
+const LS_SYNC_MEMO_ID = 'wave2_sync_memo_id';
+const LS_SYNC_LAST_AT = 'wave2_sync_last_at';
+const SYNC_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbzluOjQHdrbYvxfrht1EIy_mU9A9htgibXacmLnl1XSRDNaRWXb4x0CuENcAciIwGb5QA/exec';
+const SYNC_URL = (function(){
+  try {
+    const u = window.__WAVE_SYNC_URL__;
+    return (typeof u === 'string' && u.trim()) ? u.trim() : SYNC_URL_DEFAULT;
+  } catch (e) { return SYNC_URL_DEFAULT; }
+})();
+const SYNC_BUILTIN_ORDER = [DEFAULT_PLAYLIST_ID, BUILTIN_DRAMA_OT, BUILTIN_DRAMA_NT];
+
+function isBuiltinListId(id){
+  return id === DEFAULT_PLAYLIST_ID || isBuiltinDramaId(id);
+}
+function syncTrimStr(v){ return typeof v === 'string' ? v.trim() : (v == null ? '' : String(v)); }
+
+/* ---------- 상태 → 업로드용 JSON (내장 목록은 메타만, 커스텀만 tracks 포함) ---------- */
+function buildSyncPayload(updatedMs){
+  const dismissed = loadDismissed().slice().sort();
+  const builtins = [];
+  SYNC_BUILTIN_ORDER.forEach(function(id){
+    const p = S.playlists.find(function(x){ return x.id === id; });
+    if (!p) return;
+    builtins.push({ id: id, lastTrackId: p.lastTrackId ? String(p.lastTrackId) : '' });
+  });
+  const customs = [];
+  S.playlists.forEach(function(p){
+    if (isBuiltinListId(p.id)) return;
+    const tracks = (p.items || []).map(function(x){
+      return [String(x.videoId || ''), String(x.title || ''), String(x.channel || ''), String(x.duration || '')];
+    }).filter(function(a){ return a[0] && a[1]; });
+    if (!tracks.length) return;
+    customs.push({
+      id: String(p.id), title: String(p.title || ''), author: String(p.author || ''), totalText: String(p.totalText || ''),
+      pages: Number(p.pages) || 0, addedAt: Number(p.addedAt) || 0,
+      lastTrackId: p.lastTrackId ? String(p.lastTrackId) : '', tracks: tracks
+    });
+  });
+  const ae = activeEntry();
+  const cur = currentTrack();
+  const lastTrackId = String(S.savedTrackId || (ae && ae.lastTrackId) || (cur && cur.videoId) || '');
+  const ms = Number(updatedMs) > 0 ? Number(updatedMs) : Date.now();
+  return {
+    app: SYNC_APP, version: SYNC_VERSION, updatedAt: new Date(ms).toISOString(),
+    activeId: String(S.activeId || (ae && ae.id) || ''),
+    lastTrackId: lastTrackId,
+    dismissedBuiltins: dismissed,
+    builtins: builtins,
+    playlists: customs
+  };
+}
+
+/* ---------- 원격/로컬 JSON 정규화 (형식이 다르면 null) ---------- */
+function normalizeSyncPayload(o){
+  if (!o || typeof o !== 'object') return null;
+  if (o.app != null && String(o.app) !== SYNC_APP) return null;
+  const seen = {};
+  const playlists = [];
+  const rawP = Array.isArray(o.playlists) ? o.playlists : (Array.isArray(o.customPlaylists) ? o.customPlaylists : []);
+  for (let i = 0; i < rawP.length; i++) {
+    const p = rawP[i];
+    if (!p || typeof p !== 'object') continue;
+    const id = syncTrimStr(p.id);
+    if (!id || isBuiltinListId(id) || seen[id]) continue;
+    const rawT = Array.isArray(p.tracks) ? p.tracks : (Array.isArray(p.items) ? p.items : []);
+    const tracks = [];
+    for (let k = 0; k < rawT.length; k++) {
+      const t = rawT[k];
+      let vid = '', title = '', channel = '', duration = '';
+      if (Array.isArray(t)) {
+        vid = syncTrimStr(t[0]); title = syncTrimStr(t[1]); channel = syncTrimStr(t[2]); duration = syncTrimStr(t[3]);
+      } else if (t && typeof t === 'object') {
+        vid = syncTrimStr(t.videoId || t.id); title = syncTrimStr(t.title); channel = syncTrimStr(t.channel); duration = syncTrimStr(t.duration);
+      }
+      if (!vid || !title) continue;
+      tracks.push([vid, title, channel, duration]);
+    }
+    if (!tracks.length) continue;
+    seen[id] = true;
+    playlists.push({
+      id: id, title: syncTrimStr(p.title) || '유튜브 재생목록', author: syncTrimStr(p.author), totalText: syncTrimStr(p.totalText),
+      pages: Number(p.pages) || 0, addedAt: Number(p.addedAt) || 0,
+      lastTrackId: syncTrimStr(p.lastTrackId), tracks: tracks
+    });
+  }
+  const builtins = [];
+  const seenB = {};
+  if (Array.isArray(o.builtins)) {
+    for (let i = 0; i < o.builtins.length; i++) {
+      const b = o.builtins[i];
+      if (!b || typeof b !== 'object') continue;
+      const id = syncTrimStr(b.id);
+      if (SYNC_BUILTIN_ORDER.indexOf(id) < 0 || seenB[id]) continue;
+      seenB[id] = true;
+      builtins.push({ id: id, lastTrackId: syncTrimStr(b.lastTrackId) });
+    }
+  }
+  const dismissed = [];
+  if (Array.isArray(o.dismissedBuiltins)) {
+    for (let i = 0; i < o.dismissedBuiltins.length; i++) {
+      const x = syncTrimStr(o.dismissedBuiltins[i]);
+      if (x && dismissed.indexOf(x) < 0) dismissed.push(x);
+    }
+  }
+  dismissed.sort();
+  let ms = 0;
+  if (typeof o.updatedAt === 'number') ms = o.updatedAt;
+  else if (typeof o.updatedAt === 'string' && o.updatedAt) {
+    ms = Date.parse(o.updatedAt);
+    if (!isFinite(ms)) ms = Number(o.updatedAt) || 0;
+  }
+  if (!(ms > 0)) ms = 0;
+  return {
+    app: SYNC_APP, version: SYNC_VERSION, updatedAtMs: ms,
+    activeId: syncTrimStr(o.activeId),
+    lastTrackId: syncTrimStr(o.lastTrackId),
+    dismissedBuiltins: dismissed,
+    builtins: builtins,
+    playlists: playlists
+  };
+}
+
+/* ---------- 정규화된 payload → 메모 content 에 넣을 JSON ---------- */
+function syncWirePayload(p){
+  return {
+    app: SYNC_APP, version: SYNC_VERSION,
+    updatedAt: new Date((p && p.updatedAtMs) || Date.now()).toISOString(),
+    activeId: (p && p.activeId) || '', lastTrackId: (p && p.lastTrackId) || '',
+    dismissedBuiltins: ((p && p.dismissedBuiltins) || []).slice().sort(),
+    builtins: ((p && p.builtins) || []).map(function(b){ return { id: b.id, lastTrackId: b.lastTrackId || '' }; }),
+    playlists: ((p && p.playlists) || []).map(function(x){
+      return {
+        id: x.id, title: x.title || '', author: x.author || '', totalText: x.totalText || '',
+        pages: Number(x.pages) || 0, addedAt: Number(x.addedAt) || 0, lastTrackId: x.lastTrackId || '',
+        tracks: (x.tracks || []).map(function(a){ return [a[0], a[1], a[2] || '', a[3] || '']; })
+      };
+    })
+  };
+}
+function syncSignature(p){
+  if (!p) return '';
+  return JSON.stringify({
+    activeId: p.activeId || '',
+    lastTrackId: p.lastTrackId || '',
+    dismissed: (p.dismissedBuiltins || []).slice().sort(),
+    builtins: (p.builtins || []).map(function(b){ return [b.id, b.lastTrackId || '']; })
+      .sort(function(a, b){ return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0); }),
+    playlists: (p.playlists || []).map(function(x){
+      return [x.id, x.title || '', x.author || '', x.totalText || '', Number(x.pages) || 0, Number(x.addedAt) || 0, x.lastTrackId || '', x.tracks || []];
+    })
+  });
+}
+function localSyncPayload(ms){
+  return normalizeSyncPayload(buildSyncPayload(ms || S.syncUpdatedAt || Date.now()));
+}
+function parseSyncContent(content){
+  const s = String(content || '');
+  const i = s.indexOf(SYNC_MARKER);
+  if (i < 0) return null;
+  const j = s.indexOf('{', i + SYNC_MARKER.length);
+  if (j < 0) return null;
+  let obj;
+  try { obj = JSON.parse(s.slice(j)); } catch (e) { return null; }
+  return normalizeSyncPayload(obj);
+}
+function pickRemoteSync(memos){
+  let best = null, bestT = -1;
+  (memos || []).forEach(function(m){
+    if (!m || typeof m.content !== 'string' || m.content.indexOf(SYNC_MARKER) < 0) return;
+    const p = parseSyncContent(m.content);
+    const t = p ? (p.updatedAtMs || 0) : (Date.parse(m.updatedAt) || 0);
+    if (t >= bestT) { bestT = t; best = { memo: m, payload: p }; }
+  });
+  return best;
+}
+
+/* ---------- 원격 payload 를 이 기기 상태에 반영 ---------- */
+function applyRemotePayload(p, memoId){
+  if (!p) return false;
+  S.syncApplying = true;
+  try {
+    const dismissed = (p.dismissedBuiltins || []).slice().sort();
+    const builtinLast = {};
+    (p.builtins || []).forEach(function(b){ if (b && b.id) builtinLast[b.id] = b.lastTrackId || ''; });
+    if (!Object.keys(builtinLast).length && isBuiltinListId(p.activeId) && p.lastTrackId) builtinLast[p.activeId] = p.lastTrackId;
+    const localById = {};
+    S.playlists.forEach(function(x){ localById[x.id] = x; });
+    const builtFresh = builtinEntries();
+    const newList = [];
+    SYNC_BUILTIN_ORDER.forEach(function(id){
+      if (dismissed.indexOf(id) >= 0) return;
+      const fresh = builtFresh.find(function(b){ return b.id === id; });
+      if (!fresh) return;
+      const entry = localById[id] || fresh;
+      const lt = builtinLast[id] || '';
+      entry.lastTrackId = (lt && entry.items && entry.items.some(function(x){ return x.videoId === lt; })) ? lt : '';
+      newList.push(entry);
+    });
+    (p.playlists || []).forEach(function(c){
+      const items = (c.tracks || []).map(function(a){
+        return { videoId: a[0], title: a[1], channel: a[2] || '', duration: a[3] || '' };
+      }).filter(function(x){ return x.videoId && x.title; });
+      if (!items.length) return;
+      const lt = (c.lastTrackId && items.some(function(x){ return x.videoId === c.lastTrackId; })) ? c.lastTrackId : '';
+      newList.push({
+        id: c.id, title: c.title || '유튜브 재생목록', author: c.author || '', totalText: c.totalText || '',
+        fetched: items.length, pages: Number(c.pages) || 0, lastTrackId: lt, addedAt: Number(c.addedAt) || 0, items: items
+      });
+    });
+    if (!newList.length) return false;
+    saveDismissed(dismissed);
+    S.playlists = newList;
+    const hasActive = newList.some(function(x){ return x.id === p.activeId; });
+    S.activeId = hasActive ? p.activeId : newList[0].id;
+    const ae = activeEntry();
+    let restoreId = p.lastTrackId || '';
+    if (!restoreId || !ae || !ae.items.some(function(x){ return x.videoId === restoreId; })) restoreId = (ae && ae.lastTrackId) || '';
+    S.savedTrackId = restoreId || null;
+    if (restoreId) lsSet('wave2_track', restoreId); else lsDel('wave2_track');
+    S.syncUpdatedAt = p.updatedAtMs || Date.now();
+    S.syncHasMeta = true;
+    try { localStorage.setItem(LS_SYNC_UPDATED, String(S.syncUpdatedAt)); } catch (e) {}
+    if (memoId) { S.syncMemoId = String(memoId); lsSet(LS_SYNC_MEMO_ID, S.syncMemoId); }
+    renderPlaylistChips();
+    const activeNow = activeEntry();
+    applyEntry(activeNow, { restoreId: restoreId || (activeNow && activeNow.lastTrackId) || '' });
+    renderPlaylistHeader();
+    renderStoreList();
+    if (S.sheet === 'Playlist') renderPlaylistList();
+    persistStore();
+    S.syncDirty = false;
+    return true;
+  } finally {
+    S.syncApplying = false;
+  }
+}
+
+/* 첫 동기화에서 이 기기가 아직 아무것도 바꾸지 않은 기본 상태인지 */
+function isFreshLocalState(){
+  if (loadDismissed().length) return false;
+  const ae = activeEntry();
+  if (!ae) return true;
+  if (ae.id !== DEFAULT_PLAYLIST_ID) return false;
+  for (let i = 0; i < S.playlists.length; i++) if (!isBuiltinListId(S.playlists[i].id)) return false;
+  const freshHymn = hymnEntry();
+  const firstId = (freshHymn.items && freshHymn.items[0]) ? freshHymn.items[0].videoId : '';
+  const lt = ae.lastTrackId || '';
+  return !lt || lt === firstId;
+}
+
+/* 첫 동기화에서 양쪽 모두에 사용자 데이터가 있을 때 합치기 (updatedAt 이 아직 없는 경우) */
+function mergeSyncPayloads(remoteP, localP, nowMs){
+  const dismissed = [];
+  (remoteP.dismissedBuiltins || []).concat(localP.dismissedBuiltins || []).forEach(function(x){
+    if (x && dismissed.indexOf(x) < 0) dismissed.push(x);
+  });
+  dismissed.sort();
+  const builtinMap = {};
+  (remoteP.builtins || []).concat(localP.builtins || []).forEach(function(b){
+    if (!b || !b.id) return;
+    if (!builtinMap[b.id]) builtinMap[b.id] = b.lastTrackId || '';
+  });
+  (localP.builtins || []).forEach(function(b){ if (b && b.id && b.lastTrackId) builtinMap[b.id] = b.lastTrackId; });
+  const builtins = [];
+  SYNC_BUILTIN_ORDER.forEach(function(id){
+    if (dismissed.indexOf(id) >= 0) return;
+    if (builtinMap[id] !== undefined) builtins.push({ id: id, lastTrackId: builtinMap[id] || '' });
+  });
+  const playlists = [];
+  const byId = {};
+  (remoteP.playlists || []).forEach(function(c){
+    if (!c || !c.id || byId[c.id]) return;
+    byId[c.id] = c; playlists.push(c);
+  });
+  (localP.playlists || []).forEach(function(c){
+    if (!c || !c.id) return;
+    const cur = byId[c.id];
+    if (!cur) { byId[c.id] = c; playlists.push(c); return; }
+    const winner = (c.tracks.length >= cur.tracks.length) ? c : cur;
+    const merged = {
+      id: winner.id, title: winner.title, author: winner.author, totalText: winner.totalText,
+      pages: winner.pages, addedAt: winner.addedAt,
+      lastTrackId: c.lastTrackId || cur.lastTrackId || winner.lastTrackId || '',
+      tracks: winner.tracks
+    };
+    const idx = playlists.indexOf(cur);
+    playlists[idx] = merged;
+    byId[c.id] = merged;
+  });
+  const exists = function(id){
+    if (!id) return false;
+    if (isBuiltinListId(id)) return dismissed.indexOf(id) < 0;
+    return !!byId[id];
+  };
+  let activeId = localP.activeId || '';
+  if (!exists(activeId)) activeId = exists(remoteP.activeId) ? remoteP.activeId : '';
+  if (!activeId) {
+    for (let i = 0; i < SYNC_BUILTIN_ORDER.length; i++) {
+      if (exists(SYNC_BUILTIN_ORDER[i])) { activeId = SYNC_BUILTIN_ORDER[i]; break; }
+    }
+    if (!activeId && playlists.length) activeId = playlists[0].id;
+  }
+  const lastTrackId = localP.lastTrackId || remoteP.lastTrackId || '';
+  const ms = (Number(nowMs) > 0 ? Number(nowMs) : Date.now());
+  return normalizeSyncPayload({
+    app: SYNC_APP, version: SYNC_VERSION, updatedAt: new Date(ms).toISOString(),
+    activeId: activeId, lastTrackId: lastTrackId,
+    dismissedBuiltins: dismissed, builtins: builtins,
+    playlists: playlists.map(function(x){
+      return {
+        id: x.id, title: x.title, author: x.author, totalText: x.totalText, pages: x.pages,
+        addedAt: x.addedAt, lastTrackId: x.lastTrackId, tracks: x.tracks
+      };
+    })
+  });
+}
+
+/* ---------- 간단메모장(sheet-memo) 통신 — Apps Script 웹앱 ---------- */
+function syncReadJson(res){
+  if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+  return res.text().then(function(text){
+    try { return JSON.parse(text); }
+    catch (e) { throw new Error('응답을 읽지 못했어요'); }
+  });
+}
+function syncFetch(url, opts){
+  const init = { method: (opts && opts.method) || 'GET', redirect: 'follow', cache: 'no-store' };
+  if (opts && opts.headers) init.headers = opts.headers;
+  if (opts && opts.body !== undefined) init.body = opts.body;
+  let ctl = null, timer = 0;
+  if (typeof AbortController !== 'undefined') {
+    ctl = new AbortController();
+    init.signal = ctl.signal;
+    timer = setTimeout(function(){ try { ctl.abort(); } catch (e) {} }, SYNC_TIMEOUT_MS);
+  }
+  const clear = function(){ if (timer) { clearTimeout(timer); timer = 0; } };
+  return fetch(url, init).then(function(res){ clear(); return res; }, function(err){ clear(); throw err; });
+}
+function syncApiList(){
+  const url = SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=list&_=' + Date.now();
+  return syncFetch(url, { method: 'GET' }).then(syncReadJson).then(function(d){
+    if (!d || d.ok !== true) throw new Error((d && d.error) ? String(d.error) : '서버가 요청을 거절했어요');
+    return Array.isArray(d.memos) ? d.memos : [];
+  });
+}
+function syncApiPost(body){
+  // Content-Type: text/plain → CORS preflight(OPTIONS) 없이 Apps Script 로 POST (iOS Safari 호환)
+  return syncFetch(SYNC_URL, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body)
+  }).then(syncReadJson);
+}
+
+/* ---------- 상태 문구 ---------- */
+function fmtSyncRel(ms){
+  if (!ms) return '';
+  const diff = Math.max(0, Date.now() - ms);
+  const sec = Math.floor(diff / 1000);
+  if (sec < 60) return '방금';
+  const min = Math.floor(sec / 60);
+  if (min < 60) return min + '분 전';
+  const hour = Math.floor(min / 60);
+  if (hour < 24) return hour + '시간 전';
+  return Math.floor(hour / 24) + '일 전';
+}
+function syncStatusText(){
+  if (S.syncState === 'loading') return '불러오는 중…';
+  if (S.syncState === 'saving') return '저장하는 중…';
+  if (S.syncState === 'offline') return '오프라인' + (S.syncDetail ? ' · ' + S.syncDetail : '');
+  if (S.syncState === 'error') return '연결 실패' + (S.syncDetail ? ' · ' + S.syncDetail : '');
+  if (S.syncState === 'too_big') return '용량 초과 — 간단메모장에 못 올림' + (S.syncDetail ? ' (' + S.syncDetail + ')' : '');
+  if (S.syncState === 'ok') return '동기화됨 · ' + fmtSyncRel(S.syncLastAt || Date.now());
+  return '아직 연결 전';
+}
+function renderSyncStatus(){
+  const el = $('#syncStatus');
+  if (el) {
+    el.textContent = syncStatusText();
+    el.className = 'sync-status' + (S.syncState === 'ok' ? ' ok' : ((S.syncState === 'offline' || S.syncState === 'error' || S.syncState === 'too_big') ? ' err' : ''));
+    el.title = S.syncDetail || '';
+  }
+  const btn = $('#btnSyncNow');
+  if (btn) {
+    btn.disabled = !!S.syncBusy;
+    btn.textContent = S.syncBusy ? '⏳ 동기화 중' : '🔄 동기화';
+  }
+}
+
+/* ---------- 동기화 결과 처리 ---------- */
+function isNetworkSyncError(err){
+  const name = (err && err.name) ? String(err.name) : '';
+  const msg = (err && err.message) ? String(err.message) : String(err || '');
+  return name === 'TypeError' || name === 'AbortError' || /Failed to fetch|NetworkError|Load failed|fetch|abort|시간 초과|인터넷/i.test(msg);
+}
+function syncFailed(err, reason){
+  const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || isNetworkSyncError(err);
+  let why = '';
+  if (offline) {
+    const name = (err && err.name) ? String(err.name) : '';
+    const msg = (err && err.message) ? String(err.message) : '';
+    if (name === 'AbortError' || /abort|시간 초과/i.test(msg)) why = '시간 초과';
+    else why = '인터넷 연결을 확인해 주세요';
+    S.syncState = 'offline';
+  } else {
+    why = (err && err.message) ? String(err.message) : '알 수 없는 오류';
+    S.syncState = 'error';
+  }
+  if (why.length > 60) why = why.slice(0, 60) + '…';
+  S.syncDetail = why;
+  S.syncResult = offline ? 'offline' : 'error';
+  renderSyncStatus();
+  if (reason === 'manual') toast((offline ? '오프라인' : '연결 실패') + ' · ' + why);
+}
+function syncSucceeded(code, detail, reason){
+  S.syncState = 'ok';
+  S.syncResult = code || '';
+  S.syncDetail = detail || '';
+  S.syncLastAt = Date.now();
+  try { localStorage.setItem(LS_SYNC_LAST_AT, String(S.syncLastAt)); } catch (e) {}
+  renderSyncStatus();
+  if (reason === 'manual') {
+    if (detail && (code === 'adopted' || code === 'merged')) toast('간단메모장과 동기화했어요 — ' + detail);
+    else toast('간단메모장과 동기화했어요');
+  }
+}
+function syncTooBig(len, reason){
+  S.syncState = 'too_big';
+  S.syncDetail = len.toLocaleString('ko-KR') + '자 / 한도 ' + SYNC_MAX_CHARS.toLocaleString('ko-KR') + '자';
+  S.syncResult = 'too_big';
+  S.syncDirty = true;
+  renderSyncStatus();
+  if (!S.syncTooBigWarned || reason === 'manual') {
+    S.syncTooBigWarned = true;
+    toast('재생목록이 너무 커서 간단메모장에 못 올렸어요 (' + len.toLocaleString('ko-KR') + '자)');
+  }
+}
+
+/* ---------- 업로드 (create / update — delete 는 절대 하지 않는다) ---------- */
+function uploadSyncPayload(p, memoId, okDetail, reason){
+  const wire = syncWirePayload(p);
+  const content = SYNC_MARKER + '\n' + JSON.stringify(wire);
+  if (content.length > SYNC_MAX_CHARS) { syncTooBig(content.length, reason); return Promise.resolve(false); }
+  S.syncState = 'saving'; S.syncDetail = ''; renderSyncStatus();
+  const uploadedMs = p.updatedAtMs || S.syncUpdatedAt || Date.now();
+  const mid = memoId || S.syncMemoId || '';
+  function send(id, isRetry){
+    const body = { action: id ? 'update' : 'create', title: SYNC_TITLE, content: content, files: [] };
+    if (id) body.id = id;
+    return syncApiPost(body).then(function(res){
+      if (!res || res.ok !== true) {
+        const msg = (res && res.error) ? String(res.error) : '저장하지 못했어요';
+        if (id && !isRetry && /찾을 수 없/.test(msg)) {
+          S.syncMemoId = ''; lsDel(LS_SYNC_MEMO_ID);
+          return send('', true);
+        }
+        throw new Error(msg);
+      }
+      const savedId = (res.memo && res.memo.id) ? String(res.memo.id) : (id || '');
+      if (savedId) { S.syncMemoId = savedId; lsSet(LS_SYNC_MEMO_ID, savedId); }
+      const newer = S.syncUpdatedAt > uploadedMs;
+      if (!newer) {
+        S.syncUpdatedAt = uploadedMs;
+        S.syncHasMeta = true;
+        try { localStorage.setItem(LS_SYNC_UPDATED, String(uploadedMs)); } catch (e) {}
+        S.syncDirty = false;
+      } else {
+        // 업로드 중에 사용자가 또 바꿈 — 곧 최신 상태로 다시 올린다
+        S.syncDirty = true;
+        S.syncQueued = true;
+        S.syncQueuedReason = 'queued';
+      }
+      S.syncTooBigWarned = false;
+      syncSucceeded('uploaded', okDetail, reason);
+      return true;
+    });
+  }
+  return send(mid, false);
+}
+
+/* ---------- 원격 목록을 받아 비교 → 최신 우선 병합/업로드 ---------- */
+function handleSyncList(memos, reason){
+  const remote = pickRemoteSync(memos);
+  const localP = localSyncPayload(S.syncUpdatedAt || Date.now());
+  if (remote && remote.payload) {
+    const rp = remote.payload;
+    if (!S.syncHasMeta) {
+      if (isFreshLocalState()) {
+        if (!applyRemotePayload(rp, remote.memo.id)) throw new Error('원격 백업을 적용하지 못했어요');
+        syncSucceeded('adopted', '다른 기기 재생목록을 불러왔어요', reason);
+        return true;
+      }
+      const merged = mergeSyncPayloads(rp, localP, Date.now());
+      if (!applyRemotePayload(merged, remote.memo.id)) throw new Error('원격 백업을 적용하지 못했어요');
+      const upP = localSyncPayload(S.syncUpdatedAt);
+      return uploadSyncPayload(upP, remote.memo.id, '두 기기 재생목록을 합쳤어요', reason);
+    }
+    if (rp.updatedAtMs > S.syncUpdatedAt) {
+      if (!applyRemotePayload(rp, remote.memo.id)) throw new Error('원격 백업을 적용하지 못했어요');
+      syncSucceeded('adopted', '다른 기기 재생목록을 불러왔어요', reason);
+      return true;
+    }
+    if (rp.updatedAtMs === S.syncUpdatedAt && syncSignature(rp) === syncSignature(localP)) {
+      if (remote.memo.id) { S.syncMemoId = String(remote.memo.id); lsSet(LS_SYNC_MEMO_ID, S.syncMemoId); }
+      S.syncDirty = false;
+      syncSucceeded('same', '변경 없음', reason);
+      return true;
+    }
+    // 로컬이 더 최신(또는 같은 시각인데 내용이 다름) → 로컬을 올린다. updatedAt 은 1ms 이상 앞세운다
+    const nowMs = Math.max(Date.now(), S.syncUpdatedAt + 1);
+    S.syncUpdatedAt = nowMs; S.syncHasMeta = true;
+    try { localStorage.setItem(LS_SYNC_UPDATED, String(nowMs)); } catch (e) {}
+    const upP = localSyncPayload(nowMs);
+    return uploadSyncPayload(upP, remote.memo.id, '이 기기 재생목록을 올렸어요', reason);
+  }
+  // 원격 자동 백업 메모가 없거나 비어/손상됨 → 현재 로컬 상태를 1회 올린다
+  let ms = S.syncUpdatedAt;
+  if (!S.syncHasMeta || !(ms > 0)) {
+    ms = Date.now(); S.syncUpdatedAt = ms; S.syncHasMeta = true;
+    try { localStorage.setItem(LS_SYNC_UPDATED, String(ms)); } catch (e) {}
+  }
+  const upP = localSyncPayload(ms);
+  const mid = (remote && remote.memo && remote.memo.id) ? remote.memo.id : (S.syncMemoId || '');
+  return uploadSyncPayload(upP, mid, '재생목록을 간단메모장에 올렸어요', reason);
+}
+
+/* ---------- 전체 동기화 실행 (GET list → 비교 → 적용/업로드) ---------- */
+function syncRun(reason){
+  if (S.syncBusy) { S.syncQueued = true; S.syncQueuedReason = reason || 'queued'; return Promise.resolve(false); }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    S.syncState = 'offline'; S.syncDetail = '인터넷 연결을 확인해 주세요'; S.syncResult = 'offline';
+    renderSyncStatus();
+    if (reason === 'manual') toast('오프라인 · 인터넷 연결을 확인해 주세요');
+    return Promise.resolve(false);
+  }
+  S.syncBusy = true;
+  S.syncLastAttemptAt = Date.now();
+  if (S.syncTimer) { clearTimeout(S.syncTimer); S.syncTimer = 0; }
+  if (reason === 'manual' || reason === 'startup' || S.syncState !== 'ok') {
+    S.syncState = 'loading'; S.syncDetail = '';
+  }
+  renderSyncStatus();
+  return syncApiList().then(function(memos){
+    return handleSyncList(memos, reason);
+  }).catch(function(err){
+    syncFailed(err, reason);
+    return false;
+  }).then(function(res){
+    S.syncBusy = false;
+    renderSyncStatus();
+    if (S.syncQueued) {
+      S.syncQueued = false;
+      const r = S.syncQueuedReason || 'queued';
+      S.syncQueuedReason = '';
+      return syncRun(r);
+    }
+    return res;
+  });
+}
+
+/* ---------- 로컬 변경 → 1.8초 디바운스 자동 업로드 ---------- */
+function markLocalChanged(){
+  if (!S.syncReady || S.syncApplying) return;
+  const now = Date.now();
+  S.syncUpdatedAt = Math.max(now, (S.syncUpdatedAt || 0) + 1);
+  S.syncHasMeta = true;
+  try { localStorage.setItem(LS_SYNC_UPDATED, String(S.syncUpdatedAt)); } catch (e) {}
+  S.syncDirty = true;
+  if (S.syncState === 'ok' || S.syncState === 'never' || S.syncState === 'too_big') {
+    S.syncState = 'saving'; S.syncDetail = '';
+  }
+  renderSyncStatus();
+  if (S.syncTimer) clearTimeout(S.syncTimer);
+  S.syncTimer = setTimeout(function(){
+    S.syncTimer = 0;
+    syncRun('auto');
+  }, SYNC_DEBOUNCE_MS);
+}
+function scheduleSyncCheck(){
+  if (!S.syncReady || S.syncBusy) return;
+  if (S.syncLastAttemptAt && Date.now() - S.syncLastAttemptAt < 1500) return;
+  if (S.syncCheckTimer) clearTimeout(S.syncCheckTimer);
+  S.syncCheckTimer = setTimeout(function(){
+    S.syncCheckTimer = 0;
+    syncRun('check');
+  }, 500);
+}
+
+/* ---------- 초기화 · 이벤트 ---------- */
+function initSync(){
+  try {
+    const u = parseInt(localStorage.getItem(LS_SYNC_UPDATED) || '', 10);
+    if (u > 0) { S.syncUpdatedAt = u; S.syncHasMeta = true; }
+  } catch (e) {}
+  try {
+    const la = parseInt(localStorage.getItem(LS_SYNC_LAST_AT) || '', 10);
+    if (la > 0) S.syncLastAt = la;
+  } catch (e) {}
+  S.syncMemoId = lsGet(LS_SYNC_MEMO_ID) || '';
+  S.syncReady = true;
+  renderSyncStatus();
+  syncRun('startup');
+}
+$('#btnSyncNow').addEventListener('click', function(){ syncRun('manual'); });
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) return;
+  renderSyncStatus();
+  scheduleSyncCheck();
+});
+window.addEventListener('focus', function(){
+  renderSyncStatus();
+  scheduleSyncCheck();
+});
+window.addEventListener('online', function(){ renderSyncStatus(); scheduleSyncCheck(); });
+window.addEventListener('offline', function(){
+  if (!S.syncReady) return;
+  if (S.syncState === 'ok' || S.syncState === 'saving' || S.syncState === 'loading') {
+    S.syncState = 'offline'; S.syncDetail = '인터넷 연결을 확인해 주세요';
+    renderSyncStatus();
+  }
+});
+
 /* ============================================================== 초기화 */
 function init(){
   try { const th = localStorage.getItem('wave2_theme'); if (th === 'light' || th === 'dark') S.theme = th; } catch (e) {}
@@ -2494,6 +3173,7 @@ function init(){
   notifyNative();
   layoutYtDock();
   ensureTick();
+  initSync();
 }
 
 /* E2E·디버그용 훅 */
@@ -2537,7 +3217,12 @@ window.__waveDebug = {
   filtered(q){ return filteredIndices(q === undefined ? S.search : q); },
   counts(){ return { all: S.all.length, tracks: S.tracks.length, plItems: document.querySelectorAll('#plList .lib-item').length, trackChildren: trackEl.childElementCount, trackImgs: trackEl.querySelectorAll('img').length }; },
   trackAt(i){ const t = S.all[i]; return t ? { videoId: t.videoId, title: t.title, cover: t.cover, durationMs: t.durationMs } : null; },
-  parsePlaylistId(id){ return parsePlaylistId(id); }
+  parsePlaylistId(id){ return parsePlaylistId(id); },
+  get syncState(){ return { state: S.syncState, detail: S.syncDetail, result: S.syncResult, lastAt: S.syncLastAt, updatedAt: S.syncUpdatedAt, hasMeta: !!S.syncHasMeta, memoId: S.syncMemoId, dirty: !!S.syncDirty, busy: !!S.syncBusy, statusText: ($('#syncStatus') ? $('#syncStatus').textContent : '') }; },
+  syncPayload(){ return buildSyncPayload(S.syncUpdatedAt || Date.now()); },
+  syncMarker: SYNC_MARKER,
+  syncTitle: SYNC_TITLE,
+  syncMaxChars: SYNC_MAX_CHARS
 };
 
 init();
