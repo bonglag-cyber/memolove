@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#dce3cf">
 <meta name="color-scheme" content="light">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -195,6 +196,7 @@ input { -webkit-user-select: text; user-select: text; }
 .pBtn:active { background: #fff; }
 .pBtn.close { color: var(--ink-soft); }
 .pFrameWrap {
+  position: relative;
   aspect-ratio: 16 / 9; width: 100%;
   margin-top: 10px;
   border-radius: 14px; overflow: hidden;
@@ -202,7 +204,25 @@ input { -webkit-user-select: text; user-select: text; }
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2);
 }
 .pFrameWrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+.pFallback {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; padding: 12px 14px;
+  background: #121812; color: #eef2e6; text-align: center;
+}
+.pFallback .pfIco { font-size: clamp(20px, 5vw, 30px); line-height: 1; }
+.pFallback .pfTitle { font-size: clamp(13px, 3.5vw, 16px); line-height: 1.3; color: #fff; }
+.pFallback .pfDesc { font-size: clamp(10.5px, 2.8vw, 12.5px); line-height: 1.5; color: #c3d0b9; max-width: 460px; }
+.pFallback .pfBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 3px; }
+.pFallback .pfBtn {
+  height: 34px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .10);
+  color: #eef2e6; font-size: clamp(11px, 3vw, 13px); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.pFallback .pfBtn.yt { background: #eef2e6; color: #2b4325; border-color: transparent; }
 .pFoot { display: flex; gap: 7px; margin-top: 9px; }
+.pNote { margin: 7px 2px 0; font-size: 11px; line-height: 1.5; color: var(--ink-soft); text-align: center; }
 .pLink {
   flex: 1 1 0; min-width: 0;
   height: 41px; border-radius: 12px;
@@ -212,8 +232,8 @@ input { -webkit-user-select: text; user-select: text; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .pLink:active { background: #fff; }
-.pLink.yt { background: var(--olive-deep); color: var(--olive-ink); border-color: transparent; box-shadow: 0 4px 12px rgba(43, 67, 37, .24); }
-.player.collapsed .pFrameWrap, .player.collapsed .pFoot { display: none; }
+.pLink.yt { flex: 1.5 1 0; background: var(--olive-deep); color: var(--olive-ink); border-color: transparent; box-shadow: 0 4px 12px rgba(43, 67, 37, .24); }
+.player.collapsed .pFrameWrap, .player.collapsed .pFoot, .player.collapsed .pNote { display: none; }
 
 /* ───────── count line ───────── */
 #listHead {
@@ -397,12 +417,21 @@ input { -webkit-user-select: text; user-select: text; }
         </div>
       </div>
       <div class="pFrameWrap" id="pFrameWrap">
-        <iframe id="pFrame" title="라이브 플레이어" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>
+        <div class="pFallback" id="pFallback" hidden>
+          <div class="pfIco" aria-hidden="true">📺</div>
+          <div class="pfTitle" id="pfTitle">내장 재생이 지금 안 돼요</div>
+          <div class="pfDesc" id="pfDesc"></div>
+          <div class="pfBtns">
+            <a class="pfBtn yt" id="pfYt" href="#" target="_blank" rel="noopener noreferrer">▶ 유튜브 라이브 직접 열기</a>
+            <a class="pfBtn" id="pfSite" href="#" target="_blank" rel="noopener noreferrer">↗ 공식 사이트</a>
+          </div>
+        </div>
       </div>
       <div class="pFoot">
-        <a id="pYt" class="pLink yt" href="#" target="_blank" rel="noopener noreferrer">▶ 유튜브에서 직접 보기</a>
+        <a id="pYt" class="pLink yt" href="#" target="_blank" rel="noopener noreferrer">▶ 유튜브 라이브 직접 열기</a>
         <a id="pSite" class="pLink" href="#" target="_blank" rel="noopener noreferrer">↗ 공식 사이트 열기</a>
       </div>
+      <div class="pNote" id="pNote" hidden></div>
     </section>
 
     <div id="listHead"><span id="count">전체 30개 채널</span><span class="cntR">공식 채널만</span></div>
@@ -422,18 +451,18 @@ input { -webkit-user-select: text; user-select: text; }
 
   /* ───────── 채널 목록 (2027-01-02 공식 채널·공식 온에어 확인) ───────── */
   var CHANNELS = [
-    /* 뉴스 — 공식 유튜브 24시간 라이브 / 공식 온에어 */
-    { id: 'kbs-news', name: 'KBS 뉴스', badge: 'KBS', color: '#0b5aaa', cat: 'news', desc: '24시간 KBS 뉴스 라이브', mode: 'embed', yt: 'UCcQTRi69dsVYHN3exePtZ1A', site: 'https://news.kbs.co.kr/', price: 'free', keys: 'KBS News newskbs 케이비에스' },
-    { id: 'mbc-news', name: 'MBC 뉴스', badge: 'MBC', color: '#e4002b', cat: 'news', desc: '24시간 MBC 뉴스 라이브', mode: 'embed', yt: 'UCF4Wxdo3inmxP-Y59wXDsFw', site: 'https://imnews.imbc.com/', price: 'free', keys: 'MBCNEWS 엠비씨' },
-    { id: 'sbs-news', name: 'SBS 뉴스', badge: 'SBS', color: '#0d4ea6', cat: 'news', desc: '24시간 SBS 뉴스 라이브', mode: 'embed', yt: 'UCkinYTS9IHqOEwR1Sze2JTw', site: 'https://news.sbs.co.kr/', price: 'free', keys: 'SBS News 에스비에스' },
-    { id: 'ytn', name: 'YTN', badge: 'YTN', color: '#e2001a', cat: 'news', desc: '24시간 YTN 뉴스 라이브', mode: 'embed', yt: 'UChlgI3UHCOnwUGzWzbJ3H5w', site: 'https://www.ytn.co.kr/', price: 'free', keys: '와이티엔 ytnnews24' },
-    { id: 'yonhap-tv', name: '연합뉴스TV', badge: '연합', color: '#1148a4', cat: 'news', desc: '24시간 연합뉴스TV 라이브', mode: 'embed', yt: 'UCTHCOPwqNfZ0uiKOvFyhGwg', site: 'https://www.yonhapnewstv.co.kr/', price: 'free', keys: '연합뉴스 Yonhap YTV' },
-    { id: 'jtbc-news', name: 'JTBC News', badge: 'JTBC', color: '#232323', cat: 'news', desc: 'JTBC 24시간 뉴스 라이브', mode: 'embed', yt: 'UCsU-I-vHLiaMfV_ceaYz5rQ', site: 'https://news.jtbc.co.kr/', price: 'free', keys: '제이티비씨 뉴스룸' },
-    { id: 'channela-news', name: '채널A 뉴스', badge: 'A', color: '#0b4fa0', cat: 'news', desc: '채널A 뉴스 라이브', mode: 'embed', yt: 'UCfq4V1DAuaojnr2ryvWNysw', site: 'https://ichannela.com/com/cmm/onair.do', price: 'free', keys: 'channelA News 채널에이' },
-    { id: 'tvchosun-news', name: 'TV조선 뉴스', badge: '조선', color: '#0a3d8f', cat: 'news', desc: 'TV조선 뉴스 라이브', mode: 'embed', yt: 'UCWlV3Lz_55UaX4JsMj-z__Q', site: 'https://news.tvchosun.com/', price: 'free', keys: 'TVCHOSUN 티비조선' },
+    /* 뉴스 — 공식 유튜브 라이브 / 공식 온에어 */
+    { id: 'kbs-news', name: 'KBS 뉴스', badge: 'KBS', color: '#0b5aaa', cat: 'news', desc: '24시간 KBS 뉴스 라이브', mode: 'embed', yt: 'UCcQTRi69dsVYHN3exePtZ1A', live: 'hfl3XQ-7Oyc', rolling: true, site: 'https://news.kbs.co.kr/', price: 'free', keys: 'KBS News newskbs 케이비에스' },
+    { id: 'mbc-news', name: 'MBC 뉴스', badge: 'MBC', color: '#e4002b', cat: 'news', desc: '24시간 MBC 뉴스 라이브', mode: 'embed', yt: 'UCF4Wxdo3inmxP-Y59wXDsFw', live: 'fXs-b2LsFOs', rolling: true, site: 'https://imnews.imbc.com/', price: 'free', keys: 'MBCNEWS 엠비씨' },
+    { id: 'sbs-news', name: 'SBS 뉴스', badge: 'SBS', color: '#0d4ea6', cat: 'news', desc: '24시간 SBS 뉴스 라이브', mode: 'embed', yt: 'UCkinYTS9IHqOEwR1Sze2JTw', live: 'YXGbmL9I9rw', rolling: true, site: 'https://news.sbs.co.kr/', price: 'free', keys: 'SBS News 에스비에스' },
+    { id: 'ytn', name: 'YTN', badge: 'YTN', color: '#e2001a', cat: 'news', desc: '24시간 YTN 뉴스 라이브', mode: 'embed', yt: 'UChlgI3UHCOnwUGzWzbJ3H5w', live: 'vtk9oQ-4LDM', rolling: true, site: 'https://www.ytn.co.kr/', price: 'free', keys: '와이티엔 ytnnews24' },
+    { id: 'yonhap-tv', name: '연합뉴스TV', badge: '연합', color: '#1148a4', cat: 'news', desc: '24시간 연합뉴스TV 라이브', mode: 'embed', yt: 'UCTHCOPwqNfZ0uiKOvFyhGwg', live: 'jQPa5xg_dV0', rolling: true, site: 'https://www.yonhapnewstv.co.kr/', price: 'free', keys: '연합뉴스 Yonhap YTV' },
+    { id: 'jtbc-news', name: 'JTBC News', badge: 'JTBC', color: '#232323', cat: 'news', desc: 'JTBC 24시간 뉴스 라이브', mode: 'embed', yt: 'UCsU-I-vHLiaMfV_ceaYz5rQ', live: 'g1tc3MjRYzM', rolling: true, site: 'https://news.jtbc.co.kr/', price: 'free', keys: '제이티비씨 뉴스룸' },
+    { id: 'channela-news', name: '채널A 뉴스', badge: 'A', color: '#0b4fa0', cat: 'news', desc: '채널A 뉴스 라이브', mode: 'embed', yt: 'UCfq4V1DAuaojnr2ryvWNysw', live: 'kGnubmanFDc', rolling: true, site: 'https://ichannela.com/com/cmm/onair.do', price: 'free', keys: 'channelA News 채널에이' },
+    { id: 'tvchosun-news', name: 'TV조선 뉴스', badge: '조선', color: '#0a3d8f', cat: 'news', desc: 'TV조선 뉴스 라이브', mode: 'embed', yt: 'UCWlV3Lz_55UaX4JsMj-z__Q', live: '4ASDAhzYzKI', rolling: true, site: 'https://news.tvchosun.com/', price: 'free', keys: 'TVCHOSUN 티비조선' },
     { id: 'mbn-news', name: 'MBN 뉴스', badge: 'MBN', color: '#123c7a', cat: 'news', desc: 'MBN 공식 온에어 (뉴스는 방송 시간에)', mode: 'site', site: 'https://www.mbn.co.kr/vod/onair', price: 'free', keys: '매일방송' },
-    { id: 'hk-tv', name: '한국경제TV', badge: '한경', color: '#d71920', cat: 'news', desc: '24시간 경제·증권 라이브', mode: 'embed', yt: 'UCF8AeLlUbEpKju6v1H6p8Eg', site: 'https://www.wowtv.co.kr/', price: 'free', keys: 'WOWTV 와우tv' },
-    { id: 'mtn', name: 'MTN 머니투데이방송', badge: 'MTN', color: '#0b63b5', cat: 'news', desc: '24시간 경제·증권 라이브', mode: 'embed', yt: 'UClErHbdZKUnD1NyIUeQWvuQ', site: 'https://www.mtn.co.kr/', price: 'free', keys: '머니투데이' },
+    { id: 'hk-tv', name: '한국경제TV', badge: '한경', color: '#d71920', cat: 'news', desc: '24시간 경제·증권 라이브', mode: 'embed', yt: 'UCF8AeLlUbEpKju6v1H6p8Eg', live: 'VlaCnp1fxI8', fallback: 'live_stream', site: 'https://www.wowtv.co.kr/', price: 'free', keys: 'WOWTV 와우tv' },
+    { id: 'mtn', name: 'MTN 머니투데이방송', badge: 'MTN', color: '#0b63b5', cat: 'news', desc: '24시간 경제·증권 라이브', mode: 'embed', yt: 'UClErHbdZKUnD1NyIUeQWvuQ', live: '12VFt4XHSjE', fallback: 'live_stream', site: 'https://www.mtn.co.kr/', price: 'free', keys: '머니투데이' },
     { id: 'sbs-biz', name: 'SBS Biz', badge: 'Biz', color: '#0d4ea6', cat: 'news', desc: '경제 채널 공식 온에어', mode: 'site', site: 'https://biz.sbs.co.kr/onair.html', price: 'free', keys: '에스비에스 비즈 경제' },
 
     /* 지상파 — 방송사 공식 온에어 */
@@ -451,7 +480,7 @@ input { -webkit-user-select: text; user-select: text; }
     { id: 'channela', name: '채널A', badge: 'A', color: '#0b4fa0', cat: 'cable', desc: '채널A 공식 온에어', mode: 'site', site: 'https://ichannela.com/com/cmm/onair.do', price: 'free', keys: 'channel A 채널에이' },
 
     /* 기독교 — 공식 유튜브 라이브 / 공식 온에어 */
-    { id: 'cbs-tv', name: 'CBS TV', badge: 'CBS', color: '#0b74b4', cat: 'faith', desc: 'CBSTV 실시간 방송', mode: 'embed', yt: 'UC0NOO9jkIj_4ML7IbtTwQHQ', site: 'https://www.cbs.co.kr/tv', price: 'free', keys: 'CBSJOY 기독교방송' },
+    { id: 'cbs-tv', name: 'CBS TV', badge: 'CBS', color: '#0b74b4', cat: 'faith', desc: 'CBSTV 실시간 방송', mode: 'embed', yt: 'UC0NOO9jkIj_4ML7IbtTwQHQ', live: 'cxtw2RuOYac', fallback: 'live_stream', site: 'https://www.cbs.co.kr/tv', price: 'free', keys: 'CBSJOY 기독교방송' },
     { id: 'cbs-radio', name: 'CBS 라디오', badge: 'CBS', color: '#0b74b4', cat: 'faith', desc: 'CBS 표준FM · 음악FM 온에어', mode: 'site', site: 'https://www.cbs.co.kr/radio/onair', price: 'free', keys: '기독교방송 ' },
     { id: 'cts', name: 'CTS 기독교TV', badge: 'CTS', color: '#1a73b8', cat: 'faith', desc: 'CTS 공식 온에어 · 365일 24시간', mode: 'site', site: 'https://www.cts.tv/', price: 'free', keys: '씨티에스' },
     { id: 'goodtv', name: 'GOODTV', badge: 'GOOD', color: '#0f9b5e', cat: 'faith', desc: 'GOODTV 생방송', mode: 'site', site: 'https://tv.goodtv.co.kr/live.asp', price: 'free', keys: '굿티비 기독교복음방송' },
@@ -460,7 +489,7 @@ input { -webkit-user-select: text; user-select: text; }
     /* 교양·공공 */
     { id: 'ktv', name: 'KTV 국민방송', badge: 'KTV', color: '#0b5cad', cat: 'public', desc: 'KTV 국민방송 온에어', mode: 'site', site: 'https://m.ktv.go.kr/onair', price: 'free', keys: '케이티비 정책방송' },
     { id: 'natv', name: '국회방송 NATV', badge: '국회', color: '#14509b', cat: 'public', desc: '국회방송 공식 온에어', mode: 'site', site: 'https://www.natv.go.kr/natv/onair.do', price: 'free', keys: 'NATV 의회' },
-    { id: 'arirang', name: '아리랑TV', badge: '아리랑', color: '#e0002a', cat: 'public', desc: 'Live from KOREA · 24시간', mode: 'embed', yt: 'UC-PHIZjV-oX8H7zD1cCN2NQ', site: 'https://www.arirang.com/tv/live', price: 'free', keys: 'Arirang TV KOREA' }
+    { id: 'arirang', name: '아리랑TV', badge: '아리랑', color: '#e0002a', cat: 'public', desc: 'Live from KOREA · 24시간', mode: 'embed', yt: 'UC-PHIZjV-oX8H7zD1cCN2NQ', live: 'hvVlyZ5GiE8', fallback: 'live_stream', site: 'https://www.arirang.com/tv/live', price: 'free', keys: 'Arirang TV KOREA' }
   ];
 
   var CATS = [
@@ -472,13 +501,14 @@ input { -webkit-user-select: text; user-select: text; }
   ];
 
   var FAV_KEY = 'bonglag_tv_favorites_v1';
-  var EMBED_BASE = 'https://www.youtube.com/embed/live_stream?channel=';
 
   var $ = function (id) { return document.getElementById(id); };
   var gridEl = $('grid'), emptyEl = $('empty'), countEl = $('count'), chipsEl = $('chips');
   var searchEl = $('search'), clearEl = $('searchClear'), toastEl = $('toast');
   var scrollEl = $('scroll');
-  var playerCard = $('playerCard'), pFrame = $('pFrame'), pName = $('pName'), pDesc = $('pDesc');
+  var playerCard = $('playerCard'), pName = $('pName'), pDesc = $('pDesc');
+  var pFrameWrap = $('pFrameWrap'), pFallback = $('pFallback'), pfTitle = $('pfTitle'), pfDesc = $('pfDesc');
+  var pfYt = $('pfYt'), pfSite = $('pfSite'), pNote = $('pNote');
   var pYt = $('pYt'), pSite = $('pSite'), collapseBtn = $('collapseBtn'), closeBtn = $('closeBtn');
 
   var filter = 'all';
@@ -622,23 +652,131 @@ input { -webkit-user-select: text; user-select: text; }
   }
 
   /* ───────── 플레이어 ───────── */
-  function embedSrc(ch) {
-    return EMBED_BASE + encodeURIComponent(ch.yt) + '&autoplay=1&rel=0&playsinline=1';
+  /* 내장 재생 = https://www.youtube.com/embed/{현재 라이브 videoId}
+     (2027-01-02 확인: embed/live_stream?channel= 는 12개 중 8개 채널에서
+      ERROR 150 / '이 동영상은 볼 수 없습니다' 로 실패 → videoId 방식으로 교체)
+     · 고정 24시간 라이브 4개(한경TV·MTN·CBS·아리랑)는 실패 시 live_stream?channel= 폴백
+     · IFRAME API 로 오류를 감지하면 안내 패널 + '유튜브 라이브 직접 열기' 1탭 버튼 표시 */
+  var player = null;            // YT.Player 인스턴스
+  var mountSeq = 0;             // 지금 iframe 세대 (늦게 온 콜백 무시)
+  var liveFallbackTried = false;
+  var ytApiState = 0;           // 0 없음 · 1 불러오는 중 · 2 준비됨
+  var ytApiWaiters = [];
+
+  function ytLiveUrl(ch) { return 'https://www.youtube.com/channel/' + ch.yt + '/live'; }
+
+  function embedUrl(ch, useLiveStream) {
+    var base = useLiveStream
+      ? 'https://www.youtube.com/embed/live_stream?channel=' + encodeURIComponent(ch.yt)
+      : 'https://www.youtube.com/embed/' + encodeURIComponent(ch.live);
+    var q = (base.indexOf('?') >= 0 ? '&' : '?') + 'autoplay=1&playsinline=1&rel=0&mute=0&enablejsapi=1';
+    if (/^https?:/.test(location.origin)) q += '&origin=' + encodeURIComponent(location.origin);
+    return base + q;
   }
+
+  function ensureYTApi(cb) {
+    if (window.YT && window.YT.Player) { cb(); return; }
+    ytApiWaiters.push(cb);
+    if (ytApiState === 1) return;
+    ytApiState = 1;
+    var prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      ytApiState = 2;
+      if (typeof prev === 'function') { try { prev(); } catch (e) {} }
+      var waiters = ytApiWaiters.slice(); ytApiWaiters = [];
+      waiters.forEach(function (fn) { try { fn(); } catch (e) {} });
+    };
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.async = true;
+    s.onerror = function () { ytApiState = 0; ytApiWaiters = []; };
+    document.head.appendChild(s);
+  }
+
+  function teardownPlayer() {
+    mountSeq++;
+    if (player) { try { player.destroy(); } catch (e) {} player = null; }
+    var old = document.getElementById('pFrame');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    pFallback.hidden = true;
+    pFrameWrap.classList.remove('fb');
+  }
+
+  function showFallback() {
+    teardownPlayer();
+    if (!current) return;
+    pFrameWrap.classList.add('fb');
+    pfTitle.textContent = current.name + ' 내장 재생이 지금 안 돼요';
+    pfDesc.textContent = current.rolling
+      ? '방송이 새 라이브로 바뀌었을 수 있어요. 유튜브의 최신 라이브를 한 번에 열 수 있어요.'
+      : '유튜브에서 바로 이어서 볼 수 있어요. 아래 버튼을 눌러 주세요.';
+    pfYt.href = ytLiveUrl(current);
+    pfSite.href = current.site;
+    pFallback.hidden = false;
+    render();
+  }
+
+  function playerFailed() {
+    if (!current) return;
+    if (current.fallback === 'live_stream' && !liveFallbackTried) {
+      liveFallbackTried = true;
+      mountPlayer(current, true);
+      return;
+    }
+    showFallback();
+  }
+
+  function mountPlayer(ch, useLiveStream) {
+    teardownPlayer();
+    var seq = mountSeq;
+    var f = document.createElement('iframe');
+    f.id = 'pFrame';
+    f.title = ch.name + ' 라이브';
+    f.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+    f.setAttribute('allowfullscreen', '');
+    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    f.src = embedUrl(ch, useLiveStream);
+    pFrameWrap.insertBefore(f, pFrameWrap.firstChild);
+    ensureYTApi(function () {
+      if (seq !== mountSeq || !document.body.contains(f)) return;
+      try {
+        player = new YT.Player(f, {
+          events: {
+            onReady: function (e) {
+              if (seq !== mountSeq) return;
+              try {
+                var d = e.target.getVideoData && e.target.getVideoData();
+                if (d && d.isPlayable === false) setTimeout(function () { if (seq === mountSeq) playerFailed(); }, 0);
+              } catch (x) {}
+            },
+            onError: function () {
+              if (seq !== mountSeq) return;
+              setTimeout(function () { if (seq === mountSeq) playerFailed(); }, 0);
+            }
+          }
+        });
+      } catch (e) { /* API 부착 실패해도 iframe 자체 재생은 그대로 동작 */ }
+    });
+  }
+
   function openEmbed(ch) {
     current = ch;
     collapsed = false;
+    liveFallbackTried = false;
     playerCard.hidden = false;
     playerCard.classList.remove('collapsed');
     pName.textContent = ch.name;
     pDesc.textContent = ch.desc;
-    pFrame.title = ch.name + ' 라이브';
-    pFrame.src = embedSrc(ch);
-    pYt.href = 'https://www.youtube.com/channel/' + ch.yt + '/live';
+    pYt.href = ytLiveUrl(ch);
     pSite.href = ch.site;
+    pNote.hidden = false;
+    pNote.textContent = ch.rolling
+      ? '이 채널은 방송이 바뀌면 라이브 영상이 달라져요. 최신 라이브는 ‘▶ 유튜브 라이브 직접 열기’로 언제든 바로 볼 수 있어요.'
+      : '24시간 고정 라이브 채널이에요. 화면이 안 나오면 ‘▶ 유튜브 라이브 직접 열기’를 눌러 주세요.';
     collapseBtn.textContent = '접기';
     collapseBtn.setAttribute('aria-label', '플레이어 접기');
     collapseBtn.setAttribute('aria-expanded', 'true');
+    mountPlayer(ch, false);
     render();
     scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
     toast(ch.name + ' 라이브를 재생해요');
@@ -648,12 +786,13 @@ input { -webkit-user-select: text; user-select: text; }
     collapsed = !collapsed;
     playerCard.classList.toggle('collapsed', collapsed);
     if (collapsed) {
-      pFrame.src = 'about:blank';
+      teardownPlayer();
       collapseBtn.textContent = '펼치기';
       collapseBtn.setAttribute('aria-label', '플레이어 펼치기');
       collapseBtn.setAttribute('aria-expanded', 'false');
     } else {
-      pFrame.src = embedSrc(current);
+      liveFallbackTried = false;
+      mountPlayer(current, false);
       collapseBtn.textContent = '접기';
       collapseBtn.setAttribute('aria-label', '플레이어 접기');
       collapseBtn.setAttribute('aria-expanded', 'true');
@@ -661,9 +800,9 @@ input { -webkit-user-select: text; user-select: text; }
     render();
   }
   function closePlayer() {
+    teardownPlayer();
     current = null;
     collapsed = false;
-    pFrame.src = 'about:blank';
     playerCard.hidden = true;
     playerCard.classList.remove('collapsed');
     render();
@@ -739,7 +878,6 @@ input { -webkit-user-select: text; user-select: text; }
 
   loadFavs();
   $('totalBadge').textContent = CHANNELS.length;
-  pFrame.src = 'about:blank';
   render();
 })();
 </script>
