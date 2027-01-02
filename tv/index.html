@@ -67,7 +67,7 @@ input { -webkit-user-select: text; user-select: text; }
   padding-top: env(safe-area-inset-top);
   overflow: hidden;
 }
-#top, #searchWrap, #chips, #scroll { width: 100%; max-width: 1060px; }
+#top, #searchWrap, #chipsRow, #scroll { width: 100%; max-width: 1060px; }
 
 /* ───────── header ───────── */
 #top {
@@ -124,13 +124,28 @@ input { -webkit-user-select: text; user-select: text; }
 }
 #searchClear:active { background: rgba(43, 67, 37, .24); }
 
-/* ───────── filter chips ───────── */
-#chips {
+/* ───────── filter chips · view toggle ───────── */
+#chipsRow {
   flex: 0 0 auto;
-  display: flex; gap: 6px; padding: 0 16px 9px;
+  display: flex; align-items: center; gap: 6px;
+  width: 100%; max-width: 1060px; padding: 0 16px 9px;
+}
+#chips {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; gap: 6px; padding: 0;
   overflow-x: auto; scrollbar-width: none;
 }
 #chips::-webkit-scrollbar { display: none; }
+#viewToggle {
+  flex: 0 0 auto; height: 33px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .66);
+  color: var(--olive-deep); font-size: 12.5px; line-height: 1;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(26, 40, 20, .09);
+  transition: background .15s, transform .12s, color .15s;
+}
+#viewToggle:active { background: #fff; transform: scale(.95); }
+#viewToggle:focus-visible { outline: 2px solid rgba(43, 67, 37, .45); outline-offset: 1px; }
 .chip {
   flex: 0 0 auto; height: 33px; padding: 0 12px; border-radius: 999px;
   border: 1px solid var(--line); background: rgba(255, 255, 255, .44);
@@ -330,6 +345,85 @@ input { -webkit-user-select: text; user-select: text; }
 .tag.free { background: rgba(47, 107, 58, .12); color: var(--ok); border-color: rgba(47, 107, 58, .2); }
 .tag.login { background: rgba(160, 115, 25, .15); color: #7a5a12; border-color: rgba(160, 115, 25, .25); }
 
+/* ───────── wave carousel (좌우 물결) ───────── */
+#waveWrap { max-width: 800px; margin: 0 auto; }
+#waveStage {
+  position: relative; width: 100%; height: 320px; margin: 2px auto 0;
+  overflow: hidden; isolation: isolate; touch-action: pan-y;
+  cursor: grab; outline: none;
+}
+#waveStage.dragging { cursor: grabbing; }
+#waveTrack {
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  perspective: 900px; perspective-origin: 0 0;
+}
+.wslot {
+  position: absolute; left: 0; top: 0;
+  width: var(--wcw, 206px); height: var(--wch, 240px);
+  margin-left: calc(var(--wcw, 206px) / -2); margin-top: calc(var(--wch, 240px) / -2);
+  transform-origin: 50% 50%; will-change: transform, opacity;
+  backface-visibility: hidden; pointer-events: auto; cursor: pointer;
+}
+.wslot .card {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;
+  background: #f1f5e8;
+  transition: background .18s, box-shadow .18s, border-color .18s;
+  box-shadow: 0 6px 16px rgba(26, 40, 20, .12);
+}
+.wslot .card:hover { transform: none; background: #f1f5e8; border-color: rgba(47, 74, 44, .26); box-shadow: 0 6px 16px rgba(26, 40, 20, .12); }
+.wslot .card:active { transform: none; }
+.wslot .cName { font-size: 17px; }
+.wslot .cDesc { font-size: 12px; }
+.wslot.center .card {
+  background: #fcfdf7;
+  border-color: rgba(43, 67, 37, .52);
+  box-shadow: 0 20px 38px rgba(34, 58, 28, .44), 0 0 0 2px rgba(63, 90, 52, .28), 0 4px 12px rgba(26, 40, 20, .18);
+}
+.wslot.center .card.playing {
+  border-color: rgba(43, 67, 37, .6);
+  box-shadow: 0 20px 38px rgba(34, 58, 28, .46), 0 0 0 2px rgba(43, 67, 37, .5), 0 4px 12px rgba(26, 40, 20, .16);
+}
+.navArrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 600;
+  width: 42px; height: 42px; padding: 0; border-radius: 50%;
+  border: 1px solid rgba(47, 74, 44, .18); background: rgba(238, 242, 230, .82);
+  color: var(--olive-deep); font-size: 26px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 10px rgba(26, 40, 20, .16);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  transition: background .15s, transform .12s, opacity .15s;
+}
+.navArrow:active { background: #fff; transform: translateY(-50%) scale(.93); }
+.navArrow:focus-visible { outline: 2px solid rgba(43, 67, 37, .45); outline-offset: 1px; }
+.navArrow:disabled { opacity: .3; pointer-events: none; }
+#wavePrev { left: 4px; }
+#waveNext { right: 4px; }
+#waveInfo {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 3px; padding: 2px 8px 4px;
+}
+.wInfoTop { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px 8px; }
+#wavePos {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px;
+  border-radius: 999px; background: rgba(43, 67, 37, .12); border: 1px solid var(--line);
+  color: var(--olive-deep); font-size: 11.5px; line-height: 1; font-variant-numeric: tabular-nums;
+}
+#waveMeta { font-size: 11px; color: var(--ink-soft); }
+#waveName {
+  font-size: 20px; line-height: 1.25; color: var(--ink); letter-spacing: -0.01em;
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#waveDesc { font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); max-width: 440px; }
+#waveWatch {
+  margin-top: 7px; height: 44px; min-width: 190px; padding: 0 22px;
+  border-radius: 999px; border: 0; background: var(--olive-deep); color: var(--olive-ink);
+  font-size: 15px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  box-shadow: 0 8px 18px rgba(43, 67, 37, .30);
+  transition: transform .12s, background .15s;
+}
+#waveWatch:active { transform: scale(.97); background: #1f341b; }
+#waveWatch:focus-visible { outline: 3px solid rgba(43, 67, 37, .4); outline-offset: 2px; }
+
 /* ───────── empty / footer ───────── */
 .empty {
   padding: 46px 14px 20px; text-align: center;
@@ -361,9 +455,17 @@ input { -webkit-user-select: text; user-select: text; }
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+@media (max-width: 520px) {
+  #waveStage { height: 286px; }
+  #waveName { font-size: 18px; }
+  #waveWatch { height: 42px; min-width: 172px; font-size: 14px; }
+  .navArrow { width: 38px; height: 38px; font-size: 22px; }
+  .wslot .card { padding: 11px 10px 10px; border-radius: 17px; }
+}
 @media (max-width: 420px) {
   #top { padding: 12px 14px 5px; }
-  #searchWrap, #chips, #scroll { padding-left: 14px; padding-right: 14px; }
+  #searchWrap, #scroll { padding-left: 14px; padding-right: 14px; }
+  #chipsRow { padding: 0 14px 9px; }
   #searchWrap { padding-left: 14px; padding-right: 14px; }
   #search { padding-left: 38px; }
   .sIcon { left: 26px; }
@@ -393,6 +495,7 @@ input { -webkit-user-select: text; user-select: text; }
     <button id="searchClear" type="button" aria-label="검색어 지우기" hidden>✕</button>
   </div>
 
+  <div id="chipsRow">
   <nav id="chips" aria-label="카테고리 필터">
     <button class="chip on" type="button" data-filter="all" aria-pressed="true">전체 <span class="cnt" data-cnt="all">0</span></button>
     <button class="chip starChip" type="button" data-filter="fav" aria-pressed="false"><span class="s">★</span> 즐겨찾기 <span class="cnt" data-cnt="fav">0</span></button>
@@ -402,6 +505,8 @@ input { -webkit-user-select: text; user-select: text; }
     <button class="chip" type="button" data-filter="faith" aria-pressed="false">기독교 <span class="cnt" data-cnt="faith">0</span></button>
     <button class="chip" type="button" data-filter="public" aria-pressed="false">교양·공공 <span class="cnt" data-cnt="public">0</span></button>
   </nav>
+  <button id="viewToggle" type="button" aria-label="격자 보기로 전환">▦ 격자</button>
+  </div>
 
   <main id="scroll">
     <section id="playerCard" class="player" hidden aria-label="내장 플레이어">
@@ -434,7 +539,25 @@ input { -webkit-user-select: text; user-select: text; }
       <div class="pNote" id="pNote" hidden></div>
     </section>
 
-    <div id="listHead"><span id="count">전체 30개 채널</span><span class="cntR">공식 채널만</span></div>
+    <div id="listHead"><span id="count">전체 30개 채널</span><span class="cntR" id="listHint">공식 채널만</span></div>
+
+    <section id="waveWrap" aria-label="채널 좌우 물결">
+      <div id="waveStage">
+        <div id="waveTrack"></div>
+        <button id="wavePrev" class="navArrow" type="button" aria-label="이전 채널">‹</button>
+        <button id="waveNext" class="navArrow" type="button" aria-label="다음 채널">›</button>
+      </div>
+      <div id="waveInfo">
+        <div class="wInfoTop">
+          <span id="wavePos">1 / 0</span>
+          <span id="waveMeta"></span>
+        </div>
+        <div id="waveName">채널</div>
+        <div id="waveDesc"></div>
+        <button id="waveWatch" type="button">▶ 시청하기</button>
+      </div>
+    </section>
+
     <div id="grid"></div>
     <div id="empty" class="empty" hidden>
       찾는 채널이 없어요.<br>다른 이름이나 초성으로 찾아보세요.
@@ -515,6 +638,22 @@ input { -webkit-user-select: text; user-select: text; }
   var favs = [];
   var current = null;       // 지금 플레이어에 올라간 채널
   var collapsed = false;
+
+  /* ───────── 보기 모드 (🌊 물결 기본 / ▦ 격자) ───────── */
+  var VIEW_KEY = 'bonglag_tv_view_v1';
+  var viewMode = 'wave';
+  try {
+    var savedView = localStorage.getItem(VIEW_KEY);
+    if (savedView === 'grid' || savedView === 'wave') viewMode = savedView;
+  } catch (e) {}
+  var reduceMotion = false;
+  try { reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+
+  var listHint = $('listHint'), viewToggle = $('viewToggle');
+  var waveWrap = $('waveWrap'), waveStage = $('waveStage'), waveTrack = $('waveTrack');
+  var wavePrev = $('wavePrev'), waveNext = $('waveNext');
+  var wavePos = $('wavePos'), waveMeta = $('waveMeta'), waveName = $('waveName');
+  var waveDesc = $('waveDesc'), waveWatch = $('waveWatch');
 
   /* ───────── 즐겨찾기 (localStorage) ───────── */
   function loadFavs() {
@@ -603,14 +742,7 @@ input { -webkit-user-select: text; user-select: text; }
     });
   }
 
-  function render() {
-    var list = visibleList();
-    var searching = normQ(searchEl.value).length > 0;
-    var narrowed = searching || filter !== 'all';
-    countEl.textContent = narrowed
-      ? '찾은 ' + list.length + '개 / 전체 ' + CHANNELS.length + '개'
-      : '전체 ' + CHANNELS.length + '개 채널';
-
+  function renderGrid(list) {
     var html = '';
     if (filter === 'all' || filter === 'fav') {
       CATS.forEach(function (cat) {
@@ -624,10 +756,434 @@ input { -webkit-user-select: text; user-select: text; }
       html = '<section class="sec" data-cat="' + filter + '"><div class="grid">' + list.map(cardHTML).join('') + '</div></section>';
     }
     gridEl.innerHTML = html;
+  }
+
+  function render(opts) {
+    opts = opts || {};
+    var reset = !!opts.reset;
+    var list = visibleList();
+    var searching = normQ(searchEl.value).length > 0;
+    var narrowed = searching || filter !== 'all';
+    countEl.textContent = narrowed
+      ? '찾은 ' + list.length + '개 / 전체 ' + CHANNELS.length + '개'
+      : '전체 ' + CHANNELS.length + '개 채널';
+
+    var isWave = viewMode === 'wave';
+    waveWrap.hidden = !isWave;
     emptyEl.hidden = list.length > 0;
-    gridEl.hidden = list.length === 0;
+    listHint.textContent = isWave ? '좌우로 넘겨 보세요' : '공식 채널만';
+    if (isWave) {
+      gridEl.innerHTML = '';
+      gridEl.hidden = true;
+      if (list.length) {
+        updateWaveMetrics();
+        buildWave(list, reset);
+      } else {
+        cancelWaveAnim();
+        waveList = []; waveSlots = []; waveTrack.innerHTML = ''; waveShownIdx = -1;
+        updateWaveArrows();
+      }
+      startWaveLoop();
+    } else {
+      cancelWaveAnim();
+      waveDrag = null;
+      gridEl.hidden = list.length === 0;
+      renderGrid(list);
+    }
     updateChips();
   }
+
+  /* ───────── 🌊 좌우 물결 캐러셀 (WaveSurround 스타일 · 7슬롯) ───────── */
+  var WAVE_HALF = 3;
+  var WAVE = {
+    s: 1, cw: 206, ch: 240, spacing: 198, amp: 32, lift: 10,
+    freq: Math.PI / 2.5, scaleCenter: 1.06, scaleStep: 0.20,
+    rotY: 22, rotZ: 1.1, fadeStart: 2.4, fadeEnd: 3.1
+  };
+  var WAVE_TAU = 0.12, WAVE_V_STOP = 0.15, WAVE_FLING_MS = 220;
+  var wave = { floatIdx: 0, idx: 0 };
+  var waveList = [];
+  var waveSlots = [];
+  var waveShownIdx = -1;
+  var waveCenterId = null;
+  var waveAnim = null;
+  var waveDrag = null;
+  var waveSuppressClick = false;
+  var waveIdleRaf = null;
+
+  function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function modIdx(i, n) { return ((i % n) + n) % n; }
+  function shortestOffset(i, cur, n) {
+    var d = i - cur;
+    while (d > n / 2) d -= n;
+    while (d < -n / 2) d += n;
+    return d;
+  }
+
+  function updateWaveMetrics() {
+    var r = waveStage.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var s = clampN(Math.min(r.height / 306, r.width / 460), 0.6, 1);
+    var gapF = 0.78 + 0.18 * clampN((r.width - 380) / 380, 0, 1);
+    WAVE.s = s;
+    WAVE.cw = 206 * s;
+    WAVE.ch = 240 * s;
+    WAVE.spacing = WAVE.cw * gapF;
+    WAVE.amp = 32 * s;
+    WAVE.lift = 10 * s;
+    waveStage.style.setProperty('--wcw', WAVE.cw.toFixed(1) + 'px');
+    waveStage.style.setProperty('--wch', WAVE.ch.toFixed(1) + 'px');
+  }
+
+  function buildWave(list, reset) {
+    cancelWaveAnim();
+    waveDrag = null;
+    var prevId = reset ? null : waveCenterId;
+    waveList = list;
+    var n = list.length;
+    var target = 0;
+    if (prevId) {
+      for (var i = 0; i < n; i++) { if (list[i].id === prevId) { target = i; break; } }
+    } else if (!reset && !prevId && waveShownIdx >= 0 && waveShownIdx < n) {
+      target = waveShownIdx;
+    }
+    wave.floatIdx = target;
+    waveShownIdx = -1;
+    waveTrack.innerHTML = '';
+    waveSlots = [];
+    var P = Math.min(7, n);
+    var base = modIdx(target, n);
+    var wanted = [];
+    if (n <= 7) { for (var a = 0; a < n; a++) wanted.push(a); }
+    else { for (var b = 0; b < P; b++) wanted.push(modIdx(base - WAVE_HALF + b, n)); }
+    for (var k = 0; k < P; k++) {
+      var el = document.createElement('div');
+      el.className = 'wslot';
+      el.dataset.index = String(wanted[k]);
+      el.innerHTML = cardHTML(list[wanted[k]]);
+      waveTrack.appendChild(el);
+      waveSlots.push({ el: el, index: wanted[k] });
+    }
+    waveSlots._base = (n > P) ? base : null;
+    waveSlots._n = n;
+    renderWave();
+    updateWaveArrows();
+  }
+
+  function maintainWaveWindow() {
+    var n = waveList.length, P = waveSlots.length;
+    if (n <= P) return;
+    var base = modIdx(Math.round(wave.floatIdx), n);
+    if (waveSlots._base === base && waveSlots._n === n) return;
+    waveSlots._base = base;
+    waveSlots._n = n;
+    var desired = [], wantedSet = {};
+    for (var k = 0; k < P; k++) {
+      var ti = modIdx(base - WAVE_HALF + k, n);
+      desired.push(ti); wantedSet[ti] = 1;
+    }
+    var present = {}, free = [];
+    for (var j = 0; j < P; j++) {
+      var ix = waveSlots[j].index;
+      if (wantedSet[ix] && !present[ix]) present[ix] = 1;
+      else free.push(j);
+    }
+    var fi = 0;
+    for (var d = 0; d < desired.length && fi < free.length; d++) {
+      if (present[desired[d]]) continue;
+      var so = waveSlots[free[fi++]];
+      so.index = desired[d];
+      so.el.dataset.index = String(desired[d]);
+      so.el.innerHTML = cardHTML(waveList[desired[d]]);
+    }
+  }
+
+  function renderWave(now) {
+    var n = waveList.length;
+    if (!n || !waveSlots.length) return;
+    if (n > waveSlots.length) maintainWaveWindow();
+    var t = (typeof now === 'number') ? now : performance.now();
+    var idleOn = !reduceMotion && !waveDrag && !waveAnim;
+    for (var k = 0; k < waveSlots.length; k++) {
+      var so = waveSlots[k], el = so.el;
+      var o = shortestOffset(so.index, wave.floatIdx, n);
+      var ao = Math.abs(o);
+      var x = o * WAVE.spacing;
+      var y = WAVE.amp * Math.sin(o * WAVE.freq) - WAVE.lift * Math.max(0, 1 - ao);
+      if (idleOn) y += WAVE.amp * 0.10 * Math.sin(t * 0.0016 + o * 1.15);
+      var z = -Math.min(ao, 2.6) * 46 * WAVE.s;
+      var sc = WAVE.scaleCenter - WAVE.scaleStep * Math.min(ao, 2.6);
+      var rotY = -clampN(o, -2.4, 2.4) * WAVE.rotY;
+      var rotZ = Math.sin(o * WAVE.freq) * WAVE.rotZ;
+      var op = 1;
+      if (ao > 0.5) op = Math.max(0.42, 1 - 0.26 * (ao - 0.5));
+      if (ao > WAVE.fadeStart) op = op * (ao >= WAVE.fadeEnd ? 0 : (WAVE.fadeEnd - ao) / (WAVE.fadeEnd - WAVE.fadeStart));
+      el.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,' + z.toFixed(1) + 'px) rotateY(' + rotY.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
+      el.style.opacity = op.toFixed(3);
+      var zi = String(400 - Math.round(ao * 20));
+      if (el._z !== zi) { el._z = zi; el.style.zIndex = zi; }
+      var pe = op <= 0.05 ? 'none' : 'auto';
+      if (el._pe !== pe) { el._pe = pe; el.style.pointerEvents = pe; }
+      var isCenter = ao < 0.5;
+      if (el._center !== isCenter) { el._center = isCenter; el.classList.toggle('center', isCenter); }
+    }
+    syncWaveInfo();
+  }
+
+  function syncWaveInfo() {
+    var n = waveList.length;
+    if (!n) return;
+    var i = modIdx(Math.round(wave.floatIdx), n);
+    if (i === waveShownIdx) return;
+    waveShownIdx = i;
+    var ch = waveList[i];
+    waveCenterId = ch.id;
+    wavePos.textContent = (i + 1) + ' / ' + n;
+    waveName.textContent = ch.name;
+    waveDesc.textContent = ch.desc;
+    var isEmbed = ch.mode === 'embed';
+    waveMeta.textContent = isEmbed
+      ? '▶ 내장 재생 · 무료'
+      : (ch.price === 'login' ? '↗ 공식 사이트 · 로그인 필요' : '↗ 공식 사이트 · 무료');
+    waveWatch.textContent = isEmbed ? '▶ 시청하기' : '↗ 시청하기';
+    waveWatch.dataset.id = ch.id;
+    waveWatch.setAttribute('aria-label', ch.name + (isEmbed ? ' 재생' : ' 공식 사이트 열기'));
+  }
+
+  function updateWaveArrows() {
+    var off = waveList.length <= 1;
+    wavePrev.disabled = off;
+    waveNext.disabled = off;
+  }
+
+  function waveTick(now) {
+    if (viewMode !== 'wave' || document.hidden) { waveIdleRaf = null; return; }
+    renderWave(now);
+    waveIdleRaf = requestAnimationFrame(waveTick);
+  }
+  function startWaveLoop() {
+    if (waveIdleRaf == null && viewMode === 'wave') waveIdleRaf = requestAnimationFrame(waveTick);
+  }
+  function cancelWaveAnim() {
+    if (waveAnim) { cancelAnimationFrame(waveAnim); waveAnim = null; }
+  }
+
+  function animateWaveTo(target, dur, done) {
+    cancelWaveAnim();
+    var n = waveList.length;
+    if (!n) return;
+    var t = target;
+    while (t - wave.floatIdx > n / 2) t -= n;
+    while (t - wave.floatIdx < -n / 2) t += n;
+    if (dur <= 0 || Math.abs(t - wave.floatIdx) < 0.001) {
+      wave.floatIdx = modIdx(t, n);
+      waveAnim = null;
+      renderWave();
+      if (done) done();
+      return;
+    }
+    var start = wave.floatIdx, t0 = performance.now();
+    var ease = function (p) { return 1 - Math.pow(1 - p, 3); };
+    function frame(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      wave.floatIdx = modIdx(start + (t - start) * ease(p), n);
+      renderWave(now);
+      if (p < 1) {
+        waveAnim = requestAnimationFrame(frame);
+      } else {
+        waveAnim = null;
+        wave.floatIdx = modIdx(t, n);
+        renderWave(now);
+        if (done) done();
+      }
+    }
+    waveAnim = requestAnimationFrame(frame);
+  }
+
+  function startWaveInertia(v0, done) {
+    cancelWaveAnim();
+    var n = waveList.length;
+    if (!n) return;
+    var v = v0;
+    var last = performance.now();
+    function frame(now) {
+      var dt = Math.min(0.05, Math.max(0.0005, (now - last) / 1000));
+      last = now;
+      var f = wave.floatIdx + v * dt;
+      v *= Math.exp(-dt / WAVE_TAU);
+      wave.floatIdx = modIdx(f, n);
+      renderWave(now);
+      if (Math.abs(v) > WAVE_V_STOP) {
+        waveAnim = requestAnimationFrame(frame);
+      } else {
+        waveAnim = null;
+        animateWaveTo(Math.round(wave.floatIdx), 170, done);
+      }
+    }
+    waveAnim = requestAnimationFrame(frame);
+  }
+
+  function stepWave(dir) {
+    if (viewMode !== 'wave' || !waveList.length) return;
+    var n = waveList.length;
+    if (n <= 1) return;
+    animateWaveTo(Math.round(wave.floatIdx) + dir, 280);
+  }
+
+  function waveCenterChannel() {
+    var n = waveList.length;
+    if (!n) return null;
+    return waveList[modIdx(Math.round(wave.floatIdx), n)];
+  }
+
+  /* 포인터 드래그(터치 스와이프 · PC 마우스 드래그) */
+  waveStage.addEventListener('pointerdown', function (e) {
+    if (viewMode !== 'wave' || !waveList.length) return;
+    if (e.target.closest && e.target.closest('.navArrow')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    cancelWaveAnim();
+    waveDrag = {
+      id: e.pointerId, startX: e.clientX, startY: e.clientY,
+      startFloat: wave.floatIdx, lastX: e.clientX, lastT: performance.now(),
+      vx: 0, moved: false, captured: false
+    };
+  });
+  waveStage.addEventListener('pointermove', function (e) {
+    if (!waveDrag || e.pointerId !== waveDrag.id) return;
+    var dx = e.clientX - waveDrag.startX;
+    var dy = e.clientY - waveDrag.startY;
+    if (!waveDrag.moved) {
+      if (Math.abs(dx) > 5 && Math.abs(dx) >= Math.abs(dy)) {
+        waveDrag.moved = true;
+        waveStage.classList.add('dragging');
+        try { waveStage.setPointerCapture(e.pointerId); waveDrag.captured = true; } catch (x) {}
+      } else if (Math.abs(dy) > 8) {
+        waveDrag = null;
+        waveStage.classList.remove('dragging');
+        return;
+      } else {
+        return;
+      }
+    }
+    var now = performance.now();
+    var dt = Math.max(1, now - waveDrag.lastT);
+    waveDrag.vx = (e.clientX - waveDrag.lastX) / dt;
+    waveDrag.lastX = e.clientX;
+    waveDrag.lastT = now;
+    var n = waveList.length;
+    wave.floatIdx = modIdx(waveDrag.startFloat - dx / WAVE.spacing, n);
+    renderWave(now);
+  });
+  function endWaveDrag(e) {
+    if (!waveDrag || (e && e.pointerId !== undefined && e.pointerId !== waveDrag.id)) return;
+    var d = waveDrag;
+    waveDrag = null;
+    waveStage.classList.remove('dragging');
+    if (d.captured) { try { waveStage.releasePointerCapture(d.id); } catch (x) {} }
+    if (!d.moved) return;
+    waveSuppressClick = true;
+    setTimeout(function () { waveSuppressClick = false; }, 80);
+    if (Math.abs(d.vx) > 0.15) {
+      var v0 = -(d.vx * WAVE_FLING_MS) / (WAVE.spacing * WAVE_TAU);
+      v0 = clampN(v0, -30, 30);
+      startWaveInertia(v0);
+    } else {
+      animateWaveTo(Math.round(wave.floatIdx), 220);
+    }
+  }
+  waveStage.addEventListener('pointerup', endWaveDrag);
+  waveStage.addEventListener('pointercancel', function (e) {
+    if (!waveDrag) return;
+    var d = waveDrag;
+    waveDrag = null;
+    waveStage.classList.remove('dragging');
+    if (d.captured) { try { waveStage.releasePointerCapture(d.id); } catch (x) {} }
+    animateWaveTo(Math.round(wave.floatIdx), 200);
+  });
+
+  /* 카드 탭/클릭: 옆 카드 → 중앙으로 물결 타고 이동 · 중앙 카드 → 재생/열기 */
+  waveStage.addEventListener('click', function (e) {
+    if (viewMode !== 'wave' || waveSuppressClick) return;
+    var star = e.target.closest ? e.target.closest('.star') : null;
+    if (star) { e.stopPropagation(); toggleFav(star.dataset.star); return; }
+    var slot = e.target.closest ? e.target.closest('.wslot') : null;
+    if (!slot) return;
+    var ti = parseInt(slot.dataset.index, 10);
+    var n = waveList.length;
+    if (!n || isNaN(ti)) return;
+    var o = shortestOffset(ti, wave.floatIdx, n);
+    if (Math.abs(o) < 0.5) {
+      var ch = waveList[ti];
+      if (ch) activate(ch.id);
+    } else {
+      animateWaveTo(ti, 320);
+    }
+  });
+  waveStage.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var card = e.target.closest ? e.target.closest('.card') : null;
+    if (!card || e.target !== card) return;
+    e.preventDefault();
+    var slot = card.closest('.wslot');
+    if (slot) slot.click();
+  });
+
+  /* 마우스 휠(세로/가로) → 좌우 이동 */
+  var waveWheelTimer = null;
+  waveStage.addEventListener('wheel', function (e) {
+    if (viewMode !== 'wave' || !waveList.length) return;
+    e.preventDefault();
+    cancelWaveAnim();
+    var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (e.deltaMode === 1) d *= 32;
+    d = clampN(d, -160, 160);
+    var n = waveList.length;
+    wave.floatIdx = modIdx(wave.floatIdx + d / (WAVE.spacing * 1.1), n);
+    renderWave();
+    clearTimeout(waveWheelTimer);
+    waveWheelTimer = setTimeout(function () {
+      animateWaveTo(Math.round(wave.floatIdx), 220);
+    }, 130);
+  }, { passive: false });
+
+  wavePrev.addEventListener('click', function () { stepWave(-1); });
+  waveNext.addEventListener('click', function () { stepWave(1); });
+
+  waveWatch.addEventListener('click', function () {
+    var ch = waveCenterChannel();
+    if (ch) activate(ch.id);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (viewMode !== 'wave') return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepWave(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stepWave(1); }
+  });
+
+  window.addEventListener('resize', function () {
+    if (viewMode !== 'wave' || !waveList.length) return;
+    updateWaveMetrics();
+    renderWave();
+  });
+
+  function setViewMode(m) {
+    viewMode = (m === 'grid') ? 'grid' : 'wave';
+    try { localStorage.setItem(VIEW_KEY, viewMode); } catch (e) {}
+    updateViewToggle();
+    render({ reset: false });
+    scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function updateViewToggle() {
+    var isWave = viewMode === 'wave';
+    viewToggle.textContent = isWave ? '▦ 격자' : '🌊 물결';
+    viewToggle.setAttribute('aria-label', isWave ? '격자 보기로 전환' : '물결 보기로 전환');
+    viewToggle.title = isWave ? '격자로 보기' : '물결로 보기';
+  }
+  viewToggle.addEventListener('click', function () {
+    setViewMode(viewMode === 'wave' ? 'grid' : 'wave');
+  });
 
   function updateChips() {
     var counts = { all: CHANNELS.length, fav: 0 };
@@ -647,7 +1203,7 @@ input { -webkit-user-select: text; user-select: text; }
 
   function setFilter(f) {
     filter = f;
-    render();
+    render({ reset: true });
     scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -847,22 +1403,22 @@ input { -webkit-user-select: text; user-select: text; }
   searchEl.addEventListener('input', function () {
     clearEl.hidden = searchEl.value.length === 0;
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(render, 60);
+    searchTimer = setTimeout(function () { render({ reset: true }); }, 60);
   });
   searchEl.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { searchEl.value = ''; clearEl.hidden = true; render(); }
+    if (e.key === 'Escape') { searchEl.value = ''; clearEl.hidden = true; render({ reset: true }); }
   });
   clearEl.addEventListener('click', function () {
     searchEl.value = '';
     clearEl.hidden = true;
-    render();
+    render({ reset: true });
     searchEl.focus();
   });
   $('resetBtn').addEventListener('click', function () {
     searchEl.value = '';
     clearEl.hidden = true;
     filter = 'all';
-    render();
+    render({ reset: true });
   });
 
   collapseBtn.addEventListener('click', toggleCollapse);
@@ -878,7 +1434,8 @@ input { -webkit-user-select: text; user-select: text; }
 
   loadFavs();
   $('totalBadge').textContent = CHANNELS.length;
-  render();
+  updateViewToggle();
+  render({ reset: true });
 })();
 </script>
 </body>
