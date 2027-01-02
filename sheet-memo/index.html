@@ -107,36 +107,6 @@
   .conn.ok { color: var(--ok); }
   .conn.error { color: var(--danger); }
 
-  /* 검색 */
-  .search-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-  }
-  .search-row input {
-    flex: 1;
-    min-width: 0;
-    min-height: 48px;
-    padding: 0 14px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    font-size: 16px;
-    outline: none;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  .search-row input:focus { border-color: var(--accent); }
-  .refresh-btn {
-    min-width: 52px;
-    min-height: 48px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    font-size: 20px;
-  }
-  .refresh-btn:active { background: #d7dfcb; }
-
   /* 작성 카드 */
   .card {
     margin-top: 12px;
@@ -653,11 +623,6 @@
     <div class="conn" id="connStatus" role="status" aria-live="polite"><span class="conn-dot" id="connDot"></span><span id="connLabel">연결 중…</span></div>
   </header>
 
-  <div class="search-row">
-    <input type="search" id="searchInput" placeholder="🔍 메모 검색 (내용·파일명)" autocomplete="off" enterkeyhint="search">
-    <button type="button" id="btnRefresh" class="refresh-btn" aria-label="새로고침" title="새로고침">🔄</button>
-  </div>
-
   <!-- 새 메모 — 1줄 슬림 카드(탭하면 작성 모달이 열린다). 화면을 넓게 쓰고 물결 메모 리본이 바로 크게 보이게. -->
   <button type="button" class="compose-slim" id="composeOpen" aria-label="새 메모 작성">
     <span class="memo-ico">✏️</span>
@@ -763,7 +728,6 @@
     memos: [],
     editingId: null,
     pending: [],
-    query: '',
     saving: false,
     deleteTargetId: null,
     deleteLocalCheck: false,
@@ -780,8 +744,6 @@
     els.connStatus = $('connStatus');
     els.connDot = $('connDot');
     els.connLabel = $('connLabel');
-    els.search = $('searchInput');
-    els.refresh = $('btnRefresh');
     els.composeHeading = $('composeHeading');
     els.content = $('contentInput');
     els.pick = $('btnPickFiles');
@@ -1106,27 +1068,16 @@
     return [m.id, m.title || '', (m.content || '').length, m.updatedAt || '', (m.files || []).length].join('|');
   }
 
-  function filteredMemos() {
-    var q = state.query.trim().toLowerCase();
-    var list = state.memos.slice().sort(function (a, b) {
+  function sortedMemos() {
+    return state.memos.slice().sort(function (a, b) {
       return memoTime(b) - memoTime(a);
     });
-    if (q) {
-      list = list.filter(function (m) {
-        var names = m.files.map(function (f) { return f.name; }).join(' ');
-        return (m.title + ' ' + m.content + ' ' + names).toLowerCase().indexOf(q) !== -1;
-      });
-    }
-    return list;
   }
 
   function renderList(opts) {
     opts = opts || {};
-    var q = state.query.trim().toLowerCase();
-    var list = filteredMemos();
-    els.count.textContent = q
-      ? ('검색 결과 ' + list.length + '개 / 전체 ' + state.memos.length + '개')
-      : ('메모 ' + state.memos.length + '개');
+    var list = sortedMemos();
+    els.count.textContent = '메모 ' + state.memos.length + '개';
     if (!list.length) {
       hideWave();
       waveBuiltKey = '';
@@ -1134,8 +1085,7 @@
       updateWaveArrows();
       els.list.hidden = false;
       els.list.innerHTML = '';
-      var msg = state.memos.length ? '🔍 찾는 메모가 없어요.' : '아직 메모가 없어요. 위 ✏️ 새 메모 작성 카드를 눌러 첫 메모를 적어 보세요.';
-      els.list.appendChild(el('div', 'empty', msg));
+      els.list.appendChild(el('div', 'empty', '아직 메모가 없어요. 위 ✏️ 새 메모 작성 카드를 눌러 첫 메모를 적어 보세요.'));
       return;
     }
     if (viewMode === 'wave') {
@@ -1717,13 +1667,12 @@
   });
 
   /* ---------- 목록 불러오기 ---------- */
-  function refreshList(showToast) {
+  function refreshList() {
     return apiGet('list').then(function (data) {
       var list = data.memos || data.data || [];
       state.memos = list.map(normalizeMemo);
       setConnection('ok', 'Google 시트 연결됨');
       renderAll();
-      if (showToast) toast('Google 시트에서 새로 불러왔어요.');
     }).catch(function (err) {
       setConnection('error', '연결 실패');
       toast('불러오지 못했어요: ' + err.message, 'error');
@@ -2105,8 +2054,6 @@
     clearLegacyDeletePwHash();
     clearLegacyUrl();
 
-    els.search.addEventListener('input', function () { state.query = els.search.value || ''; renderList({ reset: true }); });
-    els.refresh.addEventListener('click', function () { refreshList(true); });
     els.pick.addEventListener('click', function () { els.fileInput.click(); });
     els.fileInput.addEventListener('change', onFilesPicked);
     els.content.addEventListener('input', updateComposeCard);
@@ -2140,7 +2087,7 @@
     updateViewToggle();
     state.memos = [];
     renderAll();
-    refreshList(false);
+    refreshList();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
