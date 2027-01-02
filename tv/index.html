@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dce3cf">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="무료 TV">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233f5a34'/%3E%3Crect x='10' y='18' width='44' height='32' rx='8' fill='%23eef2e6'/%3E%3Cpath d='M28 26v16l13-8z' fill='%233f5a34'/%3E%3Cpath d='M26 18l6-8 6 8' fill='none' stroke='%233f5a34' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="봉락님을 위한 무료 한국 TV 채널 모음 — 공식 유튜브 라이브와 방송사 공식 온에어만 깔끔하게 모았어요">
+<title>무료 TV · 공식 무료 방송 모음</title>
+<style>
+@font-face {
+  font-family: 'Taebaek';
+  src: url('../fonts/TAEBAEKmilkyway.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --bg: #dce3cf;
+  --bg-hi: #e6ecdb;
+  --card: rgba(255, 255, 255, .50);
+  --card-hi: rgba(255, 255, 255, .78);
+  --ink: #22301f;
+  --ink-soft: #54634c;
+  --ink-faint: #83917a;
+  --olive: #3f5a34;
+  --olive-deep: #2b4325;
+  --olive-ink: #f4f7ea;
+  --line: rgba(47, 74, 44, .17);
+  --sheet: #eef2e6;
+  --ok: #2f6b3a;
+  --warn: #8a651c;
+  --danger: #a33a2a;
+  --gold: #c9962f;
+  --shadow: 0 14px 40px rgba(26, 40, 20, .28);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--bg); }
+body {
+  font-family: 'Taebaek', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font-family: inherit; color: inherit; }
+button { cursor: pointer; }
+input { -webkit-user-select: text; user-select: text; }
+
+#app {
+  position: relative;
+  height: 100vh; height: 100dvh;
+  width: 100vw; width: 100dvw;
+  display: flex; flex-direction: column; align-items: center;
+  background:
+    radial-gradient(120% 70% at 15% -10%, rgba(255, 255, 255, .20), transparent 55%),
+    radial-gradient(90% 60% at 100% 110%, rgba(43, 74, 36, .22), transparent 60%),
+    var(--bg);
+  padding-top: env(safe-area-inset-top);
+  overflow: hidden;
+}
+#top, #searchWrap, #chips, #scroll { width: 100%; max-width: 1060px; }
+
+/* ───────── header ───────── */
+#top {
+  flex: 0 0 auto;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+  padding: 13px 16px 6px;
+}
+#brand { min-width: 0; }
+#title {
+  margin: 0;
+  font-size: clamp(27px, 6.8vw, 34px);
+  line-height: 1.04; letter-spacing: -0.01em; font-weight: normal;
+  color: var(--olive-deep); white-space: nowrap;
+  display: flex; align-items: center; gap: 8px;
+}
+#title .tvIco { font-size: .82em; line-height: 1; }
+#sub {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px;
+  font-size: clamp(10.5px, 2.7vw, 12px);
+  color: var(--ink-soft); letter-spacing: .01em; margin-top: 5px;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 21px; padding: 0 9px 0 7px; border-radius: 999px;
+  font-size: 11px; line-height: 1; white-space: nowrap;
+  background: rgba(43, 67, 37, .10); color: var(--olive-deep);
+  border: 1px solid var(--line);
+}
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
+
+/* ───────── search ───────── */
+#searchWrap { position: relative; margin: 4px auto 8px; padding: 0 16px; flex: 0 0 auto; }
+#search {
+  width: 100%; height: 46px; border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .62);
+  padding: 0 44px 0 40px;
+  font-size: 16px; color: var(--ink);
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(26, 40, 20, .06);
+  transition: background .15s, border-color .15s;
+}
+#search::placeholder { color: var(--ink-faint); }
+#search:focus { background: rgba(255, 255, 255, .9); border-color: rgba(43, 67, 37, .42); }
+#search::-webkit-search-cancel-button { display: none; }
+.sIcon { position: absolute; left: 29px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--ink-soft); pointer-events: none; }
+.sIcon svg { width: 20px; height: 20px; fill: currentColor; display: block; }
+#searchClear {
+  position: absolute; right: 25px; top: 50%; transform: translateY(-50%);
+  width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0;
+  background: rgba(43, 67, 37, .13); color: var(--olive-deep);
+  font-size: 13px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#searchClear:active { background: rgba(43, 67, 37, .24); }
+
+/* ───────── filter chips ───────── */
+#chips {
+  flex: 0 0 auto;
+  display: flex; gap: 6px; padding: 0 16px 9px;
+  overflow-x: auto; scrollbar-width: none;
+}
+#chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; height: 33px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .44);
+  color: var(--olive-deep); font-size: 13.5px; line-height: 1;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.chip .cnt { font-size: 10.5px; color: var(--ink-soft); }
+.chip.on {
+  background: var(--olive-deep); color: var(--olive-ink); border-color: transparent;
+  box-shadow: 0 3px 8px rgba(43, 67, 37, .24);
+}
+.chip.on .cnt { color: #d5e1c6; }
+.chip.starChip .s { color: var(--gold); }
+
+/* ───────── scroll area ───────── */
+#scroll {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 4px 16px calc(18px + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#scroll::-webkit-scrollbar { display: none; }
+
+/* ───────── player ───────── */
+.player {
+  background: rgba(255, 255, 255, .66);
+  border: 1px solid rgba(47, 74, 44, .22);
+  border-radius: 20px;
+  padding: 11px 12px 12px;
+  margin: 2px auto 14px;
+  box-shadow: 0 10px 26px rgba(26, 40, 20, .14);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  max-width: 900px; margin-left: auto; margin-right: auto;
+}
+.player.collapsed { padding: 9px 12px; }
+@media (min-width: 760px) {
+  .player { position: sticky; top: 4px; z-index: 6; }
+}
+.pHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pInfo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.pLive {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 21px; padding: 0 8px; border-radius: 999px;
+  background: rgba(200, 40, 40, .12); color: #b02424;
+  font-size: 10.5px; letter-spacing: .06em; line-height: 1;
+  border: 1px solid rgba(200, 40, 40, .22);
+  flex: 0 0 auto;
+}
+.pLive .ld { width: 6px; height: 6px; border-radius: 50%; background: #d63030; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.82); } }
+#pName { font-size: 17px; line-height: 1.2; color: var(--ink); font-weight: normal; }
+#pDesc { font-size: 11.5px; color: var(--ink-soft); }
+.pBtns { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+.pBtn {
+  height: 32px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .62);
+  color: var(--olive-deep); font-size: 12.5px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap;
+}
+.pBtn:active { background: #fff; }
+.pBtn.close { color: var(--ink-soft); }
+.pFrameWrap {
+  aspect-ratio: 16 / 9; width: 100%;
+  margin-top: 10px;
+  border-radius: 14px; overflow: hidden;
+  background: #121812;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2);
+}
+.pFrameWrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+.pFoot { display: flex; gap: 7px; margin-top: 9px; }
+.pLink {
+  flex: 1 1 0; min-width: 0;
+  height: 41px; border-radius: 12px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .58);
+  color: var(--olive-deep); font-size: 13px; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pLink:active { background: #fff; }
+.pLink.yt { background: var(--olive-deep); color: var(--olive-ink); border-color: transparent; box-shadow: 0 4px 12px rgba(43, 67, 37, .24); }
+.player.collapsed .pFrameWrap, .player.collapsed .pFoot { display: none; }
+
+/* ───────── count line ───────── */
+#listHead {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 2px 3px 2px; font-size: 12px; color: var(--ink-soft);
+}
+#listHead .cntR { color: var(--ink-faint); font-size: 11px; }
+
+/* ───────── sections / cards ───────── */
+.sec { margin-top: 4px; }
+.sec .secH {
+  display: flex; align-items: center; gap: 6px;
+  margin: 12px 3px 8px;
+  font-size: 16px; font-weight: normal; letter-spacing: .01em;
+  color: var(--olive-deep);
+}
+.sec .secH .ico { font-size: 13px; line-height: 1; }
+.sec .secH .n { font-size: 11px; color: var(--ink-faint); font-weight: normal; margin-left: 1px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+@media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; } }
+@media (min-width: 960px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
+
+.card {
+  position: relative;
+  display: flex; flex-direction: column; gap: 5px;
+  min-width: 0; width: 100%;
+  padding: 12px 12px 11px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 2px 8px rgba(26, 40, 20, .05);
+  cursor: pointer;
+  transition: transform .12s ease, background .15s, box-shadow .15s, border-color .15s;
+  outline: none;
+}
+.card:hover { background: var(--card-hi); border-color: rgba(47, 74, 44, .3); box-shadow: 0 7px 18px rgba(26, 40, 20, .12); transform: translateY(-1px); }
+.card:active { transform: scale(.985); }
+.card:focus-visible { outline: 3px solid rgba(43, 67, 37, .48); outline-offset: 2px; }
+.card.playing { border-color: rgba(43, 67, 37, .55); background: rgba(255, 255, 255, .82); box-shadow: 0 0 0 2px rgba(43, 67, 37, .16), 0 6px 16px rgba(26, 40, 20, .12); }
+
+.cTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; }
+.cBadge {
+  width: 46px; height: 46px; flex: 0 0 auto;
+  border-radius: 14px;
+  display: grid; place-items: center;
+  color: #fff; line-height: 1;
+  background: var(--bc, #3f5a34);
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, .30), rgba(255, 255, 255, 0) 58%), linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .16));
+  background-color: var(--bc, #3f5a34);
+  box-shadow: 0 4px 10px rgba(26, 40, 20, .20), inset 0 1px 0 rgba(255, 255, 255, .28);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .18);
+  letter-spacing: -0.02em;
+  overflow: hidden; white-space: nowrap;
+}
+.cBadge.b1 { font-size: 20px; }
+.cBadge.b2 { font-size: 16.5px; }
+.cBadge.b3 { font-size: 13px; }
+.cBadge.b4 { font-size: 10px; }
+.star {
+  width: 34px; height: 34px; margin: -3px -4px 0 0; padding: 0;
+  border-radius: 50%; border: 0; background: transparent;
+  color: #a5b098; font-size: 21px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto;
+  transition: background .12s, color .12s, transform .12s;
+}
+.star:hover { background: rgba(201, 150, 47, .14); }
+.star:active { transform: scale(.88); }
+.star[aria-pressed="true"] { color: var(--gold); background: rgba(201, 150, 47, .16); text-shadow: 0 1px 2px rgba(120, 80, 10, .25); }
+.star:focus-visible { outline: 2px solid rgba(43, 67, 37, .45); outline-offset: 1px; }
+
+.cName {
+  margin: 3px 0 0;
+  font-size: 16px; font-weight: normal; line-height: 1.25; letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cDesc {
+  margin: 0;
+  font-size: 11.5px; line-height: 1.45; color: var(--ink-soft);
+  min-height: 2.9em;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cTags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding-top: 3px; }
+.tag {
+  display: inline-flex; align-items: center;
+  height: 21px; padding: 0 7px; border-radius: 999px;
+  font-size: 10px; line-height: 1; white-space: nowrap;
+  border: 1px solid transparent;
+  letter-spacing: .01em;
+}
+.tag.embed { background: rgba(43, 67, 37, .14); color: var(--olive-deep); border-color: rgba(43, 67, 37, .18); }
+.tag.site { background: rgba(47, 74, 44, .06); color: var(--ink-soft); border-color: var(--line); }
+.tag.free { background: rgba(47, 107, 58, .12); color: var(--ok); border-color: rgba(47, 107, 58, .2); }
+.tag.login { background: rgba(160, 115, 25, .15); color: #7a5a12; border-color: rgba(160, 115, 25, .25); }
+
+/* ───────── empty / footer ───────── */
+.empty {
+  padding: 46px 14px 20px; text-align: center;
+  color: var(--ink-soft); font-size: 14px; line-height: 1.75;
+}
+.empty .pill {
+  margin-top: 12px; height: 38px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .62);
+  color: var(--olive-deep); font-size: 14px;
+}
+.empty .pill:active { background: #fff; }
+#hint {
+  margin-top: 22px; padding: 8px 4px 2px;
+  text-align: center; font-size: 11px; line-height: 1.65; letter-spacing: .01em;
+  color: var(--ink-faint);
+}
+
+/* ───────── toast ───────── */
+#toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 12px);
+  max-width: min(88vw, 420px);
+  padding: 10px 16px; border-radius: 999px;
+  background: var(--olive-deep); color: var(--olive-ink);
+  font-size: 13px; line-height: 1.3; text-align: center;
+  box-shadow: 0 8px 22px rgba(26, 40, 20, .34);
+  opacity: 0; pointer-events: none; z-index: 60;
+  transition: opacity .2s ease, transform .2s ease;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 420px) {
+  #top { padding: 12px 14px 5px; }
+  #searchWrap, #chips, #scroll { padding-left: 14px; padding-right: 14px; }
+  #searchWrap { padding-left: 14px; padding-right: 14px; }
+  #search { padding-left: 38px; }
+  .sIcon { left: 26px; }
+  #searchClear { right: 22px; }
+  .card { padding: 11px 10px 10px; border-radius: 16px; }
+  .cBadge { width: 42px; height: 42px; border-radius: 13px; }
+  .cName { font-size: 15px; }
+  .pLink { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div id="brand">
+      <h1 id="title"><span class="tvIco" aria-hidden="true">📺</span>무료 TV</h1>
+      <div id="sub">
+        <span class="badge"><span class="dot"></span>공식 무료 방송 <span id="totalBadge">30</span>채널</span>
+        <span>유튜브 라이브 · 방송사 공식 온에어</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="searchWrap">
+    <span class="sIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></span>
+    <input id="search" type="search" placeholder="채널 이름 · 초성 검색" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="채널 검색">
+    <button id="searchClear" type="button" aria-label="검색어 지우기" hidden>✕</button>
+  </div>
+
+  <nav id="chips" aria-label="카테고리 필터">
+    <button class="chip on" type="button" data-filter="all" aria-pressed="true">전체 <span class="cnt" data-cnt="all">0</span></button>
+    <button class="chip starChip" type="button" data-filter="fav" aria-pressed="false"><span class="s">★</span> 즐겨찾기 <span class="cnt" data-cnt="fav">0</span></button>
+    <button class="chip" type="button" data-filter="news" aria-pressed="false">뉴스 <span class="cnt" data-cnt="news">0</span></button>
+    <button class="chip" type="button" data-filter="terrestrial" aria-pressed="false">지상파 <span class="cnt" data-cnt="terrestrial">0</span></button>
+    <button class="chip" type="button" data-filter="cable" aria-pressed="false">종편 <span class="cnt" data-cnt="cable">0</span></button>
+    <button class="chip" type="button" data-filter="faith" aria-pressed="false">기독교 <span class="cnt" data-cnt="faith">0</span></button>
+    <button class="chip" type="button" data-filter="public" aria-pressed="false">교양·공공 <span class="cnt" data-cnt="public">0</span></button>
+  </nav>
+
+  <main id="scroll">
+    <section id="playerCard" class="player" hidden aria-label="내장 플레이어">
+      <div class="pHead">
+        <div class="pInfo">
+          <span class="pLive"><span class="ld"></span>LIVE</span>
+          <span id="pName">채널</span>
+          <span id="pDesc"></span>
+        </div>
+        <div class="pBtns">
+          <button id="collapseBtn" class="pBtn" type="button" aria-label="플레이어 접기" aria-expanded="true">접기</button>
+          <button id="closeBtn" class="pBtn close" type="button" aria-label="플레이어 닫기">✕ 닫기</button>
+        </div>
+      </div>
+      <div class="pFrameWrap" id="pFrameWrap">
+        <iframe id="pFrame" title="라이브 플레이어" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>
+      </div>
+      <div class="pFoot">
+        <a id="pYt" class="pLink yt" href="#" target="_blank" rel="noopener noreferrer">▶ 유튜브에서 직접 보기</a>
+        <a id="pSite" class="pLink" href="#" target="_blank" rel="noopener noreferrer">↗ 공식 사이트 열기</a>
+      </div>
+    </section>
+
+    <div id="listHead"><span id="count">전체 30개 채널</span><span class="cntR">공식 채널만</span></div>
+    <div id="grid"></div>
+    <div id="empty" class="empty" hidden>
+      찾는 채널이 없어요.<br>다른 이름이나 초성으로 찾아보세요.
+      <div><button id="resetBtn" class="pill" type="button">전체 보기</button></div>
+    </div>
+    <footer id="hint">공식 유튜브 라이브와 방송사 공식 온에어만 모았어요.<br>편성·로그인·지역 제한은 방송사 사정에 따라 달라질 수 있어요.</footer>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ───────── 채널 목록 (2027-01-02 공식 채널·공식 온에어 확인) ───────── */
+  var CHANNELS = [
+    /* 뉴스 — 공식 유튜브 24시간 라이브 / 공식 온에어 */
+    { id: 'kbs-news', name: 'KBS 뉴스', badge: 'KBS', color: '#0b5aaa', cat: 'news', desc: '24시간 KBS 뉴스 라이브', mode: 'embed', yt: 'UCcQTRi69dsVYHN3exePtZ1A', site: 'https://news.kbs.co.kr/', price: 'free', keys: 'KBS News newskbs 케이비에스' },
+    { id: 'mbc-news', name: 'MBC 뉴스', badge: 'MBC', color: '#e4002b', cat: 'news', desc: '24시간 MBC 뉴스 라이브', mode: 'embed', yt: 'UCF4Wxdo3inmxP-Y59wXDsFw', site: 'https://imnews.imbc.com/', price: 'free', keys: 'MBCNEWS 엠비씨' },
+    { id: 'sbs-news', name: 'SBS 뉴스', badge: 'SBS', color: '#0d4ea6', cat: 'news', desc: '24시간 SBS 뉴스 라이브', mode: 'embed', yt: 'UCkinYTS9IHqOEwR1Sze2JTw', site: 'https://news.sbs.co.kr/', price: 'free', keys: 'SBS News 에스비에스' },
+    { id: 'ytn', name: 'YTN', badge: 'YTN', color: '#e2001a', cat: 'news', desc: '24시간 YTN 뉴스 라이브', mode: 'embed', yt: 'UChlgI3UHCOnwUGzWzbJ3H5w', site: 'https://www.ytn.co.kr/', price: 'free', keys: '와이티엔 ytnnews24' },
+    { id: 'yonhap-tv', name: '연합뉴스TV', badge: '연합', color: '#1148a4', cat: 'news', desc: '24시간 연합뉴스TV 라이브', mode: 'embed', yt: 'UCTHCOPwqNfZ0uiKOvFyhGwg', site: 'https://www.yonhapnewstv.co.kr/', price: 'free', keys: '연합뉴스 Yonhap YTV' },
+    { id: 'jtbc-news', name: 'JTBC News', badge: 'JTBC', color: '#232323', cat: 'news', desc: 'JTBC 24시간 뉴스 라이브', mode: 'embed', yt: 'UCsU-I-vHLiaMfV_ceaYz5rQ', site: 'https://news.jtbc.co.kr/', price: 'free', keys: '제이티비씨 뉴스룸' },
+    { id: 'channela-news', name: '채널A 뉴스', badge: 'A', color: '#0b4fa0', cat: 'news', desc: '채널A 뉴스 라이브', mode: 'embed', yt: 'UCfq4V1DAuaojnr2ryvWNysw', site: 'https://ichannela.com/com/cmm/onair.do', price: 'free', keys: 'channelA News 채널에이' },
+    { id: 'tvchosun-news', name: 'TV조선 뉴스', badge: '조선', color: '#0a3d8f', cat: 'news', desc: 'TV조선 뉴스 라이브', mode: 'embed', yt: 'UCWlV3Lz_55UaX4JsMj-z__Q', site: 'https://news.tvchosun.com/', price: 'free', keys: 'TVCHOSUN 티비조선' },
+    { id: 'mbn-news', name: 'MBN 뉴스', badge: 'MBN', color: '#123c7a', cat: 'news', desc: 'MBN 공식 온에어 (뉴스는 방송 시간에)', mode: 'site', site: 'https://www.mbn.co.kr/vod/onair', price: 'free', keys: '매일방송' },
+    { id: 'hk-tv', name: '한국경제TV', badge: '한경', color: '#d71920', cat: 'news', desc: '24시간 경제·증권 라이브', mode: 'embed', yt: 'UCF8AeLlUbEpKju6v1H6p8Eg', site: 'https://www.wowtv.co.kr/', price: 'free', keys: 'WOWTV 와우tv' },
+    { id: 'mtn', name: 'MTN 머니투데이방송', badge: 'MTN', color: '#0b63b5', cat: 'news', desc: '24시간 경제·증권 라이브', mode: 'embed', yt: 'UClErHbdZKUnD1NyIUeQWvuQ', site: 'https://www.mtn.co.kr/', price: 'free', keys: '머니투데이' },
+    { id: 'sbs-biz', name: 'SBS Biz', badge: 'Biz', color: '#0d4ea6', cat: 'news', desc: '경제 채널 공식 온에어', mode: 'site', site: 'https://biz.sbs.co.kr/onair.html', price: 'free', keys: '에스비에스 비즈 경제' },
+
+    /* 지상파 — 방송사 공식 온에어 */
+    { id: 'kbs1', name: 'KBS 1TV', badge: 'KBS1', color: '#0b5aaa', cat: 'terrestrial', desc: 'KBS 1TV 공식 온에어', mode: 'site', site: 'https://onair.kbs.co.kr/?ch_code=11', price: 'free', keys: 'KBS1 케이비에스' },
+    { id: 'kbs2', name: 'KBS 2TV', badge: 'KBS2', color: '#1170c4', cat: 'terrestrial', desc: 'KBS 2TV 공식 온에어', mode: 'site', site: 'https://onair.kbs.co.kr/?ch_code=12', price: 'free', keys: 'KBS2 케이비에스' },
+    { id: 'mbc', name: 'MBC', badge: 'MBC', color: '#e4002b', cat: 'terrestrial', desc: 'MBC 공식 온에어', mode: 'site', site: 'https://onair.imbc.com/', price: 'free', keys: '엠비씨 iMBC' },
+    { id: 'sbs', name: 'SBS', badge: 'SBS', color: '#0d4ea6', cat: 'terrestrial', desc: 'SBS 공식 온에어 · 24시간 TV', mode: 'site', site: 'https://www.sbs.co.kr/live', price: 'free', keys: '에스비에스' },
+    { id: 'ebs1', name: 'EBS 1TV', badge: 'EBS1', color: '#17995a', cat: 'terrestrial', desc: 'EBS 1TV 공식 온에어', mode: 'site', site: 'https://www.ebs.co.kr/onair?channelCodeString=tv', price: 'free', keys: '이비에스 교육방송' },
+    { id: 'ebs2', name: 'EBS 2TV', badge: 'EBS2', color: '#22a86a', cat: 'terrestrial', desc: 'EBS 2TV 공식 온에어', mode: 'site', site: 'https://www.ebs.co.kr/onair?channelCodeString=tv2', price: 'free', keys: '이비에스 교육방송' },
+
+    /* 종편 — 방송사 공식 온에어 */
+    { id: 'jtbc', name: 'JTBC', badge: 'JTBC', color: '#232323', cat: 'cable', desc: 'JTBC 공식 온에어 · 국내에서만', mode: 'site', site: 'https://onair.jtbc.co.kr/', price: 'free', keys: '제이티비씨' },
+    { id: 'mbn', name: 'MBN', badge: 'MBN', color: '#123c7a', cat: 'cable', desc: 'MBN 공식 온에어', mode: 'site', site: 'https://www.mbn.co.kr/vod/onair', price: 'free', keys: '매일방송' },
+    { id: 'tvchosun', name: 'TV조선', badge: '조선', color: '#0a3d8f', cat: 'cable', desc: 'TV조선 공식 온에어 · 로그인 필요', mode: 'site', site: 'https://broadcast.tvchosun.com/onair/on.cstv', price: 'login', keys: 'TVCHOSUN 티비조선' },
+    { id: 'channela', name: '채널A', badge: 'A', color: '#0b4fa0', cat: 'cable', desc: '채널A 공식 온에어', mode: 'site', site: 'https://ichannela.com/com/cmm/onair.do', price: 'free', keys: 'channel A 채널에이' },
+
+    /* 기독교 — 공식 유튜브 라이브 / 공식 온에어 */
+    { id: 'cbs-tv', name: 'CBS TV', badge: 'CBS', color: '#0b74b4', cat: 'faith', desc: 'CBSTV 실시간 방송', mode: 'embed', yt: 'UC0NOO9jkIj_4ML7IbtTwQHQ', site: 'https://www.cbs.co.kr/tv', price: 'free', keys: 'CBSJOY 기독교방송' },
+    { id: 'cbs-radio', name: 'CBS 라디오', badge: 'CBS', color: '#0b74b4', cat: 'faith', desc: 'CBS 표준FM · 음악FM 온에어', mode: 'site', site: 'https://www.cbs.co.kr/radio/onair', price: 'free', keys: '기독교방송 ' },
+    { id: 'cts', name: 'CTS 기독교TV', badge: 'CTS', color: '#1a73b8', cat: 'faith', desc: 'CTS 공식 온에어 · 365일 24시간', mode: 'site', site: 'https://www.cts.tv/', price: 'free', keys: '씨티에스' },
+    { id: 'goodtv', name: 'GOODTV', badge: 'GOOD', color: '#0f9b5e', cat: 'faith', desc: 'GOODTV 생방송', mode: 'site', site: 'https://tv.goodtv.co.kr/live.asp', price: 'free', keys: '굿티비 기독교복음방송' },
+    { id: 'cgn', name: 'CGN', badge: 'CGN', color: '#d98500', cat: 'faith', desc: 'CGN 공식 OTT 퐁당 라이브', mode: 'site', site: 'https://www.fondant.kr/live', price: 'free', keys: '씨지엔 퐁당 fondant' },
+
+    /* 교양·공공 */
+    { id: 'ktv', name: 'KTV 국민방송', badge: 'KTV', color: '#0b5cad', cat: 'public', desc: 'KTV 국민방송 온에어', mode: 'site', site: 'https://m.ktv.go.kr/onair', price: 'free', keys: '케이티비 정책방송' },
+    { id: 'natv', name: '국회방송 NATV', badge: '국회', color: '#14509b', cat: 'public', desc: '국회방송 공식 온에어', mode: 'site', site: 'https://www.natv.go.kr/natv/onair.do', price: 'free', keys: 'NATV 의회' },
+    { id: 'arirang', name: '아리랑TV', badge: '아리랑', color: '#e0002a', cat: 'public', desc: 'Live from KOREA · 24시간', mode: 'embed', yt: 'UC-PHIZjV-oX8H7zD1cCN2NQ', site: 'https://www.arirang.com/tv/live', price: 'free', keys: 'Arirang TV KOREA' }
+  ];
+
+  var CATS = [
+    { id: 'news', label: '뉴스', ico: '📰' },
+    { id: 'terrestrial', label: '지상파', ico: '📺' },
+    { id: 'cable', label: '종편', ico: '🎬' },
+    { id: 'faith', label: '기독교', ico: '✝️' },
+    { id: 'public', label: '교양·공공', ico: '🏛️' }
+  ];
+
+  var FAV_KEY = 'bonglag_tv_favorites_v1';
+  var EMBED_BASE = 'https://www.youtube.com/embed/live_stream?channel=';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var gridEl = $('grid'), emptyEl = $('empty'), countEl = $('count'), chipsEl = $('chips');
+  var searchEl = $('search'), clearEl = $('searchClear'), toastEl = $('toast');
+  var scrollEl = $('scroll');
+  var playerCard = $('playerCard'), pFrame = $('pFrame'), pName = $('pName'), pDesc = $('pDesc');
+  var pYt = $('pYt'), pSite = $('pSite'), collapseBtn = $('collapseBtn'), closeBtn = $('closeBtn');
+
+  var filter = 'all';
+  var favs = [];
+  var current = null;       // 지금 플레이어에 올라간 채널
+  var collapsed = false;
+
+  /* ───────── 즐겨찾기 (localStorage) ───────── */
+  function loadFavs() {
+    try {
+      var raw = localStorage.getItem(FAV_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) favs = arr.filter(function (id) { return typeof id === 'string'; });
+    } catch (e) { favs = []; }
+  }
+  function saveFavs() {
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) {}
+  }
+  function isFav(id) { return favs.indexOf(id) >= 0; }
+  function toggleFav(id) {
+    var ch = CHANNELS.find(function (c) { return c.id === id; });
+    if (!ch) return;
+    var i = favs.indexOf(id);
+    if (i >= 0) { favs.splice(i, 1); toast(ch.name + ' 즐겨찾기에서 뺐어요'); }
+    else { favs.push(id); toast(ch.name + ' 즐겨찾기에 추가했어요'); }
+    saveFavs();
+    render();
+  }
+
+  /* ───────── 검색 (이름 · 초성) ───────── */
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function chosung(s) {
+    var out = '';
+    Array.from(String(s || '')).forEach(function (ch) {
+      var c = ch.codePointAt(0);
+      if (c >= 0xAC00 && c <= 0xD7A3) out += CHO[Math.floor((c - 0xAC00) / 588)];
+      else out += ch.toLowerCase();
+    });
+    return out.replace(/\s+/g, '');
+  }
+  function normQ(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
+  function matches(c, nq) {
+    if (normQ(c.name).indexOf(nq) >= 0) return true;
+    if (c.keys && normQ(c.keys).indexOf(nq) >= 0) return true;
+    if (c.badge && normQ(c.badge).indexOf(nq) >= 0) return true;
+    if (/^[ㄱ-ㅎ]+$/.test(nq) && chosung(c.name).indexOf(nq) >= 0) return true;
+    return false;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  function badgeClass(b) {
+    var n = Array.from(b).length;
+    if (n <= 2) return 'b1';
+    if (n === 3) return 'b2';
+    if (n <= 5) return 'b3';
+    return 'b4';
+  }
+
+  function cardHTML(c) {
+    var fav = isFav(c.id);
+    var isEmbed = c.mode === 'embed';
+    var modeTag = isEmbed
+      ? '<span class="tag embed">▶ 내장 재생</span>'
+      : '<span class="tag site">↗ 공식 사이트</span>';
+    var priceTag = c.price === 'login'
+      ? '<span class="tag login">로그인 필요</span>'
+      : '<span class="tag free">무료</span>';
+    var playing = current && current.id === c.id && !playerCard.hidden && !collapsed;
+    return '<div class="card' + (playing ? ' playing' : '') + '" role="button" tabindex="0" data-id="' + esc(c.id) + '" data-mode="' + c.mode + '" aria-label="' + esc(c.name) + (isEmbed ? ' 재생' : ' 공식 사이트 열기') + '">' +
+      '<div class="cTop">' +
+        '<span class="cBadge ' + badgeClass(c.badge) + '" style="--bc:' + esc(c.color) + '" aria-hidden="true">' + esc(c.badge) + '</span>' +
+        '<button class="star" type="button" data-star="' + esc(c.id) + '" aria-label="' + esc(c.name) + ' 즐겨찾기" aria-pressed="' + (fav ? 'true' : 'false') + '">' + (fav ? '★' : '☆') + '</button>' +
+      '</div>' +
+      '<h3 class="cName">' + esc(c.name) + '</h3>' +
+      '<p class="cDesc">' + esc(c.desc) + '</p>' +
+      '<div class="cTags">' + modeTag + priceTag + '</div>' +
+    '</div>';
+  }
+
+  function visibleList() {
+    var nq = normQ(searchEl.value);
+    return CHANNELS.filter(function (c) {
+      if (filter === 'fav') { if (!isFav(c.id)) return false; }
+      else if (filter !== 'all' && c.cat !== filter) return false;
+      if (nq && !matches(c, nq)) return false;
+      return true;
+    });
+  }
+
+  function render() {
+    var list = visibleList();
+    var searching = normQ(searchEl.value).length > 0;
+    var narrowed = searching || filter !== 'all';
+    countEl.textContent = narrowed
+      ? '찾은 ' + list.length + '개 / 전체 ' + CHANNELS.length + '개'
+      : '전체 ' + CHANNELS.length + '개 채널';
+
+    var html = '';
+    if (filter === 'all' || filter === 'fav') {
+      CATS.forEach(function (cat) {
+        var items = list.filter(function (c) { return c.cat === cat.id; });
+        if (!items.length) return;
+        html += '<section class="sec" data-cat="' + cat.id + '">' +
+          '<h2 class="secH"><span class="ico" aria-hidden="true">' + cat.ico + '</span>' + esc(cat.label) + ' <span class="n">' + items.length + '</span></h2>' +
+          '<div class="grid">' + items.map(cardHTML).join('') + '</div></section>';
+      });
+    } else {
+      html = '<section class="sec" data-cat="' + filter + '"><div class="grid">' + list.map(cardHTML).join('') + '</div></section>';
+    }
+    gridEl.innerHTML = html;
+    emptyEl.hidden = list.length > 0;
+    gridEl.hidden = list.length === 0;
+    updateChips();
+  }
+
+  function updateChips() {
+    var counts = { all: CHANNELS.length, fav: 0 };
+    CATS.forEach(function (c) { counts[c.id] = 0; });
+    CHANNELS.forEach(function (c) {
+      counts[c.cat] = (counts[c.cat] || 0) + 1;
+      if (isFav(c.id)) counts.fav++;
+    });
+    Array.prototype.forEach.call(chipsEl.querySelectorAll('.chip'), function (chip) {
+      var f = chip.dataset.filter;
+      chip.classList.toggle('on', f === filter);
+      chip.setAttribute('aria-pressed', f === filter ? 'true' : 'false');
+      var cnt = chip.querySelector('.cnt');
+      if (cnt) cnt.textContent = counts[f] || 0;
+    });
+  }
+
+  function setFilter(f) {
+    filter = f;
+    render();
+    scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ───────── 플레이어 ───────── */
+  function embedSrc(ch) {
+    return EMBED_BASE + encodeURIComponent(ch.yt) + '&autoplay=1&rel=0&playsinline=1';
+  }
+  function openEmbed(ch) {
+    current = ch;
+    collapsed = false;
+    playerCard.hidden = false;
+    playerCard.classList.remove('collapsed');
+    pName.textContent = ch.name;
+    pDesc.textContent = ch.desc;
+    pFrame.title = ch.name + ' 라이브';
+    pFrame.src = embedSrc(ch);
+    pYt.href = 'https://www.youtube.com/channel/' + ch.yt + '/live';
+    pSite.href = ch.site;
+    collapseBtn.textContent = '접기';
+    collapseBtn.setAttribute('aria-label', '플레이어 접기');
+    collapseBtn.setAttribute('aria-expanded', 'true');
+    render();
+    scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+    toast(ch.name + ' 라이브를 재생해요');
+  }
+  function toggleCollapse() {
+    if (!current) return;
+    collapsed = !collapsed;
+    playerCard.classList.toggle('collapsed', collapsed);
+    if (collapsed) {
+      pFrame.src = 'about:blank';
+      collapseBtn.textContent = '펼치기';
+      collapseBtn.setAttribute('aria-label', '플레이어 펼치기');
+      collapseBtn.setAttribute('aria-expanded', 'false');
+    } else {
+      pFrame.src = embedSrc(current);
+      collapseBtn.textContent = '접기';
+      collapseBtn.setAttribute('aria-label', '플레이어 접기');
+      collapseBtn.setAttribute('aria-expanded', 'true');
+    }
+    render();
+  }
+  function closePlayer() {
+    current = null;
+    collapsed = false;
+    pFrame.src = 'about:blank';
+    playerCard.hidden = true;
+    playerCard.classList.remove('collapsed');
+    render();
+    toast('플레이어를 닫았어요');
+  }
+
+  function openExternal(url) {
+    var a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function activate(id) {
+    var ch = CHANNELS.find(function (c) { return c.id === id; });
+    if (!ch) return;
+    if (ch.mode === 'embed') openEmbed(ch);
+    else openExternal(ch.site);
+  }
+
+  /* ───────── events ───────── */
+  gridEl.addEventListener('click', function (e) {
+    var star = e.target.closest ? e.target.closest('.star') : null;
+    if (star) { e.stopPropagation(); toggleFav(star.dataset.star); return; }
+    var card = e.target.closest ? e.target.closest('.card') : null;
+    if (card) activate(card.dataset.id);
+  });
+  gridEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var card = e.target.closest ? e.target.closest('.card') : null;
+    if (card && e.target === card) { e.preventDefault(); activate(card.dataset.id); }
+  });
+
+  chipsEl.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.chip') : null;
+    if (chip) setFilter(chip.dataset.filter);
+  });
+
+  var searchTimer = null;
+  searchEl.addEventListener('input', function () {
+    clearEl.hidden = searchEl.value.length === 0;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(render, 60);
+  });
+  searchEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { searchEl.value = ''; clearEl.hidden = true; render(); }
+  });
+  clearEl.addEventListener('click', function () {
+    searchEl.value = '';
+    clearEl.hidden = true;
+    render();
+    searchEl.focus();
+  });
+  $('resetBtn').addEventListener('click', function () {
+    searchEl.value = '';
+    clearEl.hidden = true;
+    filter = 'all';
+    render();
+  });
+
+  collapseBtn.addEventListener('click', toggleCollapse);
+  closeBtn.addEventListener('click', closePlayer);
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
+
+  loadFavs();
+  $('totalBadge').textContent = CHANNELS.length;
+  pFrame.src = 'about:blank';
+  render();
+})();
+</script>
+</body>
+</html>
