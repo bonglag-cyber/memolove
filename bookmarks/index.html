@@ -626,12 +626,20 @@ input { -webkit-user-select: text; user-select: text; }
     });
     if (!attempts.length) return Promise.reject(new Error('파일 주소가 없어요'));
     var lastErr = '';
+    var relayErr = '';
     function attempt(i) {
-      if (i >= attempts.length) return Promise.reject(new Error(lastErr || '파일을 읽지 못했어요'));
+      if (i >= attempts.length) {
+        // 중계가 아직 없는 서버(알 수 없는 요청)이고 Drive 직접 요청도 막혔으면 그 이유를 알린다.
+        if (/알 수 없는 요청/.test(relayErr)) {
+          return Promise.reject(new Error('간단메모장 읽기 중계가 아직 준비되지 않았어요'));
+        }
+        return Promise.reject(new Error(lastErr || '파일을 읽지 못했어요'));
+      }
       return attempts[i]().then(function (text) {
         return text;
       }, function (err) {
         lastErr = (err && err.message) ? String(err.message) : '파일을 읽지 못했어요';
+        if (i === 0 && id) relayErr = lastErr;
         return attempt(i + 1);
       });
     }
@@ -839,7 +847,10 @@ input { -webkit-user-select: text; user-select: text; }
       add('eSub', '간단메모장에 저장된 북마크를 맞추고 있어요.');
     } else if (kind === 'error') {
       add('eTitle', '북마크를 불러오지 못했어요');
-      add('eSub', state.detail ? ('이유: ' + state.detail + '\n인터넷 연결을 확인한 뒤 다시 시도해 주세요.') : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+      var tail = (state.detail && /중계/.test(state.detail))
+        ? '간단메모장 앱스 스크립트를 새 버전으로 배포한 뒤 다시 시도해 주세요.'
+        : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+      add('eSub', state.detail ? ('이유: ' + state.detail + '\n' + tail) : tail);
       addBtn('🔄 다시 시도', function () { runSync(); });
     } else if (kind === 'empty') {
       add('eTitle', '아직 북마크가 없어요');
