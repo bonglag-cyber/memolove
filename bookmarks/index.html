@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#dce4cf">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="북마크">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233f5a34'/%3E%3Cpath d='M21 14h22v36L32 41.5 21 50z' fill='%23eef2e6'/%3E%3Ccircle cx='32' cy='26' r='4' fill='%233f5a34'/%3E%3C/svg%3E">
+<meta name="description" content="봉락님의 북마크 — 간단메모장에 자동 저장된 북마크를 한 화면에 모아 보여줘요">
+<title>북마크 · 내 즐겨찾는 사이트</title>
+<style>
+@font-face {
+  font-family: 'Taebaek';
+  src: url('../fonts/TAEBAEKmilkyway.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --bg: #dce4cf;
+  --bg-hi: #e6eddb;
+  --card: rgba(255, 255, 255, .46);
+  --card-hi: rgba(255, 255, 255, .74);
+  --ink: #22301f;
+  --ink-soft: #54634c;
+  --ink-faint: #83917a;
+  --olive: #3f5a34;
+  --olive-deep: #2b4325;
+  --olive-ink: #f4f7ea;
+  --line: rgba(47, 74, 44, .17);
+  --sheet: #eef2e6;
+  --ok: #2f6b3a;
+  --warn: #8a651c;
+  --danger: #a33a2a;
+  --shadow: 0 14px 40px rgba(26, 40, 20, .28);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--bg); }
+body {
+  font-family: 'Taebaek', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font-family: inherit; color: inherit; }
+button { cursor: pointer; }
+input { -webkit-user-select: text; user-select: text; }
+
+#app {
+  position: relative;
+  height: 100vh; height: 100dvh;
+  width: 100vw; width: 100dvw;
+  display: flex; flex-direction: column; align-items: center;
+  background:
+    radial-gradient(120% 70% at 15% -10%, rgba(255, 255, 255, .20), transparent 55%),
+    radial-gradient(90% 60% at 100% 110%, rgba(43, 74, 36, .22), transparent 60%),
+    var(--bg);
+  padding-top: env(safe-area-inset-top);
+  overflow: hidden;
+}
+#top, #searchWrap, #notice, #listHead, #scroll { width: 100%; max-width: 700px; }
+
+/* ───────── header ───────── */
+#top {
+  flex: 0 0 auto;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+  padding: 12px 14px 6px;
+}
+#brand { min-width: 0; }
+#title {
+  margin: 0;
+  font-size: clamp(25px, 6.6vw, 31px);
+  line-height: 1.05; letter-spacing: -0.01em; font-weight: normal;
+  color: var(--olive-deep); white-space: nowrap;
+}
+#sub {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px;
+  font-size: clamp(9.5px, 2.5vw, 11.5px);
+  color: var(--ink-soft); letter-spacing: .01em; margin-top: 5px; white-space: nowrap;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 19px; padding: 0 8px 0 6px; border-radius: 999px;
+  font-size: 10.5px; line-height: 1; white-space: nowrap;
+  background: rgba(43, 67, 37, .10); color: var(--olive-deep);
+  border: 1px solid var(--line);
+}
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint); flex: 0 0 auto; }
+.badge[data-state="ok"] { background: rgba(47, 107, 58, .13); color: var(--ok); border-color: rgba(47, 107, 58, .25); }
+.badge[data-state="ok"] .dot { background: var(--ok); }
+.badge[data-state="syncing"] { background: rgba(138, 101, 28, .13); color: var(--warn); border-color: rgba(138, 101, 28, .25); }
+.badge[data-state="syncing"] .dot { background: var(--warn); animation: pulse 1s ease-in-out infinite; }
+.badge[data-state="cache"] { background: rgba(138, 101, 28, .15); color: var(--warn); border-color: rgba(138, 101, 28, .3); }
+.badge[data-state="cache"] .dot { background: var(--warn); }
+.badge[data-state="error"] { background: rgba(163, 58, 42, .13); color: var(--danger); border-color: rgba(163, 58, 42, .28); }
+.badge[data-state="error"] .dot { background: var(--danger); }
+.badge[data-state="empty"] { background: rgba(43, 67, 37, .07); color: var(--ink-soft); }
+.badge[data-state="empty"] .dot { background: var(--ink-soft); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+#topBtns { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; padding-bottom: 2px; }
+.pill {
+  height: 36px; padding: 0 13px; border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--olive-deep);
+  font-size: 14px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  white-space: nowrap;
+}
+.pill:active { background: var(--card-hi); }
+.pill.primary {
+  background: var(--olive-deep); color: var(--olive-ink); border-color: transparent;
+  box-shadow: 0 3px 10px rgba(43, 67, 37, .26);
+}
+.pill.primary:active { background: #1f331b; }
+.pill[disabled] { opacity: .62; }
+.pill .spin { display: inline-block; }
+.pill.busy .spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ───────── search ───────── */
+#searchWrap { position: relative; margin: 4px auto 6px; padding: 0 14px; flex: 0 0 auto; }
+#search {
+  width: 100%; height: 46px; border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .62);
+  padding: 0 44px 0 40px;
+  font-size: 16px; color: var(--ink);
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(26, 40, 20, .06);
+  transition: background .15s, border-color .15s;
+}
+#search::placeholder { color: var(--ink-faint); font-size: 14.5px; }
+#search:focus { background: rgba(255, 255, 255, .88); border-color: rgba(43, 67, 37, .42); }
+#search::-webkit-search-cancel-button { display: none; }
+.sIcon { position: absolute; left: 26px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--ink-soft); pointer-events: none; }
+.sIcon svg { width: 20px; height: 20px; fill: currentColor; display: block; }
+#searchClear {
+  position: absolute; right: 22px; top: 50%; transform: translateY(-50%);
+  width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0;
+  background: rgba(43, 67, 37, .13); color: var(--olive-deep);
+  font-size: 13px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#searchClear:active { background: rgba(43, 67, 37, .24); }
+
+/* ───────── notice + count ───────── */
+#notice {
+  flex: 0 0 auto;
+  margin: 0 auto 2px; padding: 0 14px;
+}
+#notice .nBox {
+  display: flex; align-items: flex-start; gap: 6px;
+  padding: 8px 11px; border-radius: 13px;
+  font-size: 12px; line-height: 1.5; letter-spacing: .01em;
+  border: 1px solid transparent;
+  white-space: normal;
+}
+#notice .nBox.info { background: rgba(255, 255, 255, .5); border-color: var(--line); color: var(--ink-soft); }
+#notice .nBox.cache { background: rgba(250, 241, 214, .82); border-color: rgba(138, 101, 28, .28); color: #6b4f14; }
+#notice .nBox.error { background: rgba(250, 228, 221, .86); border-color: rgba(163, 58, 42, .28); color: #7d2c20; }
+#notice .nBox .ni { flex: 0 0 auto; line-height: 1.5; }
+
+#listHead {
+  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 4px 18px 6px;
+  font-size: 11.5px; color: var(--ink-soft); letter-spacing: .02em;
+  min-height: 24px;
+}
+#listHead .cnt { color: var(--ink-faint); }
+
+/* ───────── scroll area ───────── */
+#scroll {
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 2px 14px calc(14px + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#scroll::-webkit-scrollbar { display: none; }
+
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px 4px; }
+
+.item {
+  appearance: none; -webkit-appearance: none;
+  border: 0; background: transparent; margin: 0; padding: 2px 0 0;
+  width: 100%; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--ink); font-size: inherit; text-decoration: none;
+}
+.item:focus-visible { outline: none; }
+.item:focus-visible .tile { outline: 3px solid rgba(43, 67, 37, .45); outline-offset: 2px; }
+.tile {
+  position: relative;
+  width: 56px; height: 56px; border-radius: 16px;
+  display: grid; place-items: center;
+  background: linear-gradient(160deg, var(--tc1, #4e6b41), var(--tc2, #2b4325));
+  box-shadow: 0 5px 12px rgba(26, 40, 20, .18), inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -2px 0 rgba(0, 0, 0, .08);
+  transition: transform .12s ease;
+  overflow: hidden;
+}
+.tile::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, 0) 55%);
+}
+.tile .ch {
+  position: relative; z-index: 1; line-height: 1; font-size: 25px; font-weight: normal;
+  color: var(--olive-ink); text-shadow: 0 1px 2px rgba(18, 30, 16, .35);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tile .fav {
+  position: absolute; left: 50%; top: 50%; width: 34px; height: 34px;
+  margin: -17px 0 0 -17px; z-index: 2;
+  border-radius: 9px; background: #fff; padding: 3px;
+  object-fit: contain;
+  box-shadow: 0 1px 3px rgba(18, 30, 16, .28);
+  opacity: 0;
+}
+.tile.fav-on .fav { opacity: 1; }
+.tile.fav-on .ch { visibility: hidden; }
+.tile.fav-on::after { display: none; }
+.item:active .tile { transform: scale(.93); }
+.item .lbl {
+  width: 100%;
+  font-size: 12.5px; line-height: 1.25; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--ink);
+}
+
+.empty {
+  padding: 48px 16px 24px; text-align: center;
+  color: var(--ink-soft); font-size: 14px; line-height: 1.75;
+}
+.empty .eTitle { color: var(--olive-deep); font-size: 16.5px; margin-bottom: 4px; }
+.empty .eSub { font-size: 12.5px; color: var(--ink-soft); line-height: 1.7; white-space: pre-line; }
+.empty .eSub b { font-weight: normal; color: var(--olive-deep); }
+.empty .pill { margin-top: 14px; }
+.empty .dots { display: inline-flex; gap: 5px; margin-bottom: 10px; }
+.empty .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(43, 67, 37, .35); animation: pulse 1s ease-in-out infinite; }
+.empty .dots i:nth-child(2) { animation-delay: .15s; }
+.empty .dots i:nth-child(3) { animation-delay: .3s; }
+
+#hint {
+  margin-top: 20px; padding: 6px 0 2px;
+  text-align: center; font-size: 11px; line-height: 1.6; letter-spacing: .02em;
+  color: var(--ink-faint);
+}
+
+/* 가로가 아주 넓은 화면(태블릿 가로 등)에서도 4열 유지, 타일만 살짝 키움 */
+@media (min-width: 620px) and (min-height: 520px) {
+  .tile { width: 62px; height: 62px; border-radius: 18px; }
+  .tile .ch { font-size: 28px; }
+  .tile .fav { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+  .item .lbl { font-size: 13px; }
+  .grid { gap: 18px 6px; }
+}
+/* 가로로 눕힌 좁은 화면(높이 낮음) — 세로 여백을 줄여 스크롤을 아낌 */
+@media (max-height: 460px) {
+  #top { padding-top: 7px; padding-bottom: 3px; }
+  #title { font-size: 22px; }
+  #search { height: 40px; }
+  #hint { display: none; }
+  .grid { gap: 11px 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge .dot, .empty .dots i, .pill.busy .spin { animation: none; }
+  .tile { transition: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div id="brand">
+      <h1 id="title">북마크</h1>
+      <div id="sub">
+        <span id="badge" class="badge" data-state="idle"><span class="dot"></span><span id="badgeText">준비 중</span></span>
+        <span id="syncTime">마지막 동기화 · —</span>
+      </div>
+    </div>
+    <div id="topBtns">
+      <button id="refreshBtn" class="pill primary" type="button" aria-label="북마크 새로고침"><span class="spin" aria-hidden="true">🔄</span> 새로고침</button>
+    </div>
+  </header>
+
+  <div id="searchWrap">
+    <span class="sIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></span>
+    <input id="search" type="search" placeholder="이름 · 초성 · 주소로 검색" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="북마크 검색">
+    <button id="searchClear" type="button" aria-label="검색어 지우기" hidden>✕</button>
+  </div>
+
+  <div id="notice" aria-live="polite" hidden></div>
+
+  <div id="listHead"><span id="count"></span><span class="cnt" id="syncHint"></span></div>
+
+  <main id="scroll">
+    <div id="grid" class="grid" role="list" aria-label="북마크 목록"></div>
+    <div id="empty" class="empty" hidden></div>
+    <footer id="hint">탭하면 사이트가 열려요 · 간단메모장에 저장된 북마크를 읽기만 해요</footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ───────── 설정 (고정값) ─────────
+     간단메모장 Apps Script /exec 주소. 이 화면은 GET(읽기)만 사용한다. */
+  var SYNC_URL = 'https://script.google.com/macros/s/AKfycbzluOjQHdrbYvxfrht1EIy_mU9A9htgibXacmLnl1XSRDNaRWXb4x0CuENcAciIwGb5QA/exec';
+  var AUTO_MARKER = '[초간단브라우저 북마크 자동백업]';
+  var FILE_PREFIX = 'simple_browser_bookmarks_';
+  var FILE_SUFFIX = '.json';
+  var AUTO_FILE = 'simple_browser_bookmarks_auto.json';
+  var CACHE_KEY = 'bonglag_bookmarks_web_v1';
+  var CACHE_VERSION = 1;
+
+  var MAX_URL = 2048;
+  var MAX_TITLE = 200;
+  var MAX_ITEMS = 2000;
+  var MAX_FILE_CHARS = 1024 * 1024;
+  var MAX_CANDIDATES = 4;
+
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  var TILE_COLORS = [
+    ['#4e6b41', '#2b4325'], ['#5c7a4a', '#3a5230'], ['#3f5a34', '#243a1f'],
+    ['#6b7d3c', '#47552a'], ['#4f6b57', '#2f4638'], ['#7a6a2f', '#54471d'],
+    ['#44656b', '#294448'], ['#7c5b3a', '#54391f']
+  ];
+  var STATUS = {
+    idle: { label: '준비 중' },
+    syncing: { label: '동기화 중…' },
+    ok: { label: '동기화됨' },
+    cache: { label: '캐시 표시 중' },
+    error: { label: '불러오기 실패' },
+    empty: { label: '북마크 없음' }
+  };
+
+  var els = {};
+  var state = {
+    items: [],          // [{title, url, host}]
+    skipped: 0,
+    duplicates: 0,
+    syncedAt: 0,        // 마지막으로 서버에서 받아온 시각(ms)
+    status: 'idle',
+    notice: '',
+    noticeKind: 'info',
+    detail: ''          // 실패 이유(배지/안내에 표시)
+  };
+  var syncing = false;
+
+  /* ───────── 유틸 ───────── */
+  function $(id) { return document.getElementById(id); }
+
+  function normQ(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, '');
+  }
+  function chosung(s) {
+    var out = '';
+    Array.from(String(s || '')).forEach(function (ch) {
+      var c = ch.codePointAt(0);
+      if (c >= 0xAC00 && c <= 0xD7A3) out += CHO[Math.floor((c - 0xAC00) / 588)];
+      else out += ch.toLowerCase();
+    });
+    return out.replace(/\s+/g, '');
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function normalizeUrl(raw) {
+    if (raw == null) return '';
+    var s = String(raw).trim();
+    if (!s || s.length > MAX_URL) return '';
+    if (/[\u0000-\u001F\u007F]/.test(s)) return '';
+    var u;
+    try { u = new URL(s); } catch (e) { return ''; }
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    if (!u.hostname) return '';
+    return s;
+  }
+  function hostOf(url) {
+    try { return new URL(url).hostname.replace(/^www\./i, ''); } catch (e) { return ''; }
+  }
+  function dedupeKey(url) {
+    try {
+      var u = new URL(url);
+      u.hash = '';
+      return u.href.replace(/\/+$/, '').toLowerCase();
+    } catch (e) {
+      return String(url).replace(/#.*$/, '').replace(/\/+$/, '').toLowerCase();
+    }
+  }
+  function sanitizeTitle(raw, host) {
+    var s = String(raw == null ? '' : raw).replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) s = host ? host : '북마크';
+    if (s.length > MAX_TITLE) s = s.slice(0, MAX_TITLE - 1) + '…';
+    return s;
+  }
+  function normalizeItems(arr) {
+    var out = [], seen = {}, skipped = 0, duplicates = 0;
+    if (!Array.isArray(arr)) return { items: out, skipped: 0, duplicates: 0 };
+    for (var i = 0; i < arr.length && i < MAX_ITEMS; i++) {
+      var o = arr[i];
+      if (!o || typeof o !== 'object') { skipped++; continue; }
+      var url = normalizeUrl(o.url);
+      if (!url) { skipped++; continue; }
+      var key = dedupeKey(url);
+      if (seen[key]) { duplicates++; continue; }
+      seen[key] = true;
+      var host = hostOf(url);
+      out.push({ title: sanitizeTitle(o.title, host), url: url, host: host });
+    }
+    return { items: out, skipped: skipped, duplicates: duplicates };
+  }
+  function initialOf(title) {
+    var arr = Array.from(String(title || '').trim());
+    for (var i = 0; i < arr.length; i++) {
+      if (/[0-9A-Za-z\u00C0-\u024F\u3131-\u318E\uAC00-\uD7A3\u3040-\u30FF\u4E00-\u9FFF]/.test(arr[i])) {
+        return arr[i].toUpperCase();
+      }
+    }
+    return arr.length ? arr[0] : '★';
+  }
+  function hashString(s) {
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+  function faviconUrl(host) {
+    if (!host) return '';
+    return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=64';
+  }
+  function fmtSyncedAt(ms) {
+    if (!ms) return '마지막 동기화 · 아직 없음';
+    var diff = Date.now() - ms;
+    if (diff < 0) diff = 0;
+    if (diff < 60000) return '마지막 동기화 · 방금';
+    if (diff < 3600000) return '마지막 동기화 · ' + Math.floor(diff / 60000) + '분 전';
+    if (diff < 86400000) return '마지막 동기화 · ' + Math.floor(diff / 3600000) + '시간 전';
+    var d = new Date(ms);
+    return '마지막 동기화 · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  /* ───────── 캐시 ───────── */
+  function loadCache() {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return false;
+      var c = JSON.parse(raw);
+      if (!c || typeof c !== 'object') return false;
+      var r = normalizeItems(Array.isArray(c.items) ? c.items : []);
+      if (!r.items.length) return false;
+      state.items = r.items;
+      state.skipped = 0;
+      state.duplicates = 0;
+      state.syncedAt = Number(c.syncedAt) || 0;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function saveCache() {
+    try {
+      var payload = {
+        v: CACHE_VERSION,
+        savedAt: Date.now(),
+        syncedAt: state.syncedAt,
+        items: state.items.map(function (it) { return { title: it.title, url: it.url }; })
+      };
+      localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+    } catch (e) { /* 저장 공간이 없거나 막혀도 화면은 그대로 동작 */ }
+  }
+
+  /* ───────── 간단메모장 읽기 (GET 전용) ───────── */
+  function isAutoMemo(m) {
+    return !!(m && typeof m.content === 'string' && m.content.indexOf(AUTO_MARKER) >= 0);
+  }
+  function isBookmarkFileName(name) {
+    if (name == null) return false;
+    var n = String(name).trim().toLowerCase();
+    return n.indexOf(FILE_PREFIX) === 0 && n.slice(-FILE_SUFFIX.length) === FILE_SUFFIX &&
+      n.length > FILE_PREFIX.length + FILE_SUFFIX.length;
+  }
+  function pickBookmarkFile(m, auto) {
+    var best = null;
+    var files = Array.isArray(m && m.files) ? m.files : [];
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (!f || !isBookmarkFileName(f.name)) continue;
+      if (auto && String(f.name).trim().toLowerCase() === AUTO_FILE) return f;
+      if (best === null || String(f.name) > String(best.name)) best = f;
+    }
+    return best;
+  }
+  function readCandidates(memos) {
+    var sorted = memos.slice().sort(function (a, b) {
+      var ua = String((a && a.updatedAt) || ''), ub = String((b && b.updatedAt) || '');
+      var c = ub.localeCompare(ua);
+      if (c !== 0) return c;
+      var aa = isAutoMemo(a), ab = isAutoMemo(b);
+      if (aa !== ab) return aa ? -1 : 1;
+      return 0;
+    });
+    var out = [];
+    for (var i = 0; i < sorted.length; i++) {
+      var m = sorted[i];
+      if (!m || typeof m !== 'object') continue;
+      var auto = isAutoMemo(m);
+      var f = pickBookmarkFile(m, auto);
+      if (f) out.push({ memo: m, file: f, auto: auto });
+    }
+    return out;
+  }
+  function driveIdOf(file) {
+    if (!file) return '';
+    if (file.id) return String(file.id);
+    var s = String(file.downloadUrl || '') + ' ' + String(file.url || '');
+    var m = /[?&]id=([^&?#\s]+)/.exec(s);
+    if (m) { try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
+    m = /\/d\/([^/?#\s]+)/.exec(s);
+    return m ? m[1] : '';
+  }
+  function fileUrls(file) {
+    var urls = [];
+    var id = driveIdOf(file);
+    if (id) {
+      // drive.google.com/uc?export=download 는 교차 사이트 브라우저 요청을 403 으로 막고(2024~),
+      // usercontent 주소도 같은 이유로 막혀서 보통은 위의 Apps Script 중계(?action=file)를 먼저 쓴다.
+      // 중계가 없을 때를 대비해 직접 주소를 뒤에 둔다.
+      urls.push('https://drive.usercontent.google.com/download?id=' + encodeURIComponent(id) + '&export=download&confirm=t');
+    }
+    var d = String((file && file.downloadUrl) || '').trim();
+    if (/^https:\/\//i.test(d) && urls.indexOf(d) < 0) urls.push(d);
+    return urls;
+  }
+  function relayUrl(id) {
+    return SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=file&id=' + encodeURIComponent(id) + '&_=' + Date.now();
+  }
+  /* 간단메모장 Apps Script 읽기 중계 — GET ?action=file&id=… → { ok:true, content:"<백업 JSON 글자>" } */
+  function fetchRelayText(id) {
+    return fetchGet(relayUrl(id), 12000)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      }, function (err) {
+        throw new Error(friendlyNetError(err));
+      })
+      .then(function (text) {
+        var data;
+        try { data = JSON.parse(text); } catch (e) { throw new Error('중계 응답을 읽지 못했어요'); }
+        if (!data || data.ok !== true) {
+          throw new Error((data && data.error) ? String(data.error) : '중계를 쓸 수 없어요');
+        }
+        if (typeof data.content !== 'string') throw new Error('중계 응답에 내용이 없어요');
+        if (data.content.length > MAX_FILE_CHARS) throw new Error('파일이 너무 커요');
+        return data.content;
+      });
+  }
+  function fetchDirectText(url) {
+    return fetchGet(url, 10000)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      }, function (err) {
+        throw new Error(friendlyNetError(err));
+      })
+      .then(function (text) {
+        if (text.length > MAX_FILE_CHARS) throw new Error('파일이 너무 커요');
+        return text;
+      });
+  }
+  function friendlyNetError(e) {
+    var m = (e && e.message) ? String(e.message) : '';
+    if (!m || /failed to fetch|load failed|networkerror|network request failed|abort/i.test(m)) return '연결하지 못했어요';
+    return m;
+  }
+  /* 모든 요청은 GET 뿐이다 — 시간 제한만 둔다. */
+  function fetchGet(url, timeoutMs) {
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
+    var opts = { method: 'GET', cache: 'no-store', credentials: 'omit', redirect: 'follow' };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  function buildListUrl() {
+    return SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=list&_=' + Date.now();
+  }
+  function fetchList() {
+    return fetchGet(buildListUrl(), 12000)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (text) {
+        var data;
+        try { data = JSON.parse(text); } catch (e) { throw new Error('응답을 읽지 못했어요'); }
+        if (!data || data.ok !== true) {
+          throw new Error((data && data.error) ? String(data.error) : '서버가 요청을 거절했어요');
+        }
+        if (!Array.isArray(data.memos)) throw new Error('메모 목록이 없어요');
+        return data.memos;
+      })
+      .catch(function (e) { throw new Error(friendlyNetError(e)); });
+  }
+  function fetchBackupText(file) {
+    // ① Apps Script 읽기 중계(가장 안전·확실) → ② Drive 직접 다운로드 주소들
+    var attempts = [];
+    var id = driveIdOf(file);
+    if (id) attempts.push(function () { return fetchRelayText(id); });
+    fileUrls(file).forEach(function (u) {
+      attempts.push(function () { return fetchDirectText(u); });
+    });
+    if (!attempts.length) return Promise.reject(new Error('파일 주소가 없어요'));
+    var lastErr = '';
+    function attempt(i) {
+      if (i >= attempts.length) return Promise.reject(new Error(lastErr || '파일을 읽지 못했어요'));
+      return attempts[i]().then(function (text) {
+        return text;
+      }, function (err) {
+        lastErr = (err && err.message) ? String(err.message) : '파일을 읽지 못했어요';
+        return attempt(i + 1);
+      });
+    }
+    return attempt(0);
+  }
+  function parseBackup(text) {
+    var trimmed = String(text == null ? '' : text).trim();
+    if (!trimmed) return { ok: false, error: '빈 파일이에요' };
+    if (trimmed.length > MAX_FILE_CHARS) return { ok: false, error: '파일이 너무 커요' };
+    var root;
+    try { root = JSON.parse(trimmed); } catch (e) { return { ok: false, error: '백업 파일을 읽지 못했어요' }; }
+    var arr = null;
+    if (Array.isArray(root)) arr = root;
+    else if (root && typeof root === 'object' && Array.isArray(root.bookmarks)) arr = root.bookmarks;
+    if (!arr) return { ok: false, error: '북마크 형식이 아니에요' };
+    var r = normalizeItems(arr);
+    return { ok: true, items: r.items, skipped: r.skipped, duplicates: r.duplicates };
+  }
+
+  /* ───────── 동기화 ───────── */
+  function runSync() {
+    if (syncing) return;
+    syncing = true;
+    state.status = 'syncing';
+    state.notice = '';
+    renderSyncMeta();
+    renderList();
+
+    function finish(status, notice, kind, detail) {
+      syncing = false;
+      state.status = status;
+      state.notice = notice || '';
+      state.noticeKind = kind || 'info';
+      state.detail = detail || '';
+      renderSyncMeta();
+      renderList();
+    }
+
+    fetchList().then(function (memos) {
+      var cands = readCandidates(memos);
+      if (!cands.length) {
+        if (state.items.length) {
+          finish('cache', '간단메모장에서 북마크 메모를 찾지 못해 저장해 둔 목록을 보여주고 있어요.', 'cache', '북마크 메모 없음');
+        } else {
+          state.skipped = 0; state.duplicates = 0;
+          finish('empty', '', 'info', '');
+        }
+        return;
+      }
+      var tries = Math.min(cands.length, MAX_CANDIDATES);
+      var lastErr = '';
+      function tryNext(i) {
+        if (i >= tries) return Promise.reject(new Error(lastErr || '백업 파일을 읽지 못했어요'));
+        return fetchBackupText(cands[i].file).then(function (text) {
+          var r = parseBackup(text);
+          if (!r.ok) { lastErr = r.error || '백업 파일을 읽지 못했어요'; return tryNext(i + 1); }
+          return r;
+        }, function (err) {
+          lastErr = (err && err.message) ? err.message : '연결하지 못했어요';
+          return tryNext(i + 1);
+        });
+      }
+      return tryNext(0).then(function (r) {
+        state.items = r.items;
+        state.skipped = r.skipped;
+        state.duplicates = r.duplicates;
+        state.syncedAt = Date.now();
+        saveCache();
+        var notes = [];
+        if (r.skipped > 0) notes.push('안전하지 않은 주소 ' + r.skipped + '개는 표시하지 않았어요.');
+        if (r.duplicates > 0) notes.push('중복 주소 ' + r.duplicates + '개는 한 번만 보여요.');
+        finish('ok', notes.join(' '), 'info', '');
+      });
+    }).catch(function (err) {
+      var msg = (err && err.message) ? String(err.message) : '연결하지 못했어요';
+      if (state.items.length) {
+        finish('cache', '간단메모장에 연결하지 못해 저장해 둔 목록을 보여주고 있어요. (' + msg + ')', 'cache', msg);
+      } else {
+        finish('error', '', 'error', msg);
+      }
+    });
+  }
+
+  /* ───────── 렌더 ───────── */
+  function renderSyncMeta() {
+    var st = STATUS[state.status] || STATUS.idle;
+    els.badge.setAttribute('data-state', state.status);
+    els.badgeText.textContent = st.label;
+    els.syncTime.textContent = fmtSyncedAt(state.syncedAt);
+
+    var busy = state.status === 'syncing';
+    els.refreshBtn.disabled = busy;
+    els.refreshBtn.classList.toggle('busy', busy);
+
+    if (state.notice) {
+      els.notice.hidden = false;
+      els.notice.innerHTML = '';
+      var box = document.createElement('div');
+      box.className = 'nBox ' + (state.noticeKind || 'info');
+      var ic = document.createElement('span');
+      ic.className = 'ni';
+      ic.textContent = state.noticeKind === 'cache' ? '⚠️' : (state.noticeKind === 'error' ? '❗' : 'ℹ️');
+      var tx = document.createElement('span');
+      tx.textContent = state.notice;
+      box.appendChild(ic); box.appendChild(tx);
+      els.notice.appendChild(box);
+    } else {
+      els.notice.hidden = true;
+      els.notice.innerHTML = '';
+    }
+  }
+
+  function matches(it, nq) {
+    if (!nq) return true;
+    if (normQ(it.title).indexOf(nq) >= 0) return true;
+    if (/^[ㄱ-ㅎ]+$/.test(nq) && chosung(it.title).indexOf(nq) >= 0) return true;
+    if ((it.host || '').toLowerCase().indexOf(nq) >= 0) return true;
+    if (String(it.url).toLowerCase().replace(/\s+/g, '').indexOf(nq) >= 0) return true;
+    return false;
+  }
+
+  function buildTile(it) {
+    var a = document.createElement('a');
+    a.className = 'item';
+    a.href = it.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.setAttribute('role', 'listitem');
+    a.setAttribute('aria-label', it.title);
+    a.setAttribute('data-host', it.host || '');
+    a.setAttribute('data-url', it.url);
+
+    var tile = document.createElement('span');
+    tile.className = 'tile';
+    var col = TILE_COLORS[hashString(it.host || it.url) % TILE_COLORS.length];
+    tile.style.setProperty('--tc1', col[0]);
+    tile.style.setProperty('--tc2', col[1]);
+
+    var ch = document.createElement('span');
+    ch.className = 'ch';
+    ch.textContent = initialOf(it.title);
+
+    var img = document.createElement('img');
+    img.className = 'fav';
+    img.alt = '';
+    img.width = 34; img.height = 34;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('load', function () {
+      // sz=64 로 요청했는데 16px 짜리 기본 지구본이 오면(파비콘을 모르는 사이트) 글자 타일을 그대로 둔다.
+      if (img.naturalWidth > 16) {
+        tile.classList.add('fav-on');
+      } else {
+        img.remove();
+      }
+    });
+    img.addEventListener('error', function () {
+      tile.classList.remove('fav-on');
+      if (img.parentNode) img.parentNode.removeChild(img);
+    });
+    var fav = faviconUrl(it.host);
+    if (fav) img.src = fav; else tile.classList.add('no-fav');
+
+    tile.appendChild(ch);
+    if (fav) tile.appendChild(img);
+
+    var lbl = document.createElement('span');
+    lbl.className = 'lbl';
+    lbl.textContent = it.title;
+
+    a.appendChild(tile);
+    a.appendChild(lbl);
+    return a;
+  }
+
+  function setEmpty(kind) {
+    els.empty.innerHTML = '';
+    els.empty.hidden = false;
+    els.grid.hidden = true;
+
+    function add(cls, text) {
+      var el = document.createElement('div');
+      el.className = cls;
+      if (text != null) el.textContent = text;
+      els.empty.appendChild(el);
+      return el;
+    }
+    function addBtn(label, fn) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill primary';
+      b.textContent = label;
+      b.addEventListener('click', fn);
+      els.empty.appendChild(b);
+      return b;
+    }
+
+    if (kind === 'loading') {
+      var dots = add('dots');
+      dots.appendChild(document.createElement('i'));
+      dots.appendChild(document.createElement('i'));
+      dots.appendChild(document.createElement('i'));
+      add('eTitle', '북마크를 불러오는 중…');
+      add('eSub', '간단메모장에 저장된 북마크를 맞추고 있어요.');
+    } else if (kind === 'error') {
+      add('eTitle', '북마크를 불러오지 못했어요');
+      add('eSub', state.detail ? ('이유: ' + state.detail + '\n인터넷 연결을 확인한 뒤 다시 시도해 주세요.') : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+      addBtn('🔄 다시 시도', function () { runSync(); });
+    } else if (kind === 'empty') {
+      add('eTitle', '아직 북마크가 없어요');
+      add('eSub', '초간단 브라우저에 북마크를 저장하면\n여기에 자동으로 나타나요.');
+      addBtn('🔄 새로고침', function () { runSync(); });
+    } else if (kind === 'noresult') {
+      var q = els.search.value.trim();
+      add('eTitle', '찾는 북마크가 없어요');
+      add('eSub', '‘' + q + '’에 맞는 이름·초성·주소가 없어요.\n다른 말로 찾아보세요.');
+      addBtn('검색어 지우기', function () { els.search.value = ''; onSearchInput(); els.search.focus(); });
+    }
+  }
+
+  var renderedKey = '';
+  function ensureTiles() {
+    var key = state.items.map(function (it) { return it.url + '|' + it.title; }).join('\n');
+    if (key === renderedKey) return;
+    renderedKey = key;
+    els.grid.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    state.items.forEach(function (it) {
+      var t = buildTile(it);
+      t._item = it;
+      frag.appendChild(t);
+    });
+    els.grid.appendChild(frag);
+  }
+
+  function renderList() {
+    var q = els.search.value || '';
+    var nq = normQ(q);
+
+    // 검색 지우기 버튼
+    els.searchClear.hidden = !q;
+
+    if (!state.items.length) {
+      renderedKey = '';
+      els.grid.innerHTML = '';
+      els.count.textContent = '';
+      els.syncHint.textContent = '';
+      if (state.status === 'syncing' || state.status === 'idle') setEmpty('loading');
+      else if (state.status === 'error') setEmpty('error');
+      else setEmpty('empty');
+      return;
+    }
+
+    // 목록이 바뀔 때만 타일을 새로 만들고, 검색은 표시만 켜고 끈다 (파비콘 재요청 방지)
+    ensureTiles();
+    var shown = 0;
+    var kids = els.grid.children;
+    for (var i = 0; i < kids.length; i++) {
+      var ok = matches(kids[i]._item, nq);
+      kids[i].hidden = !ok;
+      if (ok) shown++;
+    }
+
+    // 개수 표시
+    els.count.textContent = nq
+      ? ('찾은 ' + shown + '개 / 전체 ' + state.items.length + '개')
+      : ('북마크 ' + state.items.length + '개');
+    els.syncHint.textContent = state.skipped > 0 ? ('건너뜀 ' + state.skipped + '개') : '';
+
+    if (!shown) {
+      setEmpty('noresult');
+      return;
+    }
+
+    els.empty.hidden = true;
+    els.grid.hidden = false;
+  }
+
+  function onSearchInput() {
+    renderList();
+  }
+
+  /* ───────── 시작 ───────── */
+  function init() {
+    els.badge = $('badge');
+    els.badgeText = $('badgeText');
+    els.syncTime = $('syncTime');
+    els.refreshBtn = $('refreshBtn');
+    els.search = $('search');
+    els.searchClear = $('searchClear');
+    els.notice = $('notice');
+    els.count = $('count');
+    els.syncHint = $('syncHint');
+    els.grid = $('grid');
+    els.empty = $('empty');
+
+    els.search.addEventListener('input', onSearchInput);
+    els.searchClear.addEventListener('click', function () {
+      els.search.value = '';
+      onSearchInput();
+      els.search.focus();
+    });
+    els.refreshBtn.addEventListener('click', function () {
+      if (!syncing) runSync();
+    });
+
+    loadCache();
+    renderSyncMeta();
+    renderList();
+    runSync();
+
+    // "N분 전" 표시를 주기적으로 갱신
+    setInterval(function () {
+      if (!syncing) els.syncTime.textContent = fmtSyncedAt(state.syncedAt);
+    }, 30000);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
