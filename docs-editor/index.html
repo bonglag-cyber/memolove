@@ -8,9 +8,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="문서 편집기">
-<meta name="description" content="구글 문서(.docx) 파일을 열어 편집하고 다시 .docx로 저장하는 진한 미색 녹차 문서 편집기">
+<meta name="description" content="구글 문서(.docx) 파일을 열어 편집하고 같은 .docx 파일에 덮어쓰기 저장하는 진한 미색 녹차 문서 편집기">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<title>내 문서 편집기 · DOCX · HTML · TXT · MD</title>
+<link rel="icon" type="image/png" href="./apple-touch-icon.png">
+<title>내 문서 편집기 · DOCX</title>
 <style>
 @font-face {
   font-family: 'Taebaek';
@@ -177,6 +178,25 @@ svg { display: block; }
 .file-badge.pending { color: var(--muted); }
 .file-badge .fb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-badge .fb-state { flex: 0 0 auto; font-weight: 600; opacity: .88; }
+.env-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 300px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid #d8b56a;
+  background: #fbf3dd;
+  color: #8a6414;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.env-badge[hidden] { display: none; }
 .dirty-chip {
   flex: 0 0 auto;
   font-size: 11.5px;
@@ -469,6 +489,14 @@ svg { display: block; }
   text-align: center;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.sticky {
+  border-radius: 16px;
+  white-space: normal;
+  line-height: 1.45;
+  padding: 11px 18px;
+  font-size: 13.5px;
+  max-width: min(560px, calc(100vw - 32px));
+}
 
 /* ── 모바일 반응형 ─────────────────────────────── */
 @media (max-width: 900px) {
@@ -542,28 +570,23 @@ svg { display: block; }
 
 <header class="appbar">
   <button class="icon-btn" id="btnSidebar" title="문서 목록" aria-label="문서 목록">☰</button>
-  <div class="brand">📝 <span>문서 편집기</span><span class="brand-sub">DOCX · HTML · TXT · MD</span></div>
+  <div class="brand">📝 <span>문서 편집기</span><span class="brand-sub">DOCX 전용</span></div>
   <input id="docTitle" type="text" placeholder="제목 없는 문서" aria-label="문서 제목" autocomplete="off">
   <span class="file-badge" id="fileBadge" hidden></span>
   <span class="dirty-chip" id="dirtyChip" hidden>● 수정됨</span>
+  <span class="env-badge" id="envBadge" hidden></span>
   <div class="appbar-actions">
     <button class="btn" id="btnNew" title="새 문서">＋ <span class="btn-text-long">새 문서</span></button>
-    <button class="btn" id="btnOpen" title="문서 열기 (.docx .html .txt .md)">📂 <span class="btn-text-long">열기</span></button>
+    <button class="btn" id="btnOpen" title="문서 열기 (.docx만)">📂 <span class="btn-text-long">열기</span></button>
     <div class="menu split-save" id="saveMenuWrap">
-      <button class="btn btn-primary" id="btnSave" title="저장 — 연 파일에 그대로 덮어쓰기 (Ctrl+S)">💾 저장</button>
+      <button class="btn btn-primary" id="btnSave" title="저장 — 연 .docx 파일에 그대로 덮어쓰기 (Ctrl+S)">💾 저장</button>
       <button class="btn btn-primary caret-btn" id="btnSaveMenu" aria-haspopup="menu" aria-label="저장 메뉴 열기" title="저장 메뉴">▾</button>
       <div class="menu-pop" id="saveMenu" role="menu">
-        <div class="menu-note">저장</div>
-        <button class="menu-item" id="saveMenuItem" role="menuitem">💾 저장 — 원본에 덮어쓰기 <span class="mi-key">Ctrl+S</span></button>
+        <div class="menu-note">.docx 전용 저장</div>
+        <button class="menu-item" id="saveMenuItem" role="menuitem">💾 저장 — 원본 .docx에 덮어쓰기 <span class="mi-key">Ctrl+S</span></button>
         <button class="menu-item" id="saveAsItem" role="menuitem">📝 다른 이름으로 저장… <span class="mi-key">Ctrl+Shift+S</span></button>
         <div class="menu-sep"></div>
-        <div class="menu-note">다른 형식으로 내보내기 (내려받기)</div>
-        <button class="menu-item" id="saveDocx" role="menuitem">📄 Word 문서 (.docx)</button>
-        <button class="menu-item" id="saveHtml" role="menuitem">🌐 HTML 문서 (.html)</button>
-        <button class="menu-item" id="saveTxt" role="menuitem">📝 텍스트 (.txt)</button>
-        <button class="menu-item" id="saveMd" role="menuitem">📋 마크다운 (.md)</button>
-        <div class="menu-sep"></div>
-        <button class="menu-item" id="savePdf" role="menuitem">🖨 PDF로 인쇄 / 저장</button>
+        <div class="menu-note">처음 저장할 때만 저장 위치를 한 번 묻습니다.</div>
       </div>
     </div>
     <div class="menu" id="googleMenuWrap">
@@ -660,7 +683,7 @@ svg { display: block; }
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-head"><span>📚 내 문서</span><span class="count" id="docCount">0개</span></div>
     <div class="doc-list" id="docList"></div>
-    <div class="sidebar-foot">이 브라우저에 자동 저장됩니다.<br>연 파일은 저장 시 원본에 덮어쓰기 저장</div>
+    <div class="sidebar-foot">이 브라우저에 자동 저장됩니다.<br>연 .docx 파일은 Ctrl+S로 원본에 덮어쓰기</div>
   </aside>
   <div class="backdrop" id="backdrop"></div>
   <section class="stage" id="stage">
@@ -685,7 +708,7 @@ svg { display: block; }
   </span>
 </footer>
 
-<input type="file" id="fileInput" accept=".docx,.html,.htm,.txt,.md" hidden>
+<input type="file" id="fileInput" accept=".docx" hidden>
 <input type="file" id="imgInput" accept="image/*" hidden>
 
 <!-- 표 삽입 모달 -->
@@ -769,7 +792,8 @@ svg { display: block; }
     handleTried: new Set(),   /* 복원을 한 번 시도한 docId */
     dirtyIds: new Set(),      /* 원본 파일에 아직 저장되지 않은 변경이 있는 docId */
     editSeq: 0,
-    fileSaving: false
+    fileSaving: false,
+    saveStage: 'start'        /* 'start' | 'permission' | 'picker' | 'write' */
   };
 
   function uid() {
@@ -785,12 +809,13 @@ svg { display: block; }
     return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
   let toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, sticky) {
     const t = $('toast');
     t.textContent = msg;
     t.classList.add('show');
+    t.classList.toggle('sticky', !!sticky);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+    if (!sticky) toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
   }
 
   /* ══════════════════ 로컬 저장소 ══════════════════ */
@@ -1245,23 +1270,35 @@ svg { display: block; }
 
   $('btnNew').addEventListener('click', newDoc);
 
-  /* ══════════════════ 열기 (.docx .html .txt .md) ══════════════════ */
+  /* ══════════════════ 열기 (.docx 전용) ══════════════════ */
   const fileInput = $('fileInput');
   $('btnOpen').addEventListener('click', async function () {
-    if (!fsSupported()) { fileInput.click(); return; }
+    if (!canOverwrite()) { fileInput.click(); return; }
+    let handles;
     try {
-      const handles = await window.showOpenFilePicker({ multiple: false, types: PICKER_TYPES });
-      const handle = handles && handles[0];
-      if (!handle) return;
-      if (!isUsableHandle(handle)) { toast('파일을 열지 못했어요. 다시 시도해 주세요.'); return; }
-      const file = await handle.getFile();
-      await handleFile(file, handle);
+      /* 클릭(사용자 제스처) 직후 await 없이 곧바로 열어야 파일 선택기가 뜬다 */
+      handles = await window.showOpenFilePicker({ multiple: false, types: DOCX_PICKER_TYPES, excludeAcceptAllOption: true });
     } catch (err) {
       if (err && err.name === 'AbortError') return;
-      /* 보안 정책(임베드 등)으로 파일 선택기를 못 열면 기존 방식으로 폴백 */
-      console.warn(err);
+      /* 파일 선택기를 못 여는 환경(웹뷰·제한된 iframe 등): 일반 파일 고르기로 대체하되 덮어쓰기는 안 된다고 알린다 */
+      console.warn('[docs-editor] showOpenFilePicker 실패', err);
+      const en = err && err.name ? err.name : '';
+      toast('⚠ 파일 선택기를 열지 못했어요' + (en ? ' (' + en + ')' : '') + '. 이렇게 고른 파일은 원본 덮어쓰기가 되지 않아요.', true);
       fileInput.click();
+      return;
     }
+    const handle = handles && handles[0];
+    if (!handle) return;
+    if (!isUsableHandle(handle)) { toast('파일을 열지 못했어요. 다시 시도해 주세요.'); return; }
+    let file;
+    try {
+      file = await handle.getFile();
+    } catch (err) {
+      console.error(err);
+      toast('파일을 읽지 못했어요: ' + (err && err.message ? err.message : err));
+      return;
+    }
+    await handleFile(file, handle);
   });
   fileInput.addEventListener('change', function () {
     const f = fileInput.files && fileInput.files[0];
@@ -1279,6 +1316,7 @@ svg { display: block; }
     const dt = e.dataTransfer;
     if (!dt) return;
     const plainFile = dt.files && dt.files[0];
+    if (plainFile && !isDocxName(plainFile.name)) { toast('.docx 파일만 열 수 있어요.'); return; }
     const item = dt.items && dt.items[0];
     if (item && typeof item.getAsFileSystemHandle === 'function') {
       let hp = null;
@@ -1286,6 +1324,7 @@ svg { display: block; }
       if (hp && typeof hp.then === 'function') {
         hp.then(async function (handle) {
           if (handle && handle.kind === 'file' && typeof handle.getFile === 'function') {
+            if (!isDocxName(handle.name)) { toast('.docx 파일만 열 수 있어요.'); return; }
             try {
               const f = plainFile || await handle.getFile();
               await handleFile(f, handle);
@@ -1304,24 +1343,12 @@ svg { display: block; }
 
   function stripExt(name) { return name.replace(/\.[^.\/]+$/, '') || '불러온 문서'; }
   async function handleFile(file, handle) {
-    const name = file.name || '문서';
-    const ext = (name.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
+    const name = file.name || '문서.docx';
+    if (!isDocxName(name)) { toast('.docx 파일만 열 수 있어요.'); return; }
     try {
-      let html = '';
-      if (ext === 'docx') {
-        toast('.docx 문서를 여는 중…');
-        const buf = await file.arrayBuffer();
-        html = await parseDocxToHtml(buf);
-      } else if (ext === 'html' || ext === 'htm') {
-        html = sanitizeHtmlDocument(await file.text());
-      } else if (ext === 'txt') {
-        html = textToHtml(await file.text());
-      } else if (ext === 'md' || ext === 'markdown') {
-        html = markdownToHtml(await file.text());
-      } else {
-        toast('지원하지 않는 형식이에요. (.docx .html .txt .md)');
-        return;
-      }
+      toast('.docx 문서를 여는 중…');
+      const buf = await file.arrayBuffer();
+      const html = await parseDocxToHtml(buf);
       saveNow(true);
       const now = Date.now();
       const linked = isUsableHandle(handle);
@@ -1344,102 +1371,19 @@ svg { display: block; }
       renderDocList();
       updateStats();
       updateFileUI();
-      toast(name + ' 문서를 열었어요.' + (linked ? ' 저장(Ctrl+S)하면 원본에 덮어씁니다.' : ''));
+      let tail = '';
+      if (linked) tail = ' 저장(Ctrl+S)하면 원본에 덮어씁니다.';
+      else if (canOverwrite()) tail = ' 저장(Ctrl+S) 때 저장할 파일 위치를 한 번 묻습니다.';
+      toast(name + ' 문서를 열었어요.' + tail);
     } catch (err) {
       console.error(err);
       toast('문서를 열지 못했어요: ' + (err && err.message ? err.message : err));
     }
   }
 
-  function textToHtml(text) {
-    const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
-    return lines.map(function (ln) {
-      return ln ? '<p>' + escapeHtml(ln) + '</p>' : '<p><br></p>';
-    }).join('');
-  }
   function escapeHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-  function markdownToHtml(md) {
-    const lines = String(md).replace(/\r\n?/g, '\n').split('\n');
-    const out = [];
-    let i = 0;
-    function inline(s) {
-      let h = escapeHtml(s);
-      h = h.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="max-width:100%">');
-      h = h.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
-      h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-      h = h.replace(/__([^_]+)__/g, '<b>$1</b>');
-      h = h.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
-      h = h.replace(/~~([^~]+)~~/g, '<s>$1</s>');
-      h = h.replace(/`([^`]+)`/g, '<span style="font-family:D2Coding,monospace">$1</span>');
-      return h;
-    }
-    while (i < lines.length) {
-      const ln = lines[i];
-      if (/^\s*$/.test(ln)) { out.push('<p><br></p>'); i++; continue; }
-      let m;
-      if ((m = ln.match(/^\s*(#{1,3})\s+(.*)$/))) { out.push('<h' + m[1].length + '>' + inline(m[2]) + '</h' + m[1].length + '>'); i++; continue; }
-      if ((m = ln.match(/^\s*>\s?(.*)$/))) { out.push('<blockquote>' + inline(m[1]) + '</blockquote>'); i++; continue; }
-      if (/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(ln)) { out.push('<hr>'); i++; continue; }
-      if (/^\s*[-*+]\s+/.test(ln)) {
-        const items = [];
-        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { items.push('<li>' + inline(lines[i].replace(/^\s*[-*+]\s+/, '')) + '</li>'); i++; }
-        out.push('<ul>' + items.join('') + '</ul>'); continue;
-      }
-      if (/^\s*\d+[.)]\s+/.test(ln)) {
-        const items = [];
-        while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) { items.push('<li>' + inline(lines[i].replace(/^\s*\d+[.)]\s+/, '')) + '</li>'); i++; }
-        out.push('<ol>' + items.join('') + '</ol>'); continue;
-      }
-      if (/^\s*\|.*\|\s*$/.test(ln)) {
-        let rows = [];
-        while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
-          rows.push(lines[i].trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }));
-          i++;
-        }
-        rows = rows.filter(function (r) { return !r.every(function (c) { return /^:?-{2,}:?$/.test(c); }); });
-        if (rows.length) {
-          out.push('<table><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + inline(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>');
-          continue;
-        }
-      }
-      out.push('<p>' + inline(ln) + '</p>'); i++;
-    }
-    return out.join('');
-  }
-  function sanitizeHtmlDocument(text) {
-    const pdoc = new DOMParser().parseFromString(String(text), 'text/html');
-    const classStyles = {};
-    pdoc.querySelectorAll('style').forEach(function (st) {
-      const css = st.textContent || '';
-      const re = /\.([A-Za-z0-9_-]+)\s*\{([^}]*)\}/g;
-      let m;
-      while ((m = re.exec(css))) {
-        const decls = m[2].split(';').map(function (x) { return x.trim(); }).filter(function (x) {
-          return x && /^(font-weight|font-style|font-size|font-family|color|background-color|text-align|text-decoration|margin|padding|line-height)\s*:/i.test(x);
-        });
-        if (decls.length) classStyles[m[1]] = (classStyles[m[1]] ? classStyles[m[1]] + ';' : '') + decls.join(';');
-      }
-    });
-    pdoc.querySelectorAll('script, link, meta, title, noscript, style').forEach(function (n) { n.remove(); });
-    const body = pdoc.body;
-    if (!body) return '';
-    if (Object.keys(classStyles).length) {
-      body.querySelectorAll('[class]').forEach(function (el) {
-        el.classList.forEach(function (c) { if (classStyles[c]) el.style.cssText += ';' + classStyles[c]; });
-      });
-    }
-    body.querySelectorAll('*').forEach(function (el) {
-      Array.from(el.attributes).forEach(function (a) {
-        if (/^on/i.test(a.name)) el.removeAttribute(a.name);
-        if (a.name === 'class' || a.name === 'id') el.removeAttribute(a.name);
-      });
-      if (el.tagName === 'STYLE' || el.tagName === 'SCRIPT') el.remove();
-    });
-    return body.innerHTML || '';
-  }
-
   /* ══════════════════ 표 삽입 · 행/열 편집 ══════════════════ */
   (function buildTableGrid() {
     const grid = $('tableGrid');
@@ -1686,7 +1630,7 @@ svg { display: block; }
     return count;
   }
 
-  /* ══════════════════ 내보내기 공통 ══════════════════ */
+  /* ══════════════════ 저장 공통 (내려받기) ══════════════════ */
   function download(filename, data, mime) {
     const blob = data instanceof Blob ? data : new Blob([data], { type: mime || 'application/octet-stream' });
     const url = URL.createObjectURL(blob);
@@ -1700,34 +1644,8 @@ svg { display: block; }
   function safeName() {
     return ((titleInput.value || '').trim() || '제목 없는 문서').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
   }
-  function buildHtmlDocument() {
-    const title = escapeHtml((titleInput.value || '').trim() || '제목 없는 문서');
-    return '<!DOCTYPE html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + title + '</title>\n<style>\n' +
-      'body{margin:0;background:#dce3cf;color:#1f241c;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;}\n' +
-      '.paper{max-width:794px;margin:28px auto;background:#fffef9;padding:64px 68px;box-shadow:0 2px 12px rgba(31,36,28,.18);font-size:16px;line-height:1.8;}\n' +
-      'h1{font-size:30px;line-height:1.35;margin:4px 0 14px;}h2{font-size:23px;margin:20px 0 10px;}h3{font-size:18.5px;margin:16px 0 8px;}\n' +
-      'blockquote{margin:12px 0;padding:6px 14px;border-left:4px solid #8aa077;background:#f1f5e8;color:#46543e;}\n' +
-      'table{border-collapse:collapse;width:100%;margin:10px 0 14px;}td,th{border:1px solid #b6c3a4;padding:6px 10px;vertical-align:top;}th{background:#eef2e6;}\n' +
-      'img{max-width:100%;height:auto;}a{color:#2f6b2f;}hr{border:none;border-top:2px solid #c3cfb2;margin:18px 0;}\n' +
-      '@media print{body{background:#fff;}.paper{max-width:none;margin:0;padding:0;box-shadow:none;}}\n' +
-      '</style>\n</head>\n<body>\n<div class="paper">\n' + editor.innerHTML + '\n</div>\n</body>\n</html>\n';
-  }
-  function buildTextDocument() {
-    const text = (editor.innerText || '').replace(/\u00a0/g, ' ');
-    return '\ufeff' + text;
-  }
-  function exportHtml() {
-    saveNow(true);
-    download(safeName() + '.html', buildHtmlDocument(), 'text/html;charset=utf-8');
-    toast('.html 파일로 저장했어요.');
-  }
-  function exportTxt() {
-    saveNow(true);
-    download(safeName() + '.txt', buildTextDocument(), 'text/plain;charset=utf-8');
-    toast('.txt 파일로 저장했어요.');
-  }
 
-  /* ── HTML → 블록(runs) 수집 (docx · md 공용) ── */
+  /* ── HTML → 블록(runs) 수집 (docx 전용) ── */
   function cssColorToHex(c) {
     if (!c) return null;
     c = String(c).trim().toLowerCase();
@@ -1897,73 +1815,38 @@ svg { display: block; }
     return { type: 'table', rows: rows };
   }
 
-  /* ── Markdown 내보내기 ── */
-  function mdInline(runs) {
-    let out = '';
-    runs.forEach(function (r) {
-      if (r.br) { out += '  \n'; return; }
-      if (r.img) { out += '![' + (r.img.alt || '') + '](' + (r.img.src || '') + ')'; return; }
-      let t = (r.text || '');
-      if (r.b) t = '**' + t + '**';
-      if (r.i) t = '*' + t + '*';
-      if (r.strike) t = '~~' + t + '~~';
-      if (r.link) t = '[' + t + '](' + r.link + ')';
-      out += t;
-    });
-    return out;
-  }
-  function buildMarkdownDocument() {
-    const blocks = blocksFromContainer(editor);
-    const out = [];
-    blocks.forEach(function (b) {
-      if (b.type === 'h1') out.push('# ' + mdInline(b.runs));
-      else if (b.type === 'h2') out.push('## ' + mdInline(b.runs));
-      else if (b.type === 'h3') out.push('### ' + mdInline(b.runs));
-      else if (b.type === 'quote') out.push('> ' + mdInline(b.runs));
-      else if (b.type === 'hr') out.push('---');
-      else if (b.type === 'li') out.push('  '.repeat(b.level || 0) + (b.ordered ? '1. ' : '- ') + mdInline(b.runs));
-      else if (b.type === 'table') {
-        const rows = b.rows.map(function (cells) { return cells.map(function (c) { return (c.blocks[0] && mdInline(c.blocks[0].runs)) || ''; }).join(' | '); });
-        if (rows.length) out.push('| ' + rows[0] + ' |\n| ' + rows[0].split('|').map(function () { return '---'; }).join(' | ') + ' |\n' + rows.slice(1).map(function (r) { return '| ' + r + ' |'; }).join('\n'));
-      }
-      else out.push(mdInline(b.runs));
-    });
-    return out.join('\n\n') + '\n';
-  }
-  function exportMd() {
-    saveNow(true);
-    download(safeName() + '.md', buildMarkdownDocument(), 'text/markdown;charset=utf-8');
-    toast('.md 파일로 저장했어요.');
-  }
-
-  /* ══════════════════ 원본 파일 연결 (File System Access API) ══════════════════ */
+  /* ══════════════════ .docx 전용 원본 파일 연결 (File System Access API) ══════════════════ */
+  const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const HANDLE_DB_NAME = 'docsEditor.handles.v1';
   const HANDLE_STORE = 'handles';
-  const FORMAT_INFO = {
-    docx: { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
-    html: { mime: 'text/html;charset=utf-8' },
-    txt: { mime: 'text/plain;charset=utf-8' },
-    md: { mime: 'text/markdown;charset=utf-8' }
-  };
-  const PICKER_TYPES = [
-    { description: 'Word 문서 (.docx)', accept: { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] } },
-    { description: 'HTML 문서 (.html)', accept: { 'text/html': ['.html', '.htm'] } },
-    { description: '텍스트 문서 (.txt)', accept: { 'text/plain': ['.txt'] } },
-    { description: '마크다운 (.md)', accept: { 'text/markdown': ['.md'] } }
+  const DOCX_PICKER_TYPES = [
+    { description: 'Word 문서 (.docx)', accept: { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] } }
   ];
 
   function fsSupported() {
     return typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function';
   }
-  function extOfName(name) {
-    const m = String(name || '').match(/\.([^.\\/]+)$/);
-    const e = m ? m[1].toLowerCase() : '';
-    if (e === 'htm') return 'html';
-    if (e === 'markdown') return 'md';
-    return FORMAT_INFO[e] ? e : null;
+  /* 원본 파일에 덮어쓰기가 불가능한 환경이면 그 이유를, 가능하면 '' 를 돌려준다 */
+  function overwriteBlockedReason() {
+    if (location.protocol === 'file:') return 'file:// 주소로 열어서';
+    if (!window.isSecureContext) return 'HTTPS가 아니라서';
+    if (window.self !== window.top) return '다른 페이지 안(iframe)이라서';
+    if (!fsSupported()) return '이 브라우저가 파일 덮어쓰기를 지원하지 않아서';
+    return '';
+  }
+  function canOverwrite() { return !overwriteBlockedReason(); }
+  function isDocxName(name) { return /\.docx$/i.test(String(name || '').trim()); }
+  function forceDocxName(name) {
+    const s = String(name || '').trim() || '제목 없는 문서';
+    if (isDocxName(s)) return s;
+    return s.replace(/\.[^.\/\\]+$/, '') + '.docx';
   }
   function isUsableHandle(h) {
     return !!h && h.kind === 'file' && typeof h.createWritable === 'function' && typeof h.getFile === 'function';
+  }
+  function errLabel(err) {
+    if (!err) return '';
+    return (err.name ? err.name : 'Error') + (err.message ? ' · ' + err.message : '');
   }
 
   /* ── IndexedDB: 파일 핸들을 브라우저에 기억 (새로고침 후 재연결용) ── */
@@ -1989,9 +1872,11 @@ svg { display: block; }
         catch (e) { try { db.close(); } catch (e2) {} reject(e); return; }
         const store = tx.objectStore(HANDLE_STORE);
         let out = null;
-        if (op === 'put') { store.put(handle, docId); }
-        else if (op === 'del') { store.delete(docId); }
-        else { const r = store.get(docId); r.onsuccess = function () { out = r.result == null ? null : r.result; }; }
+        try {
+          if (op === 'put') { store.put(handle, docId); }
+          else if (op === 'del') { store.delete(docId); }
+          else { const r = store.get(docId); r.onsuccess = function () { out = r.result == null ? null : r.result; }; }
+        } catch (e) { try { db.close(); } catch (e2) {} reject(e); return; }
         tx.oncomplete = function () { try { db.close(); } catch (e) {} resolve(out); };
         tx.onerror = function () { try { db.close(); } catch (e) {} reject(tx.error || new Error('IndexedDB error')); };
         tx.onabort = function () { try { db.close(); } catch (e) {} reject(tx.error || new Error('IndexedDB aborted')); };
@@ -2002,13 +1887,33 @@ svg { display: block; }
   function idbGetHandle(docId) { return idbHandleOp('get', docId).catch(function () { return null; }); }
   function idbDelHandle(docId) { return idbHandleOp('del', docId).then(function () { return true; }).catch(function () { return false; }); }
 
-  async function queryPermissionOf(handle) {
-    if (typeof handle.queryPermission !== 'function') return 'granted';
-    try { return await handle.queryPermission({ mode: 'readwrite' }); } catch (e) { return 'granted'; }
-  }
-  async function requestPermissionOf(handle) {
+  /* 파일 쓰기 권한 요청.
+     - showOpenFilePicker 로 연 파일은 쓰기 권한이 'prompt' 라서, 처음 저장할 때 브라우저가
+       "파일 수정 허용"을 묻는다(사용자 제스처 필요).
+     - 이미 'granted' 면 브라우저가 묻지 않고 곧바로 'granted' 를 돌려준다.
+     - await 없이 곧바로 호출해야 제스처가 살아 있다. */
+  async function requestWritePermission(handle) {
+    if (!handle) return 'denied';
     if (typeof handle.requestPermission !== 'function') return 'granted';
-    try { return await handle.requestPermission({ mode: 'readwrite' }); } catch (e) { return 'denied'; }
+    try {
+      const st = await handle.requestPermission({ mode: 'readwrite' });
+      if (st === 'granted') return 'granted';
+      if (st === 'denied') return 'denied';
+      return 'prompt';
+    } catch (err) {
+      console.warn('[docs-editor] requestPermission 실패', err);
+      if (err && err.name === 'SecurityError') return 'need-gesture';
+      return 'error';
+    }
+  }
+
+  function updateEnvUI() {
+    const el = $('envBadge');
+    const reason = overwriteBlockedReason();
+    if (!reason) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = '⚠ 원본 덮어쓰기 불가 · ' + reason;
+    el.title = '이 환경에서는 연 .docx 파일에 덮어쓰기 저장을 할 수 없어 새 .docx 파일로 내려받습니다. PC 크롬·엣지에서 https:// 주소로 열면 원본에 그대로 덮어씁니다.';
   }
 
   function updateFileUI() {
@@ -2016,22 +1921,22 @@ svg { display: block; }
     const badge = $('fileBadge');
     const chip = $('dirtyChip');
     if (d && d.fileName) {
-      const supported = fsSupported();
+      const blocked = overwriteBlockedReason();
       const connected = state.handles.has(d.id);
       const pending = state.handlePending.has(d.id);
       let stateText = '', cls = '', tip = '';
-      if (!supported) {
-        stateText = '내려받기 저장'; cls = 'disconnected';
-        tip = '이 브라우저는 원본 파일 덮어쓰기를 지원하지 않아 내려받기로 저장합니다.';
+      if (blocked) {
+        stateText = '덮어쓰기 불가'; cls = 'disconnected';
+        tip = '원본에 덮어쓰기를 할 수 없는 환경이에요: ' + blocked + '. 저장하면 새 .docx 파일로 내려받습니다.';
       } else if (connected) {
         stateText = '연결됨'; cls = 'connected';
-        tip = '원본 파일에 연결되어 있어요. 저장(Ctrl+S)을 누르면 이 파일에 그대로 덮어씁니다.';
+        tip = '원본 .docx 파일에 연결되어 있어요. 저장(Ctrl+S)을 누르면 이 파일에 그대로 덮어씁니다. (저장할 때 브라우저가 권한을 한 번 물을 수 있어요)';
       } else if (pending) {
         stateText = '확인 중…'; cls = 'pending';
         tip = '저장해 둔 파일 연결을 확인하는 중이에요.';
       } else {
         stateText = '연결 안 됨'; cls = 'disconnected';
-        tip = '저장(Ctrl+S)을 누르면 이 파일에 연결할 위치를 한 번 확인합니다.';
+        tip = '원본 파일 연결이 없어요. 저장(Ctrl+S)을 누르면 이 파일에 연결할 .docx 위치를 한 번 묻습니다.';
       }
       badge.className = 'file-badge ' + cls;
       badge.textContent = '';
@@ -2053,7 +1958,7 @@ svg { display: block; }
   }
 
   function restoreHandle(d) {
-    if (!d || !d.fileName || !fsSupported()) { updateFileUI(); return; }
+    if (!d || !d.fileName || !canOverwrite()) { updateFileUI(); return; }
     if (state.handles.has(d.id) || state.handleTried.has(d.id)) { updateFileUI(); return; }
     state.handleTried.add(d.id);
     state.handlePending.add(d.id);
@@ -2068,33 +1973,32 @@ svg { display: block; }
     });
   }
 
-  function buildBlobForExt(ext) {
-    if (ext === 'docx') {
-      return buildDocx().then(function (bytes) { return new Blob([bytes], { type: FORMAT_INFO.docx.mime }); });
-    }
-    if (ext === 'html') return Promise.resolve(new Blob([buildHtmlDocument()], { type: FORMAT_INFO.html.mime }));
-    if (ext === 'txt') return Promise.resolve(new Blob([buildTextDocument()], { type: FORMAT_INFO.txt.mime }));
-    if (ext === 'md') return Promise.resolve(new Blob([buildMarkdownDocument()], { type: FORMAT_INFO.md.mime }));
-    return Promise.reject(new Error('지원하지 않는 형식이에요: ' + ext));
-  }
-
-  async function writeToHandle(handle, ext) {
+  async function writeDocxToHandle(handle) {
     let writable = null;
     try {
-      const blob = await buildBlobForExt(ext);
-      writable = await handle.createWritable();
-      await writable.write(blob);
+      const bytes = await buildDocx();
+      writable = await handle.createWritable({ keepExistingData: false });
+      await writable.write(bytes);
       await writable.close();
-      return true;
+      writable = null;
+      return { ok: true };
     } catch (err) {
       if (writable) { try { await writable.abort(); } catch (e) {} }
-      console.error(err);
-      let msg = '파일 저장에 실패했어요: ' + (err && err.message ? err.message : err);
-      if (err && err.name === 'NoModificationAllowedError') msg = '다른 프로그램에서 이 파일을 쓰고 있어 저장하지 못했어요. 그 프로그램을 닫고 다시 저장해 주세요.';
-      else if (err && err.name === 'NotFoundError') msg = '원본 파일을 찾을 수 없어요. 파일이 이동되거나 삭제되었는지 확인해 주세요.';
-      else if (err && err.name === 'NotAllowedError') msg = '이 파일에 쓸 권한이 없어 저장하지 못했어요.';
-      toast(msg);
-      return false;
+      console.error('[docs-editor] 파일 저장 실패', err);
+      const name = err && err.name ? err.name : '';
+      let msg;
+      if (name === 'NoModificationAllowedError') {
+        msg = '⛔ 다른 프로그램(워드·한글 등)에서 이 파일을 열고 있어 저장하지 못했어요. 그 프로그램을 닫고 다시 Ctrl+S를 눌러 주세요.';
+      } else if (name === 'NotFoundError') {
+        msg = '⛔ 원본 파일을 찾을 수 없어요(파일이 옮겨졌거나 삭제됨). Ctrl+S를 한 번 더 누르면 저장할 위치를 다시 고르게 해 드려요.';
+      } else if (name === 'NotAllowedError' || name === 'SecurityError') {
+        msg = '🔒 이 파일에 쓸 권한이 없어 저장하지 못했어요. 다시 Ctrl+S를 누르고 브라우저가 물으면 [허용]을 눌러 주세요.';
+      } else if (name === 'QuotaExceededError') {
+        msg = '⛔ 저장 공간이 부족해 파일을 쓰지 못했어요.';
+      } else {
+        msg = '⛔ 파일 저장에 실패했어요' + (name ? ' (' + name + ')' : '') + (err && err.message ? ' — ' + err.message : '');
+      }
+      return { ok: false, name: name, message: msg };
     }
   }
 
@@ -2112,54 +2016,102 @@ svg { display: block; }
     renderDocList();
     updateFileUI();
     if (mode === 'overwrite') toast('✓ 원본 파일에 덮어쓰기 저장됨 (' + fileName + ')');
-    else if (mode === 'saveas') toast('✓ 다른 이름으로 저장됨 (' + fileName + ')');
+    else if (mode === 'saveas') toast('✓ 다른 이름으로 저장됨 (' + fileName + ') · 이제 Ctrl+S는 이 파일에 덮어씁니다');
     else toast('✓ 파일로 저장됨 (' + fileName + ') · 이제 Ctrl+S는 이 파일에 덮어씁니다');
   }
 
   async function saveDocToFile(saveAs) {
     const d = currentDoc();
     if (!d) return;
-    if (!fsSupported()) { exportDocx(); return; }
-    if (state.fileSaving) return;
+
+    /* 원본 덮어쓰기를 지원하지 않는 환경: 새 .docx 파일로 내려받기 (상단 배지에 이유 표시) */
+    if (!canOverwrite()) { exportDocx(); return; }
+
+    if (state.fileSaving) {
+      toast(state.saveStage === 'permission'
+        ? '⏳ 브라우저가 파일 수정 권한을 묻고 있어요. 창에 뜬 [허용]을 누르면 저장돼요.'
+        : '⏳ 저장하는 중이에요… 잠시만요.', true);
+      return;
+    }
     state.fileSaving = true;
+    state.saveStage = 'start';
     try {
       saveNow(false);
       const seq = state.editSeq;
       let handle = state.handles.get(d.id) || null;
       if (handle && !isUsableHandle(handle)) { state.handles.delete(d.id); handle = null; }
-      const knownExt = d.fileName ? extOfName(d.fileName) : null;
 
-      /* ① 이미 연결된 원본이 있으면: 새 다운로드 없이 그 파일에 덮어쓰기 */
-      if (!saveAs && handle && knownExt) {
-        let perm = await queryPermissionOf(handle);
-        if (perm !== 'granted') perm = await requestPermissionOf(handle);
-        if (perm === 'granted') {
-          toast('원본 파일에 저장하는 중…');
-          const ok = await writeToHandle(handle, knownExt);
-          if (ok) onFileSaved(d, handle, d.fileName, 'overwrite', seq);
+      /* ① 원본 .docx에 연결되어 있으면: 무조건 같은 핸들에 덮어쓰기 (새 파일·다운로드로 넘어가지 않음) */
+      if (!saveAs && handle) {
+        state.saveStage = 'permission';
+        /* await 없이 곧바로 권한을 요청해야 사용자 제스처(활성화)가 살아 있다 */
+        const permP = requestWritePermission(handle);
+        const guideTimer = setTimeout(function () {
+          toast('🔒 브라우저가 이 파일의 수정 권한을 묻고 있어요. 창에 뜬 [허용]을 눌러 주세요.', true);
+        }, 350);
+        const perm = await permP;
+        clearTimeout(guideTimer);
+
+        if (perm !== 'granted') {
+          state.saveStage = 'start';
+          if (perm === 'denied') {
+            toast('🔒 파일 수정 권한이 거부되어 원본에 덮어쓰지 못했어요. 새로고침(F5) 뒤 다시 열어 저장하거나, [저장 ▾ → 다른 이름으로 저장]을 눌러 주세요.', true);
+          } else if (perm === 'need-gesture') {
+            toast('🔒 브라우저가 권한 요청을 막았어요. 화면을 한 번 클릭한 뒤 다시 Ctrl+S를 눌러 주세요.', true);
+          } else if (perm === 'prompt') {
+            toast('🔒 권한 요청 창이 닫혔어요. 다시 Ctrl+S를 누르고 [허용]을 눌러 주세요.', true);
+          } else {
+            toast('🔒 이 파일에 쓸 권한을 확인하지 못했어요. 다시 Ctrl+S를 눌러 주세요.', true);
+          }
           return;
         }
-        toast('원본 파일에 저장할 권한이 없어 새 저장 위치를 선택합니다.');
-      }
 
-      /* ② 새 문서·핸들 없음·다른 이름으로 저장: 파일 위치 선택기를 한 번 띄워 연결 */
-      const suggested = d.fileName || (safeName() + '.docx');
-      let picked = null;
-      try {
-        picked = await window.showSaveFilePicker({ suggestedName: suggested, types: PICKER_TYPES });
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        console.error(err);
-        toast('저장 위치를 열지 못했어요: ' + (err && err.message ? err.message : err));
+        state.saveStage = 'write';
+        toast('💾 원본 파일에 덮어쓰는 중…', true);
+        const res = await writeDocxToHandle(handle);
+        if (res.ok) {
+          onFileSaved(d, handle, d.fileName || handle.name || (safeName() + '.docx'), 'overwrite', seq);
+        } else {
+          if (res.name === 'NotFoundError') {
+            /* 사라진 파일: 죽은 핸들을 버리고 다음 저장 때 위치를 다시 묻는다 */
+            state.handles.delete(d.id);
+            idbDelHandle(d.id);
+            updateFileUI();
+          }
+          toast(res.message, true);
+        }
         return;
       }
-      if (!isUsableHandle(picked)) { toast('저장할 파일을 받지 못했어요.'); return; }
-      const pickedExt = extOfName(picked.name) || (d.fileName ? extOfName(d.fileName) : null) || 'docx';
-      toast('파일로 저장하는 중…');
-      const ok = await writeToHandle(picked, pickedExt);
-      if (ok) onFileSaved(d, picked, picked.name, saveAs ? 'saveas' : 'picker', seq);
+
+      /* ② 새 문서 · 연결이 끊긴 문서 · 다른 이름으로 저장: .docx 저장 위치를 한 번 고른다 */
+      state.saveStage = 'picker';
+      const curName = d.fileName || (safeName() + '.docx');
+      const suggested = forceDocxName(saveAs && handle && handle.name ? handle.name : curName);
+      if (!saveAs && d.fileName && !handle) {
+        toast('📎 저장해 둔 파일 연결이 끊겼어요. 같은 이름의 .docx를 고르시면 그 파일에 덮어씁니다.', true);
+      } else if (saveAs) {
+        toast('📝 다른 이름으로 저장할 .docx 위치를 골라 주세요.', true);
+      }
+      let picked = null;
+      try {
+        picked = await window.showSaveFilePicker({ suggestedName: suggested, types: DOCX_PICKER_TYPES, excludeAcceptAllOption: true });
+      } catch (err) {
+        if (err && err.name === 'AbortError') { toast('저장을 취소했어요.'); return; }
+        console.error('[docs-editor] showSaveFilePicker 실패', err);
+        if (err && err.name === 'SecurityError') toast('⛔ 브라우저가 저장 위치 창을 막았어요. 화면을 한 번 클릭한 뒤 다시 Ctrl+S를 눌러 주세요.', true);
+        else toast('⛔ 저장 위치 창을 열지 못했어요 (' + errLabel(err) + ')', true);
+        return;
+      }
+      if (!isUsableHandle(picked)) { toast('⛔ 저장할 파일을 받지 못했어요.'); return; }
+      const pickedName = picked.name || suggested;
+      state.saveStage = 'write';
+      toast('💾 ' + pickedName + ' 파일로 저장하는 중…', true);
+      const res2 = await writeDocxToHandle(picked);
+      if (res2.ok) onFileSaved(d, picked, pickedName, saveAs ? 'saveas' : 'picker', seq);
+      else toast(res2.message, true);
     } finally {
       state.fileSaving = false;
+      state.saveStage = 'start';
     }
   }
 
@@ -2558,14 +2510,20 @@ svg { display: block; }
     return zipStore(files);
   }
   async function exportDocx() {
+    /* 원본 덮어쓰기를 지원하지 않는 환경에서만 쓰는 내려받기 저장 (이유는 상단 배지에 표시) */
     try {
-      toast('.docx 문서를 만드는 중…');
+      saveNow(true);
+      toast('💾 .docx 문서를 만드는 중…', true);
       const bytes = await buildDocx();
-      download(safeName() + '.docx', new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-      toast('.docx 파일로 저장했어요.');
+      const fname = forceDocxName(safeName() + '.docx');
+      download(fname, new Blob([bytes], { type: DOCX_MIME }));
+      const d = currentDoc();
+      if (d) state.dirtyIds.delete(d.id);
+      updateFileUI();
+      toast('⬇ 새 .docx 파일로 내려받았어요 (' + fname + ') · 이 환경에서는 원본 덮어쓰기 대신 내려받기로 저장합니다.');
     } catch (err) {
       console.error(err);
-      toast('.docx 저장에 실패했어요: ' + (err && err.message ? err.message : err));
+      toast('⛔ .docx 저장에 실패했어요: ' + (err && err.message ? err.message : err));
     }
   }
 
@@ -2980,14 +2938,9 @@ svg { display: block; }
     return html;
   }
 
-  /* ══════════════════ 내보내기 버튼 ══════════════════ */
+  /* ══════════════════ 저장 버튼 ══════════════════ */
   $('saveMenuItem').addEventListener('click', function () { closeMenus(); saveDocToFile(false); });
   $('saveAsItem').addEventListener('click', function () { closeMenus(); saveDocToFile(true); });
-  $('saveDocx').addEventListener('click', function () { closeMenus(); exportDocx(); });
-  $('saveHtml').addEventListener('click', function () { closeMenus(); exportHtml(); });
-  $('saveTxt').addEventListener('click', function () { closeMenus(); exportTxt(); });
-  $('saveMd').addEventListener('click', function () { closeMenus(); exportMd(); });
-  $('savePdf').addEventListener('click', function () { closeMenus(); saveNow(true); window.print(); });
   $('btnPrint').addEventListener('click', function () { saveNow(true); window.print(); });
 
   /* ══════════════════ 제목 · 사이드바 ══════════════════ */
@@ -3049,9 +3002,11 @@ svg { display: block; }
     }
     const mod = e.ctrlKey || e.metaKey;
     if (!mod || e.altKey) return;
-    const k = e.key.toLowerCase();
+    const k = (e.key || '').toLowerCase();
+    const code = e.code || '';
+    const isS = k === 's' || code === 'KeyS'; /* 한글 입력 상태에서도 Ctrl+S가 동작하게 */
     const modalOpen = document.querySelector('.overlay.show');
-    if (k === 's') { e.preventDefault(); saveDocToFile(e.shiftKey); return; }
+    if (isS) { e.preventDefault(); if (e.repeat) return; saveDocToFile(e.shiftKey); return; }
     if (k === 'p') { e.preventDefault(); saveNow(true); window.print(); return; }
     if (k === 'f') { e.preventDefault(); openFind(); return; }
     if (k === '=' || k === '+') { e.preventDefault(); stepZoom(1); return; }
@@ -3071,7 +3026,7 @@ svg { display: block; }
   /* ══════════════════ 첫 문서 ══════════════════ */
   const WELCOME_HTML = [
     '<h1>문서 편집기 사용 안내</h1>',
-    '<p>구글 문서에서 내려받은 <b>.docx</b> 파일을 열어 편집하고, 다시 <b>.docx</b>로 저장할 수 있는 편집기입니다. 파일은 이 브라우저 안에서만 처리되며 어디에도 전송되지 않습니다.</p>',
+    '<p>구글 문서에서 내려받은 <b>.docx</b> 파일을 열어 편집하고, 같은 <b>.docx</b> 파일에 그대로 덮어쓰기 저장하는 편집기입니다. 열기·저장은 <b>.docx 전용</b>입니다. 파일은 이 브라우저 안에서만 처리되며 어디에도 전송되지 않습니다.</p>',
     '<h2>이런 일을 할 수 있어요</h2>',
     '<ul>',
     '<li>제목·굵게·기울임·밑줄·글자색·형광펜</li>',
@@ -3080,16 +3035,16 @@ svg { display: block; }
     '<li>링크·이미지 넣기, 찾기 및 바꾸기</li>',
     '</ul>',
     '<h3>문서를 열고 저장하기</h3>',
-    '<p>상단 <b>열기</b>에서 .docx · .html · .txt · .md 파일을 고르거나, 파일을 화면에 끌어다 놓으면 새 문서로 열립니다. Chrome·Edge에서는 연 파일이 원본과 연결되어 <b>저장(Ctrl+S)</b>을 누르면 같은 파일에 그대로 덮어씁니다. 새 문서는 첫 저장 때 저장 위치를 한 번 묻고, 그 다음부터는 같은 파일에 덮어씁니다.</p>',
-    '<p><b>저장 ▾</b> 메뉴에서는 <b>다른 이름으로 저장</b>하거나 .docx · .html · .txt · .md 로 내보내기(내려받기), PDF로 인쇄할 수 있습니다.</p>',
+    '<p>상단 <b>열기</b>에서 <b>.docx</b> 파일을 고르거나 .docx 파일을 화면에 끌어다 놓으면 새 문서로 열립니다. Chrome·Edge에서는 연 파일이 원본과 연결되어 <b>저장(Ctrl+S)</b>을 누르면 같은 파일에 그대로 덮어씁니다. 처음 저장할 때 브라우저가 <b>파일 수정 허용</b>을 한 번 물으면 <b>[허용]</b>을 눌러 주세요. 새 문서는 첫 저장 때 저장 위치를 한 번 묻고, 그 다음부터는 같은 파일에 덮어씁니다.</p>',
+    '<p><b>저장 ▾</b> 메뉴에서는 <b>다른 이름으로 저장</b>(Ctrl+Shift+S)으로 새 .docx 파일을 만들 수 있고, 리본의 🖨 인쇄 버튼으로 PDF 인쇄도 할 수 있습니다.</p>',
     '<blockquote>편집한 내용은 이 브라우저에 자동 저장되어, 창을 닫았다 열어도 그대로 남아 있습니다. 제목 옆 배지에 원본 파일 연결 상태(연결됨)와 저장하지 않은 수정(● 수정됨)이 표시됩니다.</blockquote>',
     '<table><tbody>',
     '<tr><th>기능</th><th>단축키</th></tr>',
     '<tr><td>굵게</td><td>Ctrl + B</td></tr>',
     '<tr><td>기울임</td><td>Ctrl + I</td></tr>',
     '<tr><td>찾기 및 바꾸기</td><td>Ctrl + F</td></tr>',
-    '<tr><td>저장 (원본에 덮어쓰기)</td><td>Ctrl + S</td></tr>',
-    '<tr><td>다른 이름으로 저장</td><td>Ctrl + Shift + S</td></tr>',
+    '<tr><td>저장 (원본 .docx에 덮어쓰기)</td><td>Ctrl + S</td></tr>',
+    '<tr><td>다른 이름으로 저장 (.docx)</td><td>Ctrl + Shift + S</td></tr>',
     '<tr><td>인쇄 / PDF</td><td>Ctrl + P</td></tr>',
     '</tbody></table>',
     '<p>오른쪽 위 <b>Google</b> 메뉴에서는 Google Docs를 새 창으로 열 수 있습니다.</p>'
@@ -3106,6 +3061,7 @@ svg { display: block; }
     if (!curId || !state.docs.some(function (d) { return d.id === curId; })) curId = state.docs[0].id;
     state.currentId = null;
     openDoc(curId);
+    updateEnvUI();
     let z = 100;
     try { const zs = parseInt(localStorage.getItem('docsEditor.zoom.v1') || '100', 10); if (ZOOM_STEPS.indexOf(zs) >= 0) z = zs; } catch (e) {}
     setZoom(z);
