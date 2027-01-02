@@ -345,59 +345,86 @@ input { -webkit-user-select: text; user-select: text; }
 .tag.free { background: rgba(47, 107, 58, .12); color: var(--ok); border-color: rgba(47, 107, 58, .2); }
 .tag.login { background: rgba(160, 115, 25, .15); color: #7a5a12; border-color: rgba(160, 115, 25, .25); }
 
-/* ───────── wave carousel (좌우 물결) ───────── */
+/* ───────── wave carousel (위·아래 세로 물결 · 사인 리본) ───────── */
 #waveWrap { max-width: 800px; margin: 0 auto; }
 #waveStage {
-  position: relative; width: 100%; height: 320px; margin: 2px auto 0;
-  overflow: hidden; isolation: isolate; touch-action: pan-y;
+  position: relative; width: 100%; height: clamp(330px, 50dvh, 420px); margin: 2px auto 0;
+  overflow: hidden; isolation: isolate; touch-action: none;
   cursor: grab; outline: none;
 }
 #waveStage.dragging { cursor: grabbing; }
 #waveTrack {
   position: absolute; left: 50%; top: 50%; width: 0; height: 0;
-  perspective: 900px; perspective-origin: 0 0;
+  perspective: 1000px; perspective-origin: 0 0;
 }
 .wslot {
   position: absolute; left: 0; top: 0;
-  width: var(--wcw, 206px); height: var(--wch, 240px);
-  margin-left: calc(var(--wcw, 206px) / -2); margin-top: calc(var(--wch, 240px) / -2);
+  width: var(--wcw, 462px); height: var(--wch, 88px);
+  margin-left: calc(var(--wcw, 462px) / -2); margin-top: calc(var(--wch, 88px) / -2);
   transform-origin: 50% 50%; will-change: transform, opacity;
   backface-visibility: hidden; pointer-events: auto; cursor: pointer;
 }
+/* 가로형 슬림 카드: 아이콘(좌) · 이름/설명/배지(중) · 별표(우) */
 .wslot .card {
   position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  align-items: center; align-content: center;
+  column-gap: 10px; row-gap: 3px;
+  padding: 9px 8px 9px 12px;
+  border-radius: 18px;
   background: #f1f5e8;
   transition: background .18s, box-shadow .18s, border-color .18s;
   box-shadow: 0 6px 16px rgba(26, 40, 20, .12);
 }
 .wslot .card:hover { transform: none; background: #f1f5e8; border-color: rgba(47, 74, 44, .26); box-shadow: 0 6px 16px rgba(26, 40, 20, .12); }
 .wslot .card:active { transform: none; }
-.wslot .cName { font-size: 17px; }
-.wslot .cDesc { font-size: 12px; }
+.wslot .cTop { display: contents; }
+.wslot .cBadge { grid-column: 1; grid-row: 1 / 4; align-self: center; width: 46px; height: 46px; border-radius: 14px; }
+.wslot .cName {
+  grid-column: 2; grid-row: 1; margin: 0; min-width: 0;
+  font-size: 16.5px; line-height: 1.22;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wslot .cDesc {
+  grid-column: 2; grid-row: 2; margin: 0; min-height: 0; min-width: 0;
+  display: block; -webkit-line-clamp: unset;
+  font-size: 11.5px; line-height: 1.4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wslot .cTags {
+  grid-column: 2; grid-row: 3; margin: 0; padding: 0; min-width: 0;
+  flex-wrap: nowrap; overflow: hidden;
+}
+.wslot .star {
+  grid-column: 3; grid-row: 1 / 4; align-self: center;
+  margin: 0; width: 32px; height: 32px; font-size: 20px;
+}
 .wslot.center .card {
   background: #fcfdf7;
   border-color: rgba(43, 67, 37, .52);
-  box-shadow: 0 20px 38px rgba(34, 58, 28, .44), 0 0 0 2px rgba(63, 90, 52, .28), 0 4px 12px rgba(26, 40, 20, .18);
+  box-shadow: 0 24px 44px rgba(30, 52, 24, .48), 0 10px 20px rgba(24, 44, 19, .34), 0 0 0 2px rgba(63, 90, 52, .30), 0 4px 12px rgba(26, 40, 20, .18);
 }
 .wslot.center .card.playing {
   border-color: rgba(43, 67, 37, .6);
-  box-shadow: 0 20px 38px rgba(34, 58, 28, .46), 0 0 0 2px rgba(43, 67, 37, .5), 0 4px 12px rgba(26, 40, 20, .16);
+  box-shadow: 0 24px 44px rgba(30, 52, 24, .50), 0 10px 20px rgba(24, 44, 19, .34), 0 0 0 2px rgba(43, 67, 37, .5), 0 4px 12px rgba(26, 40, 20, .16);
 }
 .navArrow {
-  position: absolute; top: 50%; transform: translateY(-50%); z-index: 600;
-  width: 42px; height: 42px; padding: 0; border-radius: 50%;
+  position: absolute; left: 50%; transform: translateX(-50%); z-index: 600;
+  width: 54px; height: 32px; padding: 0; border-radius: 999px;
   border: 1px solid rgba(47, 74, 44, .18); background: rgba(238, 242, 230, .82);
-  color: var(--olive-deep); font-size: 26px; line-height: 1;
+  color: var(--olive-deep); font-size: 12px; line-height: 1;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 3px 10px rgba(26, 40, 20, .16);
   -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
   transition: background .15s, transform .12s, opacity .15s;
 }
-.navArrow:active { background: #fff; transform: translateY(-50%) scale(.93); }
+.navArrow:active { background: #fff; transform: translateX(-50%) scale(.94); }
 .navArrow:focus-visible { outline: 2px solid rgba(43, 67, 37, .45); outline-offset: 1px; }
 .navArrow:disabled { opacity: .3; pointer-events: none; }
-#wavePrev { left: 4px; }
-#waveNext { right: 4px; }
+#wavePrev { top: 3px; }
+#waveNext { bottom: 3px; }
 #waveInfo {
   display: flex; flex-direction: column; align-items: center; text-align: center;
   gap: 3px; padding: 2px 8px 4px;
@@ -456,11 +483,15 @@ input { -webkit-user-select: text; user-select: text; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 520px) {
-  #waveStage { height: 286px; }
+  #waveStage { height: clamp(300px, 44dvh, 390px); }
   #waveName { font-size: 18px; }
   #waveWatch { height: 42px; min-width: 172px; font-size: 14px; }
-  .navArrow { width: 38px; height: 38px; font-size: 22px; }
-  .wslot .card { padding: 11px 10px 10px; border-radius: 17px; }
+  .navArrow { width: 50px; height: 30px; font-size: 11px; }
+  .wslot .card { padding: 8px 6px 8px 10px; column-gap: 8px; border-radius: 16px; }
+  .wslot .cBadge { width: 40px; height: 40px; border-radius: 12px; }
+  .wslot .cName { font-size: 15px; }
+  .wslot .cDesc { font-size: 11px; }
+  .wslot .star { width: 30px; height: 30px; font-size: 19px; }
 }
 @media (max-width: 420px) {
   #top { padding: 12px 14px 5px; }
@@ -541,11 +572,11 @@ input { -webkit-user-select: text; user-select: text; }
 
     <div id="listHead"><span id="count">전체 30개 채널</span><span class="cntR" id="listHint">공식 채널만</span></div>
 
-    <section id="waveWrap" aria-label="채널 좌우 물결">
+    <section id="waveWrap" aria-label="채널 위·아래 물결">
       <div id="waveStage">
         <div id="waveTrack"></div>
-        <button id="wavePrev" class="navArrow" type="button" aria-label="이전 채널">‹</button>
-        <button id="waveNext" class="navArrow" type="button" aria-label="다음 채널">›</button>
+        <button id="wavePrev" class="navArrow" type="button" aria-label="위 채널">▲</button>
+        <button id="waveNext" class="navArrow" type="button" aria-label="아래 채널">▼</button>
       </div>
       <div id="waveInfo">
         <div class="wInfoTop">
@@ -769,9 +800,9 @@ input { -webkit-user-select: text; user-select: text; }
       : '전체 ' + CHANNELS.length + '개 채널';
 
     var isWave = viewMode === 'wave';
-    waveWrap.hidden = !isWave;
+    waveWrap.hidden = !isWave || list.length === 0;
     emptyEl.hidden = list.length > 0;
-    listHint.textContent = isWave ? '좌우로 넘겨 보세요' : '공식 채널만';
+    listHint.textContent = isWave ? '위·아래로 넘겨 보세요' : '공식 채널만';
     if (isWave) {
       gridEl.innerHTML = '';
       gridEl.hidden = true;
@@ -793,12 +824,12 @@ input { -webkit-user-select: text; user-select: text; }
     updateChips();
   }
 
-  /* ───────── 🌊 좌우 물결 캐러셀 (WaveSurround 스타일 · 7슬롯) ───────── */
+  /* ───────── 🌊 위·아래 세로 물결 캐러셀 (사인 리본 · 7슬롯) ───────── */
   var WAVE_HALF = 3;
   var WAVE = {
-    s: 1, cw: 206, ch: 240, spacing: 198, amp: 32, lift: 10,
-    freq: Math.PI / 2.5, scaleCenter: 1.06, scaleStep: 0.20,
-    rotY: 22, rotZ: 1.1, fadeStart: 2.4, fadeEnd: 3.1
+    s: 1, cw: 462, ch: 88, spacing: 78, amp: 46, lift: 8,
+    freq: Math.PI / 2.5, scaleCenter: 1.06, scaleStep: 0.16,
+    rotX: 14, rotZ: 1.3, depth: 42, fadeStart: 2.1, fadeEnd: 2.8
   };
   var WAVE_TAU = 0.12, WAVE_V_STOP = 0.15, WAVE_FLING_MS = 220;
   var wave = { floatIdx: 0, idx: 0 };
@@ -823,16 +854,22 @@ input { -webkit-user-select: text; user-select: text; }
   function updateWaveMetrics() {
     var r = waveStage.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    var s = clampN(Math.min(r.height / 306, r.width / 460), 0.6, 1);
-    var gapF = 0.78 + 0.18 * clampN((r.width - 380) / 380, 0, 1);
+    var W = r.width, H = r.height;
+    var s = clampN(Math.min(H / 400, W / 720), 0.72, 1);
+    var amp = clampN(W * 0.07, 22, 46);
+    var cw = Math.min(462, W - 2 * amp - 10);
+    var ch = clampN(H * 0.225, 82, 90);
+    var spacing = Math.min(ch * 0.87, (H / 2 - 4 - ch * 0.34) / 2);
+    spacing = Math.max(spacing, ch * 0.62);
     WAVE.s = s;
-    WAVE.cw = 206 * s;
-    WAVE.ch = 240 * s;
-    WAVE.spacing = WAVE.cw * gapF;
-    WAVE.amp = 32 * s;
-    WAVE.lift = 10 * s;
-    waveStage.style.setProperty('--wcw', WAVE.cw.toFixed(1) + 'px');
-    waveStage.style.setProperty('--wch', WAVE.ch.toFixed(1) + 'px');
+    WAVE.cw = cw;
+    WAVE.ch = ch;
+    WAVE.spacing = spacing;
+    WAVE.amp = amp;
+    WAVE.lift = 8 * s;
+    WAVE.depth = 42 * s;
+    waveStage.style.setProperty('--wcw', cw.toFixed(1) + 'px');
+    waveStage.style.setProperty('--wch', ch.toFixed(1) + 'px');
   }
 
   function buildWave(list, reset) {
@@ -908,17 +945,18 @@ input { -webkit-user-select: text; user-select: text; }
       var so = waveSlots[k], el = so.el;
       var o = shortestOffset(so.index, wave.floatIdx, n);
       var ao = Math.abs(o);
-      var x = o * WAVE.spacing;
-      var y = WAVE.amp * Math.sin(o * WAVE.freq) - WAVE.lift * Math.max(0, 1 - ao);
-      if (idleOn) y += WAVE.amp * 0.10 * Math.sin(t * 0.0016 + o * 1.15);
-      var z = -Math.min(ao, 2.6) * 46 * WAVE.s;
+      /* 세로 리본: y = o * 간격, 좌우 사인 물결 x = amp * sin(o * π / 2.5) */
+      var y = o * WAVE.spacing - WAVE.lift * Math.max(0, 1 - ao);
+      var x = WAVE.amp * Math.sin(o * WAVE.freq);
+      if (idleOn) x += WAVE.amp * 0.10 * Math.sin(t * 0.0016 + o * 1.15) * Math.min(1, ao);
+      var z = -Math.min(ao, 2.6) * WAVE.depth;
       var sc = WAVE.scaleCenter - WAVE.scaleStep * Math.min(ao, 2.6);
-      var rotY = -clampN(o, -2.4, 2.4) * WAVE.rotY;
+      var rotX = clampN(o, -2.4, 2.4) * WAVE.rotX;
       var rotZ = Math.sin(o * WAVE.freq) * WAVE.rotZ;
       var op = 1;
-      if (ao > 0.5) op = Math.max(0.42, 1 - 0.26 * (ao - 0.5));
+      if (ao > 0.5) op = Math.max(0.42, 1 - 0.24 * (ao - 0.5));
       if (ao > WAVE.fadeStart) op = op * (ao >= WAVE.fadeEnd ? 0 : (WAVE.fadeEnd - ao) / (WAVE.fadeEnd - WAVE.fadeStart));
-      el.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,' + z.toFixed(1) + 'px) rotateY(' + rotY.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
+      el.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,' + z.toFixed(1) + 'px) rotateX(' + rotX.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
       el.style.opacity = op.toFixed(3);
       var zi = String(400 - Math.round(ao * 20));
       if (el._z !== zi) { el._z = zi; el.style.zIndex = zi; }
@@ -1036,7 +1074,7 @@ input { -webkit-user-select: text; user-select: text; }
     return waveList[modIdx(Math.round(wave.floatIdx), n)];
   }
 
-  /* 포인터 드래그(터치 스와이프 · PC 마우스 드래그) */
+  /* 포인터 드래그(터치 위·아래 스와이프 · PC 마우스 위·아래 드래그) */
   waveStage.addEventListener('pointerdown', function (e) {
     if (viewMode !== 'wave' || !waveList.length) return;
     if (e.target.closest && e.target.closest('.navArrow')) return;
@@ -1044,8 +1082,8 @@ input { -webkit-user-select: text; user-select: text; }
     cancelWaveAnim();
     waveDrag = {
       id: e.pointerId, startX: e.clientX, startY: e.clientY,
-      startFloat: wave.floatIdx, lastX: e.clientX, lastT: performance.now(),
-      vx: 0, moved: false, captured: false
+      startFloat: wave.floatIdx, lastY: e.clientY, lastT: performance.now(),
+      vy: 0, moved: false, captured: false
     };
   });
   waveStage.addEventListener('pointermove', function (e) {
@@ -1053,11 +1091,11 @@ input { -webkit-user-select: text; user-select: text; }
     var dx = e.clientX - waveDrag.startX;
     var dy = e.clientY - waveDrag.startY;
     if (!waveDrag.moved) {
-      if (Math.abs(dx) > 5 && Math.abs(dx) >= Math.abs(dy)) {
+      if (Math.abs(dy) > 5 && Math.abs(dy) >= Math.abs(dx)) {
         waveDrag.moved = true;
         waveStage.classList.add('dragging');
         try { waveStage.setPointerCapture(e.pointerId); waveDrag.captured = true; } catch (x) {}
-      } else if (Math.abs(dy) > 8) {
+      } else if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
         waveDrag = null;
         waveStage.classList.remove('dragging');
         return;
@@ -1067,11 +1105,11 @@ input { -webkit-user-select: text; user-select: text; }
     }
     var now = performance.now();
     var dt = Math.max(1, now - waveDrag.lastT);
-    waveDrag.vx = (e.clientX - waveDrag.lastX) / dt;
-    waveDrag.lastX = e.clientX;
+    waveDrag.vy = (e.clientY - waveDrag.lastY) / dt;
+    waveDrag.lastY = e.clientY;
     waveDrag.lastT = now;
     var n = waveList.length;
-    wave.floatIdx = modIdx(waveDrag.startFloat - dx / WAVE.spacing, n);
+    wave.floatIdx = modIdx(waveDrag.startFloat - dy / WAVE.spacing, n);
     renderWave(now);
   });
   function endWaveDrag(e) {
@@ -1083,8 +1121,8 @@ input { -webkit-user-select: text; user-select: text; }
     if (!d.moved) return;
     waveSuppressClick = true;
     setTimeout(function () { waveSuppressClick = false; }, 80);
-    if (Math.abs(d.vx) > 0.15) {
-      var v0 = -(d.vx * WAVE_FLING_MS) / (WAVE.spacing * WAVE_TAU);
+    if (Math.abs(d.vy) > 0.15) {
+      var v0 = -(d.vy * WAVE_FLING_MS) / (WAVE.spacing * WAVE_TAU);
       v0 = clampN(v0, -30, 30);
       startWaveInertia(v0);
     } else {
@@ -1128,13 +1166,13 @@ input { -webkit-user-select: text; user-select: text; }
     if (slot) slot.click();
   });
 
-  /* 마우스 휠(세로/가로) → 좌우 이동 */
+  /* 마우스 휠(세로 → 위·아래 이동) */
   var waveWheelTimer = null;
   waveStage.addEventListener('wheel', function (e) {
     if (viewMode !== 'wave' || !waveList.length) return;
     e.preventDefault();
     cancelWaveAnim();
-    var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    var d = e.deltaY;
     if (e.deltaMode === 1) d *= 32;
     d = clampN(d, -160, 160);
     var n = waveList.length;
@@ -1158,8 +1196,8 @@ input { -webkit-user-select: text; user-select: text; }
     if (viewMode !== 'wave') return;
     var tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); stepWave(-1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); stepWave(1); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); stepWave(-1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); stepWave(1); }
   });
 
   window.addEventListener('resize', function () {
