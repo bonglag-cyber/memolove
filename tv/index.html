@@ -293,7 +293,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #waveWrap { max-width: 800px; margin: 0 auto; }
 #waveStage {
   position: relative; width: 100%; height: clamp(330px, 50dvh, 420px); margin: 2px auto 0;
-  overflow: hidden; isolation: isolate; touch-action: none;
+  overflow: hidden; isolation: isolate; touch-action: pan-x; /* 세로만 JS가 잡고 가로(좌·우)는 런처/브라우저 스와이프로 통과 */
   cursor: grab; outline: none;
 }
 #waveStage.dragging { cursor: grabbing; }
@@ -979,7 +979,12 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
     return waveList[modIdx(Math.round(wave.floatIdx), n)];
   }
 
-  /* 포인터 드래그(터치 위·아래 스와이프 · PC 마우스 위·아래 드래그) */
+  /* 포인터 드래그(터치 위·아래 스와이프 · PC 마우스 위·아래 드래그)
+     축 잠금(방향 판별): 12px 넘게 움직인 뒤 |dy| >= |dx|(세로)일 때만 물결을 잡는다.
+     가로(|dx| > |dy| * 1.15)는 절대 preventDefault·setPointerCapture 하지 않고 즉시 놓아
+     심플런처·초간단 브라우저의 좌·우 스와이프(뒤로가기 / 홈화면 가기)가 그대로 통과하게 한다. */
+  var WAVE_LOCK_PX = 12;
+  var WAVE_HORIZ_RATIO = 1.15;
   waveStage.addEventListener('pointerdown', function (e) {
     if (viewMode !== 'wave' || !waveList.length) return;
     if (e.target.closest && e.target.closest('.navArrow')) return;
@@ -995,19 +1000,20 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
     if (!waveDrag || e.pointerId !== waveDrag.id) return;
     var dx = e.clientX - waveDrag.startX;
     var dy = e.clientY - waveDrag.startY;
+    var adx = Math.abs(dx), ady = Math.abs(dy);
     if (!waveDrag.moved) {
-      if (Math.abs(dy) > 5 && Math.abs(dy) >= Math.abs(dx)) {
-        waveDrag.moved = true;
-        waveStage.classList.add('dragging');
-        try { waveStage.setPointerCapture(e.pointerId); waveDrag.captured = true; } catch (x) {}
-      } else if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+      if (adx < WAVE_LOCK_PX && ady < WAVE_LOCK_PX) return;   // 아직 방향 미정
+      if (adx > ady * WAVE_HORIZ_RATIO) {                     // 가로(좌·우): 잡지 않고 통과
         waveDrag = null;
         waveStage.classList.remove('dragging');
         return;
-      } else {
-        return;
       }
+      if (ady < adx) return;                                  // 대각선 경계 — 다음 움직임에서 판별
+      waveDrag.moved = true;                                  // 세로 잠금 확정
+      waveStage.classList.add('dragging');
+      try { waveStage.setPointerCapture(e.pointerId); waveDrag.captured = true; } catch (x) {}
     }
+    if (e.cancelable) e.preventDefault();                     // 세로 잠금이 확정된 뒤에만 기본 동작(스크롤) 차단
     var now = performance.now();
     var dt = Math.max(1, now - waveDrag.lastT);
     waveDrag.vy = (e.clientY - waveDrag.lastY) / dt;
