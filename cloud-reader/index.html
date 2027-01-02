@@ -152,30 +152,31 @@ pre, code {
 .upload-bar { height: 5px; border-radius: 3px; background: var(--soft); overflow: hidden; margin-top: 7px; }
 .upload-bar > span { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 3px; transition: width .15s; }
 
-.book-list { margin-top: 4px; }
+.book-list { margin-top: 6px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .book-card {
-  display: flex; align-items: stretch; gap: 6px;
-  margin-top: 10px; padding: 8px;
+  display: flex; align-items: center; gap: 4px;
+  margin-top: 0; padding: 8px 8px 8px 10px;
   border: 1px solid var(--line); border-radius: 16px;
-  background: var(--card);
+  background: var(--card-soft);
+  box-shadow: 0 2px 8px rgba(31, 36, 29, .05);
 }
 .book-main {
   flex: 1 1 auto; min-width: 0;
-  display: flex; align-items: center; gap: 12px;
-  padding: 4px; border-radius: 12px; text-align: left;
+  display: flex; align-items: center; gap: 10px;
+  padding: 2px; border-radius: 12px; text-align: left;
 }
-.book-main:active { background: var(--card-soft); }
+.book-main:active { background: #e6ece0; }
 .book-cover {
-  flex: none; width: 50px; height: 68px;
+  flex: none; width: 40px; height: 54px;
   display: flex; align-items: center; justify-content: center;
   border-radius: 8px; border: 1px solid #a3b28f;
   background: linear-gradient(160deg, #ccd8bb, #adbd96);
-  font-size: 24px; line-height: 1;
+  font-size: 21px; line-height: 1;
 }
 .book-info { flex: 1 1 auto; min-width: 0; }
-.book-title { font-size: .9rem; line-height: 1.35; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.book-author { margin-top: 2px; font-size: .68rem; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.book-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-top: 6px; font-size: .6rem; color: var(--sub); }
+.book-title { font-size: .82rem; line-height: 1.3; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-author { margin-top: 1px; font-size: .64rem; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; margin-top: 4px; font-size: .58rem; color: var(--sub); }
 .chip {
   display: inline-flex; align-items: center; gap: 3px;
   padding: 2px 7px; border-radius: 9px;
@@ -183,20 +184,20 @@ pre, code {
   font-size: .58rem; color: var(--ink); white-space: nowrap;
 }
 .chip.cloud { background: #dfe9d3; border-color: var(--line-strong); color: var(--ok); }
-.progress-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: .6rem; color: var(--sub); }
-.progress-bar { flex: 1 1 auto; min-width: 36px; height: 6px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+.progress-row { display: flex; align-items: center; gap: 7px; margin-top: 5px; font-size: .58rem; color: var(--sub); }
+.progress-bar { flex: 1 1 auto; min-width: 36px; height: 5px; border-radius: 4px; background: var(--soft); overflow: hidden; }
 .progress-bar > span { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 4px; }
 .progress-text { flex: none; white-space: nowrap; }
-.book-actions { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.book-actions { flex: none; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; }
 .icon-del {
-  width: 42px; min-height: 42px; border-radius: 12px;
+  width: 34px; min-height: 34px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--card-soft);
-  color: var(--danger); font-size: .9rem; line-height: 1;
+  color: var(--danger); font-size: .78rem; line-height: 1;
 }
 .icon-cloud {
-  width: 42px; min-height: 42px; border-radius: 12px;
+  width: 34px; min-height: 34px; border-radius: 10px;
   border: 1px solid var(--line-strong); background: #dfe9d3;
-  color: var(--ok); font-size: .95rem; line-height: 1;
+  color: var(--ok); font-size: .82rem; line-height: 1;
 }
 
 .lib-empty { padding: 54px 20px 30px; text-align: center; }
@@ -488,11 +489,112 @@ body.tts-open #toast { bottom: 92px; }
   font-size: .7rem; line-height: 1.55; color: var(--ink); word-break: keep-all;
 }
 
+/* ───────────── 서재 보기 전환 · 물결 캐러셀 (tv 무료와 같은 7슬롯 세로 사인 리본) ───────────── */
+#viewToggle {
+  flex: none; min-height: 44px; padding: 0 11px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  font-size: .72rem; line-height: 1; white-space: nowrap;
+}
+#viewToggle:active { background: #d7dfcb; }
+#waveWrap { margin-top: 2px; }
+#waveStage {
+  position: relative; width: 100%; height: clamp(320px, 46dvh, 400px); margin: 2px auto 0;
+  overflow: hidden; isolation: isolate; touch-action: none;
+  cursor: grab; outline: none;
+}
+#waveStage.dragging { cursor: grabbing; }
+#waveTrack {
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  perspective: 1000px; perspective-origin: 0 0;
+}
+.wslot {
+  position: absolute; left: 0; top: 0;
+  width: var(--wcw, 462px); height: var(--wch, 88px);
+  margin-left: calc(var(--wcw, 462px) / -2); margin-top: calc(var(--wch, 88px) / -2);
+  transform-origin: 50% 50%; will-change: transform, opacity;
+  backface-visibility: hidden; pointer-events: auto; cursor: pointer;
+}
+.wslot .wcard {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  column-gap: 10px; padding: 8px 8px 8px 10px;
+  border-radius: 18px; border: 1px solid var(--line);
+  background: #eef2e7; color: var(--ink); text-align: left;
+  box-shadow: 0 6px 16px rgba(31, 36, 29, .12);
+  transition: background .18s, box-shadow .18s, border-color .18s;
+}
+.wslot.center .wcard {
+  background: #fbfcf5; border-color: rgba(63, 90, 56, .55);
+  box-shadow: 0 24px 44px rgba(30, 52, 24, .44), 0 10px 20px rgba(24, 44, 19, .30), 0 0 0 2px rgba(63, 90, 56, .28), 0 4px 12px rgba(26, 40, 20, .16);
+}
+.wslot .book-cover { width: 40px; height: 54px; font-size: 21px; }
+.wslot .wtxt { min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.wslot .wname { font-size: 15px; line-height: 1.25; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wslot .wsub { font-size: 11px; line-height: 1.3; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wslot .wprog { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--sub); min-width: 0; }
+.wslot .wbar { flex: 1 1 auto; min-width: 24px; height: 5px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.wslot .wbar > span { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 3px; }
+.wslot .wpct { flex: none; white-space: nowrap; }
+.wslot .wacts { display: flex; align-items: center; gap: 4px; flex: none; }
+.wslot .icon-del, .wslot .icon-cloud { width: 30px; min-height: 30px; border-radius: 9px; }
+.navArrow {
+  position: absolute; left: 50%; transform: translateX(-50%); z-index: 600;
+  width: 54px; height: 32px; padding: 0; border-radius: 999px;
+  border: 1px solid rgba(47, 74, 44, .18); background: rgba(238, 242, 230, .86);
+  color: var(--accent-dark); font-size: 12px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 10px rgba(26, 40, 20, .16);
+  transition: background .15s, transform .12s, opacity .15s;
+}
+.navArrow:active { background: #fff; transform: translateX(-50%) scale(.94); opacity: 1; }
+.navArrow:disabled { opacity: .3; pointer-events: none; }
+#wavePrev { top: 3px; }
+#waveNext { bottom: 3px; }
+#waveInfo {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 3px; padding: 2px 8px 4px;
+}
+.wInfoTop { display: flex; align-items: center; justify-content: center; gap: 5px 8px; max-width: 100%; }
+#wavePos {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px;
+  border-radius: 999px; background: rgba(63, 90, 56, .12); border: 1px solid var(--line);
+  color: var(--accent-dark); font-size: 11.5px; line-height: 1; font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+#waveMeta { font-size: 11.5px; color: var(--sub); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#waveName {
+  font-size: 19px; line-height: 1.25; color: var(--ink); letter-spacing: -0.01em;
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#waveDesc {
+  font-size: 12px; line-height: 1.4; color: var(--sub); max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#waveOpen {
+  margin-top: 7px; height: 44px; min-width: 184px; padding: 0 22px;
+  border-radius: 999px; border: 0; background: var(--accent); color: #ffffff;
+  font-size: 15px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  box-shadow: 0 8px 18px rgba(43, 67, 37, .30);
+  transition: transform .12s, background .15s;
+}
+#waveOpen:active { transform: scale(.97); background: var(--accent-dark); opacity: 1; }
+#waveOpen:focus-visible { outline: 3px solid rgba(43, 67, 37, .4); outline-offset: 2px; }
+@media (max-width: 520px) {
+  #waveStage { height: clamp(290px, 42dvh, 370px); }
+  #waveName { font-size: 18px; }
+  #waveOpen { height: 42px; min-width: 172px; font-size: 14px; }
+  .navArrow { width: 50px; height: 30px; font-size: 11px; }
+  .wslot .wcard { padding: 8px 6px 8px 9px; column-gap: 8px; border-radius: 16px; }
+  .wslot .book-cover { width: 36px; height: 50px; font-size: 19px; }
+  .wslot .wname { font-size: 14px; }
+  .wslot .wsub { font-size: 10.5px; }
+  .wslot .icon-del, .wslot .icon-cloud { width: 28px; min-height: 28px; }
+}
+
 /* 넓은 화면에서도 본문 폭은 읽기 좋게 유지 */
 @media (min-width: 760px) {
   .brand { font-size: 1.08rem; }
-  .book-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .book-card { margin-top: 0; }
+  .book-list { grid-template-columns: 1fr 1fr; gap: 10px; }
   .lib-tools { margin-top: 14px; }
 }
 
@@ -512,6 +614,7 @@ body.tts-open #toast { bottom: 92px; }
   <div class="lib-wrap">
     <div class="lib-tools">
       <div id="modeBadge" class="badge connected" role="status" title="구글 시트에 연결되어 있어요"><span class="dot" aria-hidden="true"></span><span id="modeBadgeText">구글 시트 연결됨</span></div>
+      <button type="button" id="viewToggle" aria-label="격자 보기로 전환">▦ 격자</button>
       <button type="button" id="btnRefresh" class="icon-refresh" aria-label="새로고침" title="새로고침">🔄</button>
     </div>
 
@@ -521,6 +624,23 @@ body.tts-open #toast { bottom: 92px; }
       <div id="uploadStatusText"></div>
       <div id="uploadBar" class="upload-bar" hidden><span id="uploadBarFill"></span></div>
     </div>
+
+    <section id="waveWrap" aria-label="책 위·아래 물결" hidden>
+      <div id="waveStage">
+        <div id="waveTrack"></div>
+        <button id="wavePrev" class="navArrow" type="button" aria-label="위 책">▲</button>
+        <button id="waveNext" class="navArrow" type="button" aria-label="아래 책">▼</button>
+      </div>
+      <div id="waveInfo">
+        <div class="wInfoTop">
+          <span id="wavePos">1 / 0</span>
+          <span id="waveMeta"></span>
+        </div>
+        <div id="waveName">책</div>
+        <div id="waveDesc"></div>
+        <button id="waveOpen" type="button">▶ 책 펼치기</button>
+      </div>
+    </section>
 
     <main id="bookList" class="book-list" aria-live="polite"></main>
 
@@ -3430,14 +3550,507 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     card.appendChild(actions);
     return card;
   }
-  function renderLibrary() {
+  function renderLibrary(opts) {
+    opts = opts || {};
     const listEl = $('bookList');
     const items = libraryItems();
-    listEl.textContent = '';
     $('libEmpty').hidden = items.length > 0;
-    for (let i = 0; i < items.length; i++) listEl.appendChild(renderCard(items[i]));
     updateBadge();
+    if (viewMode === 'wave') {
+      listEl.hidden = true;
+      listEl.textContent = '';
+      if (items.length) {
+        waveWrap.hidden = false;
+        const wkey = items.map(waveKeyOf).join('\n');
+        if (opts.reset || wkey !== waveBuiltKey || !waveSlots.length) {
+          waveBuiltKey = wkey;
+          updateWaveMetrics();
+          buildWave(items, !!opts.reset);
+        }
+        startWaveLoop();
+      } else {
+        hideWave();
+        waveBuiltKey = '';
+        waveList = []; waveSlots = []; waveTrack.innerHTML = ''; waveShownIdx = -1;
+        updateWaveArrows();
+      }
+    } else {
+      hideWave();
+      listEl.hidden = false;
+      listEl.textContent = '';
+      for (let i = 0; i < items.length; i++) listEl.appendChild(renderCard(items[i]));
+    }
   }
+
+  /* ───────────── 서재 보기 모드 (🌊 물결 기본 / ▦ 격자) ───────────── */
+  const VIEW_KEY = 'cer.libraryView.v1';
+  let viewMode = 'wave';
+  try {
+    const sv = localStorage.getItem(VIEW_KEY);
+    if (sv === 'grid' || sv === 'wave') viewMode = sv;
+  } catch (e) { }
+  let reduceMotion = false;
+  try { reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { }
+
+  const viewToggle = $('viewToggle');
+  const waveWrap = $('waveWrap'), waveStage = $('waveStage'), waveTrack = $('waveTrack');
+  const wavePrev = $('wavePrev'), waveNext = $('waveNext');
+  const wavePos = $('wavePos'), waveMeta = $('waveMeta'), waveName = $('waveName'), waveDesc = $('waveDesc'), waveOpen = $('waveOpen');
+  const waveLibraryView = $('libraryView');
+  let waveBuiltKey = '';
+
+  /* ───────── 📚 위·아래 세로 물결 캐러셀 (사인 리본 · 7슬롯) ───────── */
+  const WAVE_HALF = 3;
+  const WAVE = {
+    s: 1, cw: 462, ch: 88, spacing: 78, amp: 46, lift: 8,
+    freq: Math.PI / 2.5, scaleCenter: 1.06, scaleStep: 0.16,
+    rotX: 14, rotZ: 1.3, depth: 42, fadeStart: 2.1, fadeEnd: 2.8
+  };
+  const WAVE_TAU = 0.12, WAVE_V_STOP = 0.15, WAVE_FLING_MS = 220;
+  let waveFloat = 0;
+  let waveList = [];
+  let waveSlots = [];
+  let waveShownIdx = -1;
+  let waveCenterId = null;
+  let waveAnim = null;
+  let waveDrag = null;
+  let waveSuppressClick = false;
+  let waveIdleRaf = null;
+
+  function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function modIdx(i, n) { return ((i % n) + n) % n; }
+  function shortestOffset(i, cur, n) {
+    let d = i - cur;
+    while (d > n / 2) d -= n;
+    while (d < -n / 2) d += n;
+    return d;
+  }
+
+  function waveKeyOf(it) {
+    return [it.id, it.title || '', it.author || '', Math.round(clampNum(it.progressPct, 0, 100)), it.source || '', it.hasFile ? 1 : 0, it.fileSize || 0].join('|');
+  }
+
+  function waveCardNode(it) {
+    const card = el('div', 'wcard');
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', (it.title || '책') + ' 열기');
+    card.dataset.id = it.id;
+    card.appendChild(el('div', 'book-cover', '📖'));
+    const txt = el('div', 'wtxt');
+    txt.appendChild(el('div', 'wname', it.title || it.fileName || '제목 없는 책'));
+    txt.appendChild(el('div', 'wsub', it.author || '저자 정보 없음'));
+    const pro = el('div', 'wprog');
+    const bar = el('div', 'wbar');
+    const fill = el('span');
+    const pct = Math.round(clampNum(it.progressPct, 0, 100));
+    fill.style.width = pct + '%';
+    bar.appendChild(fill);
+    pro.appendChild(bar);
+    pro.appendChild(el('span', 'wpct', pct > 0 ? ('읽는 중 ' + pct + '%') : '새 책'));
+    txt.appendChild(pro);
+    card.appendChild(txt);
+    const acts = el('div', 'wacts');
+    if (state.execUrl && it.source !== 'cloud' && it.hasFile) {
+      const cloudBtn = el('button', 'icon-cloud', '☁️');
+      cloudBtn.type = 'button';
+      cloudBtn.title = '구글 시트에 올리기';
+      cloudBtn.setAttribute('aria-label', (it.title || '책') + ' 구글 시트에 올리기');
+      cloudBtn.addEventListener('click', function (e) { e.stopPropagation(); pushLocalToCloud(it.id); });
+      acts.appendChild(cloudBtn);
+    }
+    const delBtn = el('button', 'icon-del', '🗑');
+    delBtn.type = 'button';
+    delBtn.title = '책 삭제';
+    delBtn.setAttribute('aria-label', (it.title || '책') + ' 삭제');
+    delBtn.addEventListener('click', function (e) { e.stopPropagation(); openDeleteModal(it.id); });
+    acts.appendChild(delBtn);
+    card.appendChild(acts);
+    return card;
+  }
+
+  function updateWaveMetrics() {
+    const r = waveStage.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const W = r.width, H = r.height;
+    const s = clampN(Math.min(H / 400, W / 720), 0.72, 1);
+    const amp = clampN(W * 0.07, 22, 46);
+    const cw = Math.min(462, W - 2 * amp - 10);
+    const ch = clampN(H * 0.225, 82, 90);
+    let spacing = Math.min(ch * 0.87, (H / 2 - 4 - ch * 0.34) / 2);
+    spacing = Math.max(spacing, ch * 0.62);
+    WAVE.s = s;
+    WAVE.cw = cw;
+    WAVE.ch = ch;
+    WAVE.spacing = spacing;
+    WAVE.amp = amp;
+    WAVE.lift = 8 * s;
+    WAVE.depth = 42 * s;
+    waveStage.style.setProperty('--wcw', cw.toFixed(1) + 'px');
+    waveStage.style.setProperty('--wch', ch.toFixed(1) + 'px');
+  }
+
+  function makeSlot(index, it) {
+    const elx = document.createElement('div');
+    elx.className = 'wslot';
+    elx.dataset.index = String(index);
+    elx.dataset.id = it.id;
+    elx.appendChild(waveCardNode(it));
+    waveTrack.appendChild(elx);
+    return { el: elx, index: index, id: it.id };
+  }
+
+  function buildWave(list, reset) {
+    cancelWaveAnim();
+    waveDrag = null;
+    const prevId = reset ? null : waveCenterId;
+    waveList = list;
+    const n = list.length;
+    if (!n) {
+      waveSlots = []; waveTrack.innerHTML = ''; waveShownIdx = -1;
+      updateWaveArrows();
+      return;
+    }
+    let target = 0;
+    if (prevId) {
+      for (let i = 0; i < n; i++) { if (list[i].id === prevId) { target = i; break; } }
+    }
+    waveFloat = target;
+    waveShownIdx = -1;
+    waveTrack.innerHTML = '';
+    waveSlots = [];
+    const P = Math.min(7, n);
+    const base = modIdx(target, n);
+    const wanted = [];
+    if (n <= 7) { for (let a = 0; a < n; a++) wanted.push(a); }
+    else { for (let b = 0; b < P; b++) wanted.push(modIdx(base - WAVE_HALF + b, n)); }
+    for (let k = 0; k < P; k++) waveSlots.push(makeSlot(wanted[k], list[wanted[k]]));
+    waveSlots._base = (n > P) ? base : null;
+    waveSlots._n = n;
+    renderWave();
+    updateWaveArrows();
+  }
+
+  function maintainWaveWindow() {
+    const n = waveList.length, P = waveSlots.length;
+    if (n <= P) return;
+    const base = modIdx(Math.round(waveFloat), n);
+    if (waveSlots._base === base && waveSlots._n === n) return;
+    waveSlots._base = base;
+    waveSlots._n = n;
+    const desired = [], wantedSet = {};
+    for (let k = 0; k < P; k++) {
+      const ti = modIdx(base - WAVE_HALF + k, n);
+      desired.push(ti); wantedSet[ti] = 1;
+    }
+    const present = {}, free = [];
+    for (let j = 0; j < P; j++) {
+      const ix = waveSlots[j].index;
+      if (wantedSet[ix] && !present[ix]) present[ix] = 1;
+      else free.push(j);
+    }
+    let fi = 0;
+    for (let d = 0; d < desired.length && fi < free.length; d++) {
+      if (present[desired[d]]) continue;
+      const so = waveSlots[free[fi++]];
+      const it = waveList[desired[d]];
+      so.index = desired[d];
+      so.id = it.id;
+      so.el.dataset.index = String(desired[d]);
+      so.el.dataset.id = it.id;
+      so.el.innerHTML = '';
+      so.el.appendChild(waveCardNode(it));
+    }
+  }
+
+  function renderWave(now) {
+    const n = waveList.length;
+    if (!n || !waveSlots.length) return;
+    if (n > waveSlots.length) maintainWaveWindow();
+    const t = (typeof now === 'number') ? now : performance.now();
+    const idleOn = !reduceMotion && !waveDrag && !waveAnim;
+    for (let k = 0; k < waveSlots.length; k++) {
+      const so = waveSlots[k], elx = so.el;
+      const o = shortestOffset(so.index, waveFloat, n);
+      const ao = Math.abs(o);
+      /* 세로 리본: y = o * 간격, 좌우 사인 물결 x = amp * sin(o * π / 2.5) */
+      const y = o * WAVE.spacing - WAVE.lift * Math.max(0, 1 - ao);
+      let x = WAVE.amp * Math.sin(o * WAVE.freq);
+      if (idleOn) x += WAVE.amp * 0.10 * Math.sin(t * 0.0016 + o * 1.15) * Math.min(1, ao);
+      const z = -Math.min(ao, 2.6) * WAVE.depth;
+      const sc = WAVE.scaleCenter - WAVE.scaleStep * Math.min(ao, 2.6);
+      const rotX = clampN(o, -2.4, 2.4) * WAVE.rotX;
+      const rotZ = Math.sin(o * WAVE.freq) * WAVE.rotZ;
+      let op = 1;
+      if (ao > 0.5) op = Math.max(0.42, 1 - 0.24 * (ao - 0.5));
+      if (ao > WAVE.fadeStart) op = op * (ao >= WAVE.fadeEnd ? 0 : (WAVE.fadeEnd - ao) / (WAVE.fadeEnd - WAVE.fadeStart));
+      elx.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,' + z.toFixed(1) + 'px) rotateX(' + rotX.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
+      elx.style.opacity = op.toFixed(3);
+      const zi = String(400 - Math.round(ao * 20));
+      if (elx._z !== zi) { elx._z = zi; elx.style.zIndex = zi; }
+      const pe = op <= 0.05 ? 'none' : 'auto';
+      if (elx._pe !== pe) { elx._pe = pe; elx.style.pointerEvents = pe; }
+      const isCenter = ao < 0.5;
+      if (elx._center !== isCenter) { elx._center = isCenter; elx.classList.toggle('center', isCenter); }
+    }
+    syncWaveInfo();
+  }
+
+  function syncWaveInfo() {
+    const n = waveList.length;
+    if (!n) return;
+    const i = modIdx(Math.round(waveFloat), n);
+    if (i === waveShownIdx) return;
+    waveShownIdx = i;
+    const it = waveList[i];
+    waveCenterId = it.id;
+    const pct = Math.round(clampNum(it.progressPct, 0, 100));
+    wavePos.textContent = (i + 1) + ' / ' + n;
+    waveMeta.textContent = (isCloudItem(it) ? '☁️ 구글 시트' : '📱 로컬') + ' · ' + fmtSize(it.fileSize);
+    waveName.textContent = it.title || it.fileName || '제목 없는 책';
+    waveDesc.textContent = (it.author || '저자 정보 없음') + ' · ' + (pct > 0 ? ('읽는 중 ' + pct + '%') : '새 책');
+    waveOpen.textContent = pct > 0 ? '▶ 이어 읽기' : '▶ 책 펼치기';
+    waveOpen.setAttribute('aria-label', (it.title || '책') + (pct > 0 ? ' 이어 읽기' : ' 펼치기'));
+  }
+
+  function updateWaveArrows() {
+    const off = waveList.length <= 1;
+    wavePrev.disabled = off;
+    waveNext.disabled = off;
+  }
+
+  function waveTick(now) {
+    if (viewMode !== 'wave' || waveWrap.hidden || waveLibraryView.hidden || document.hidden) { waveIdleRaf = null; return; }
+    renderWave(now);
+    waveIdleRaf = requestAnimationFrame(waveTick);
+  }
+  function startWaveLoop() {
+    if (waveIdleRaf == null && viewMode === 'wave' && !waveWrap.hidden && !waveLibraryView.hidden) waveIdleRaf = requestAnimationFrame(waveTick);
+  }
+  function cancelWaveAnim() {
+    if (waveAnim) { cancelAnimationFrame(waveAnim); waveAnim = null; }
+  }
+  function hideWave() {
+    waveWrap.hidden = true;
+    cancelWaveAnim();
+    waveDrag = null;
+    waveStage.classList.remove('dragging');
+  }
+
+  function animateWaveTo(target, dur, done) {
+    cancelWaveAnim();
+    const n = waveList.length;
+    if (!n) return;
+    let t = target;
+    while (t - waveFloat > n / 2) t -= n;
+    while (t - waveFloat < -n / 2) t += n;
+    if (dur <= 0 || Math.abs(t - waveFloat) < 0.001) {
+      waveFloat = modIdx(t, n);
+      waveAnim = null;
+      renderWave();
+      if (done) done();
+      return;
+    }
+    const start = waveFloat, t0 = performance.now();
+    const ease = function (p) { return 1 - Math.pow(1 - p, 3); };
+    function frame(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      waveFloat = modIdx(start + (t - start) * ease(p), n);
+      renderWave(now);
+      if (p < 1) {
+        waveAnim = requestAnimationFrame(frame);
+      } else {
+        waveAnim = null;
+        waveFloat = modIdx(t, n);
+        renderWave(now);
+        if (done) done();
+      }
+    }
+    waveAnim = requestAnimationFrame(frame);
+  }
+
+  function startWaveInertia(v0, done) {
+    cancelWaveAnim();
+    const n = waveList.length;
+    if (!n) return;
+    let v = v0;
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, Math.max(0.0005, (now - last) / 1000));
+      last = now;
+      const f = waveFloat + v * dt;
+      v *= Math.exp(-dt / WAVE_TAU);
+      waveFloat = modIdx(f, n);
+      renderWave(now);
+      if (Math.abs(v) > WAVE_V_STOP) {
+        waveAnim = requestAnimationFrame(frame);
+      } else {
+        waveAnim = null;
+        animateWaveTo(Math.round(waveFloat), 170, done);
+      }
+    }
+    waveAnim = requestAnimationFrame(frame);
+  }
+
+  function stepWave(dir) {
+    if (viewMode !== 'wave' || waveWrap.hidden || !waveList.length) return;
+    const n = waveList.length;
+    if (n <= 1) return;
+    animateWaveTo(Math.round(waveFloat) + dir, 280);
+  }
+
+  function waveCenterItem() {
+    const n = waveList.length;
+    if (!n) return null;
+    return waveList[modIdx(Math.round(waveFloat), n)];
+  }
+
+  /* 포인터 드래그(터치 위·아래 스와이프 · PC 마우스 위·아래 드래그) */
+  waveStage.addEventListener('pointerdown', function (e) {
+    if (viewMode !== 'wave' || !waveList.length) return;
+    if (e.target.closest && e.target.closest('.navArrow')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    cancelWaveAnim();
+    waveDrag = {
+      id: e.pointerId, startX: e.clientX, startY: e.clientY,
+      startFloat: waveFloat, lastY: e.clientY, lastT: performance.now(),
+      vy: 0, moved: false, captured: false
+    };
+  });
+  waveStage.addEventListener('pointermove', function (e) {
+    if (!waveDrag || e.pointerId !== waveDrag.id) return;
+    const dx = e.clientX - waveDrag.startX;
+    const dy = e.clientY - waveDrag.startY;
+    if (!waveDrag.moved) {
+      if (Math.abs(dy) > 5 && Math.abs(dy) >= Math.abs(dx)) {
+        waveDrag.moved = true;
+        waveStage.classList.add('dragging');
+        try { waveStage.setPointerCapture(e.pointerId); waveDrag.captured = true; } catch (x) { }
+      } else if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        waveDrag = null;
+        waveStage.classList.remove('dragging');
+        return;
+      } else {
+        return;
+      }
+    }
+    const now = performance.now();
+    const dt = Math.max(1, now - waveDrag.lastT);
+    waveDrag.vy = (e.clientY - waveDrag.lastY) / dt;
+    waveDrag.lastY = e.clientY;
+    waveDrag.lastT = now;
+    const n = waveList.length;
+    waveFloat = modIdx(waveDrag.startFloat - dy / WAVE.spacing, n);
+    renderWave(now);
+  });
+  function endWaveDrag(e) {
+    if (!waveDrag || (e && e.pointerId !== undefined && e.pointerId !== waveDrag.id)) return;
+    const d = waveDrag;
+    waveDrag = null;
+    waveStage.classList.remove('dragging');
+    if (d.captured) { try { waveStage.releasePointerCapture(d.id); } catch (x) { } }
+    if (!d.moved) return;
+    waveSuppressClick = true;
+    setTimeout(function () { waveSuppressClick = false; }, 80);
+    if (Math.abs(d.vy) > 0.15) {
+      let v0 = -(d.vy * WAVE_FLING_MS) / (WAVE.spacing * WAVE_TAU);
+      v0 = clampN(v0, -30, 30);
+      startWaveInertia(v0);
+    } else {
+      animateWaveTo(Math.round(waveFloat), 220);
+    }
+  }
+  waveStage.addEventListener('pointerup', endWaveDrag);
+  waveStage.addEventListener('pointercancel', function (e) {
+    if (!waveDrag) return;
+    const d = waveDrag;
+    waveDrag = null;
+    waveStage.classList.remove('dragging');
+    if (d.captured) { try { waveStage.releasePointerCapture(d.id); } catch (x) { } }
+    animateWaveTo(Math.round(waveFloat), 200);
+  });
+
+  /* 카드 탭/클릭: 옆 카드 → 중앙으로 물결 타고 이동 · 중앙 카드 → 책 펼치기 */
+  waveStage.addEventListener('click', function (e) {
+    if (viewMode !== 'wave' || waveSuppressClick) return;
+    if (e.target.closest && e.target.closest('.navArrow')) return;
+    if (e.target.closest && e.target.closest('button')) return;
+    const slot = e.target.closest ? e.target.closest('.wslot') : null;
+    if (!slot) return;
+    const ti = parseInt(slot.dataset.index, 10);
+    const n = waveList.length;
+    if (!n || isNaN(ti)) return;
+    const o = shortestOffset(ti, waveFloat, n);
+    if (Math.abs(o) < 0.5) {
+      const it = waveList[ti];
+      if (it) openBook(it.id);
+    } else {
+      animateWaveTo(ti, 320);
+    }
+  });
+  waveStage.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const card = e.target.closest ? e.target.closest('.wcard') : null;
+    if (!card || e.target !== card) return;
+    e.preventDefault();
+    const slot = card.closest('.wslot');
+    if (slot) slot.click();
+  });
+
+  /* 마우스 휠(세로 → 위·아래 이동) */
+  let waveWheelTimer = null;
+  waveStage.addEventListener('wheel', function (e) {
+    if (viewMode !== 'wave' || !waveList.length) return;
+    e.preventDefault();
+    cancelWaveAnim();
+    let d = e.deltaY;
+    if (e.deltaMode === 1) d *= 32;
+    d = clampN(d, -160, 160);
+    const n = waveList.length;
+    waveFloat = modIdx(waveFloat + d / (WAVE.spacing * 1.1), n);
+    renderWave();
+    clearTimeout(waveWheelTimer);
+    waveWheelTimer = setTimeout(function () {
+      animateWaveTo(Math.round(waveFloat), 220);
+    }, 130);
+  }, { passive: false });
+
+  wavePrev.addEventListener('click', function () { stepWave(-1); });
+  waveNext.addEventListener('click', function () { stepWave(1); });
+  waveOpen.addEventListener('click', function () {
+    const it = waveCenterItem();
+    if (it) openBook(it.id);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (viewMode !== 'wave' || waveWrap.hidden || waveLibraryView.hidden) return;
+    const tg = e.target;
+    if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowUp') { e.preventDefault(); stepWave(-1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); stepWave(1); }
+  });
+
+  window.addEventListener('resize', function () {
+    if (viewMode !== 'wave' || waveWrap.hidden || waveLibraryView.hidden || !waveList.length) return;
+    updateWaveMetrics();
+    renderWave();
+  });
+
+  function setViewMode(m) {
+    viewMode = (m === 'grid') ? 'grid' : 'wave';
+    try { localStorage.setItem(VIEW_KEY, viewMode); } catch (e) { }
+    updateViewToggle();
+    renderLibrary();
+  }
+  function updateViewToggle() {
+    const isWave = viewMode === 'wave';
+    viewToggle.textContent = isWave ? '▦ 격자' : '🌊 물결';
+    viewToggle.setAttribute('aria-label', isWave ? '격자 보기로 전환' : '물결 보기로 전환');
+    viewToggle.title = isWave ? '격자로 보기' : '물결로 보기';
+  }
+  viewToggle.addEventListener('click', function () {
+    setViewMode(viewMode === 'wave' ? 'grid' : 'wave');
+  });
 
   function showUploadStatus(msg, pct, isError) {
     const box = $('uploadStatus');
@@ -4224,6 +4837,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     });
     bindEvents();
     updateBadge();
+    updateViewToggle();
     refreshLocalBooks().then(function () {
       renderLibrary();
       if (state.execUrl) cloudRefresh(false);

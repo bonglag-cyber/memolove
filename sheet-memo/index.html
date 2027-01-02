@@ -277,13 +277,50 @@
     font-weight: 800;
     color: var(--muted);
   }
+  /* 목록 — 가로로 긴 슬림 카드 (왼쪽 아이콘 · 가운데 내용/정보 · 오른쪽 화살표) */
   .memo-card {
     width: 100%;
-    margin-bottom: 10px;
-    padding: 14px;
-    border-radius: var(--radius);
+    margin-bottom: 8px;
+    padding: 9px 8px 9px 10px;
+    border-radius: 16px;
     border: 1px solid var(--border);
-    background: var(--card);
+    background: var(--card-soft);
+    box-shadow: 0 2px 8px rgba(31, 42, 31, .05);
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px;
+  }
+  .memo-main {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px;
+    min-width: 0; padding: 2px; border-radius: 12px; text-align: left;
+    background: none; border: 0;
+  }
+  .memo-main:active { background: #e3e9da; }
+  .memo-ico {
+    width: 44px; height: 44px; flex: none; border-radius: 12px;
+    border: 1px solid var(--border); background: linear-gradient(160deg, #ccd8bb, #adbd96);
+    display: grid; place-items: center; font-size: 21px; line-height: 1;
+  }
+  .memo-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .memo-name {
+    width: 100%; font-size: 15px; font-weight: 800; line-height: 1.25; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .memo-snip {
+    width: 100%; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .memo-txt .memo-meta { margin-top: 0; font-size: 11px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .memo-actions { display: flex; align-items: center; gap: 4px; margin-top: 0; }
+  .memo-icon-btn {
+    width: 34px; height: 34px; padding: 0; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card);
+    font-size: 15px; line-height: 1; display: grid; place-items: center;
+  }
+  .memo-icon-btn.danger { background: var(--danger-bg); border-color: #d7b0b0; color: var(--danger); }
+  .memo-go {
+    width: 30px; height: 30px; flex: none; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(255, 255, 255, .62); border: 1px solid var(--border);
+    color: var(--accent-dark); font-size: 16px; line-height: 1;
   }
   .memo-title {
     margin: 0 0 6px;
@@ -336,12 +373,116 @@
     font-size: 12px;
     color: var(--muted);
   }
-  .memo-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
+
+  /* 펼쳐 보기 모달 본문 */
+  #memoDetailBody { margin-bottom: 8px; }
+  #memoDetailBody .memo-content { font-size: 15px; line-height: 1.65; }
+  #memoDetailBody .memo-meta { margin-top: 10px; }
+  #memoDetailModal.hidden { display: none; }
+
+  /* 보기 전환 · 물결 캐러셀 (tv 무료와 같은 7슬롯 세로 사인 리본) */
+  .view-toggle {
+    flex: none; height: 34px; padding: 0 9px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card);
+    color: var(--accent-dark); font-size: 13px; font-weight: 700; line-height: 1;
+    white-space: nowrap;
   }
-  .memo-actions .btn { flex: 1; }
+  .view-toggle:active { background: #d7dfcb; }
+  #waveWrap { margin: 4px 0 6px; }
+  #waveStage {
+    position: relative; width: 100%; height: clamp(310px, 44dvh, 390px); margin: 2px auto 0;
+    overflow: hidden; isolation: isolate; touch-action: none;
+    cursor: grab; outline: none;
+  }
+  #waveStage.dragging { cursor: grabbing; }
+  #waveTrack {
+    position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+    perspective: 1000px; perspective-origin: 0 0;
+  }
+  .wslot {
+    position: absolute; left: 0; top: 0;
+    width: var(--wcw, 462px); height: var(--wch, 88px);
+    margin-left: calc(var(--wcw, 462px) / -2); margin-top: calc(var(--wch, 88px) / -2);
+    transform-origin: 50% 50%; will-change: transform, opacity;
+    backface-visibility: hidden; pointer-events: auto; cursor: pointer;
+  }
+  .wslot .wcard {
+    position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+    column-gap: 10px; padding: 9px 8px 9px 10px;
+    border-radius: 18px; border: 1px solid var(--border);
+    background: var(--card-soft); color: var(--text); text-align: left;
+    box-shadow: 0 6px 16px rgba(31, 42, 31, .12);
+    transition: background .18s, box-shadow .18s, border-color .18s;
+  }
+  .wslot.center .wcard {
+    background: #fbfcf5; border-color: rgba(63, 90, 56, .55);
+    box-shadow: 0 24px 44px rgba(30, 52, 24, .44), 0 10px 20px rgba(24, 44, 19, .30), 0 0 0 2px rgba(63, 90, 56, .28), 0 4px 12px rgba(26, 40, 20, .16);
+  }
+  .wslot .memo-ico { width: 42px; height: 42px; border-radius: 13px; font-size: 20px; }
+  .wslot .wtxt { min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+  .wslot .wname { font-size: 15px; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wslot .wsub { font-size: 11.5px; font-weight: 600; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wslot .wmeta { font-size: 10.5px; font-weight: 600; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wslot .wgo {
+    width: 30px; height: 30px; border-radius: 50%; flex: none;
+    display: grid; place-items: center;
+    background: rgba(255, 255, 255, .62); border: 1px solid var(--border);
+    color: var(--accent-dark); font-size: 16px; line-height: 1;
+  }
+  .navArrow {
+    position: absolute; left: 50%; transform: translateX(-50%); z-index: 600;
+    width: 54px; height: 32px; padding: 0; border-radius: 999px;
+    border: 1px solid rgba(47, 74, 44, .18); background: rgba(238, 242, 230, .86);
+    color: var(--accent-dark); font-size: 12px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 10px rgba(26, 40, 20, .16);
+    transition: background .15s, transform .12s, opacity .15s;
+  }
+  .navArrow:active { background: #fff; transform: translateX(-50%) scale(.94); }
+  .navArrow:disabled { opacity: .3; pointer-events: none; }
+  #wavePrev { top: 3px; }
+  #waveNext { bottom: 3px; }
+  #waveInfo {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: 3px; padding: 2px 8px 4px;
+  }
+  .wInfoTop { display: flex; align-items: center; justify-content: center; gap: 5px 8px; max-width: 100%; }
+  #wavePos {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 9px;
+    border-radius: 999px; background: rgba(63, 90, 56, .12); border: 1px solid var(--border);
+    color: var(--accent-dark); font-size: 11.5px; line-height: 1; font-variant-numeric: tabular-nums;
+    flex: 0 0 auto;
+  }
+  #waveMeta { font-size: 11px; color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #waveName {
+    font-size: 18px; font-weight: 800; line-height: 1.25; color: var(--text);
+    max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #waveDesc {
+    font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--muted); max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #waveOpen {
+    margin-top: 7px; height: 44px; min-width: 180px; padding: 0 22px;
+    border-radius: 999px; border: 0; background: var(--accent); color: #ffffff;
+    font-size: 15px; font-weight: 800; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    box-shadow: 0 8px 18px rgba(43, 67, 37, .30);
+    transition: transform .12s, background .15s;
+  }
+  #waveOpen:active { transform: scale(.97); background: var(--accent-dark); }
+  @media (max-width: 520px) {
+    #waveStage { height: clamp(280px, 40dvh, 360px); }
+    #waveName { font-size: 17px; }
+    #waveOpen { height: 42px; min-width: 168px; font-size: 14px; }
+    .navArrow { width: 50px; height: 30px; font-size: 11px; }
+    .wslot .wcard { padding: 8px 6px 8px 9px; column-gap: 8px; border-radius: 16px; }
+    .wslot .memo-ico { width: 38px; height: 38px; font-size: 18px; }
+    .wslot .wname { font-size: 14px; }
+    .wslot .wsub { font-size: 11px; }
+    .wslot .wgo { width: 28px; height: 28px; font-size: 15px; }
+  }
   .empty {
     padding: 26px 14px;
     text-align: center;
@@ -459,6 +600,7 @@
 <div class="wrap">
   <header class="topbar">
     <div class="brand">📝 간단메모장</div>
+    <button type="button" id="viewToggle" class="view-toggle" aria-label="격자 보기로 전환">▦ 격자</button>
     <div class="conn" id="connStatus" role="status" aria-live="polite"><span class="conn-dot" id="connDot"></span><span id="connLabel">연결 중…</span></div>
   </header>
 
@@ -486,11 +628,40 @@
   <div class="list-head">
     <span id="countLabel">메모 0개</span>
   </div>
+  <section id="waveWrap" aria-label="메모 위·아래 물결" hidden>
+    <div id="waveStage">
+      <div id="waveTrack"></div>
+      <button id="wavePrev" class="navArrow" type="button" aria-label="위 메모">▲</button>
+      <button id="waveNext" class="navArrow" type="button" aria-label="아래 메모">▼</button>
+    </div>
+    <div id="waveInfo">
+      <div class="wInfoTop">
+        <span id="wavePos">1 / 0</span>
+        <span id="waveMeta"></span>
+      </div>
+      <div id="waveName">메모</div>
+      <div id="waveDesc"></div>
+      <button id="waveOpen" type="button">📖 메모 열기</button>
+    </div>
+  </section>
   <section id="memoList" aria-live="polite"></section>
 
   <noscript>
     <div class="empty">JavaScript를 켜야 메모장을 쓸 수 있어요.</div>
   </noscript>
+</div>
+
+<!-- 메모 펼쳐 보기 모달 -->
+<div class="modal-backdrop" id="memoDetailModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="memoDetailTitle">
+    <h2 id="memoDetailTitle">📝 메모</h2>
+    <div id="memoDetailBody"></div>
+    <div class="modal-btns">
+      <button type="button" id="btnDetailEdit" class="btn">✏️ 수정</button>
+      <button type="button" id="btnDetailDelete" class="btn danger">🗑 삭제</button>
+      <button type="button" id="btnDetailClose" class="btn ghost">닫기</button>
+    </div>
+  </div>
 </div>
 
 <!-- 삭제 비밀번호 확인 모달 -->
@@ -533,7 +704,8 @@
     saving: false,
     deleteTargetId: null,
     deleteLocalCheck: false,
-    deleting: false
+    deleting: false,
+    detailId: null
   };
   var pendingSeq = 0;
   var els = {};
@@ -566,6 +738,14 @@
     els.deleteModalStatus = $('deleteModalStatus');
     els.btnConfirmDelete = $('btnConfirmDelete');
     els.btnCancelDelete = $('btnCancelDelete');
+    // 보기 전환 · 펼쳐 보기 모달
+    els.viewToggle = $('viewToggle');
+    els.detailModal = $('memoDetailModal');
+    els.detailTitle = $('memoDetailTitle');
+    els.detailBody = $('memoDetailBody');
+    els.btnDetailEdit = $('btnDetailEdit');
+    els.btnDetailDelete = $('btnDetailDelete');
+    els.btnDetailClose = $('btnDetailClose');
   }
 
   /* ---------- 작은 도우미 ---------- */
@@ -790,7 +970,39 @@
     return isNaN(t) ? 0 : t;
   }
 
-  function renderList() {
+  function memoHeading(m) {
+    var content = String(m.content || '').trim();
+    if (m.title) return m.title;
+    if (!content) return (m.files && m.files.length) ? '📎 첨부 파일만 있는 메모' : '(내용 없는 메모)';
+    var lines = content.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) { if (lines[i].trim()) return lines[i].trim(); }
+    return content;
+  }
+  function memoRest(m) {
+    var content = String(m.content || '').trim();
+    var head = memoHeading(m);
+    if (m.title) return content.replace(/\s+/g, ' ').trim();
+    if (content && head && content.indexOf(head) === 0) {
+      return content.slice(head.length).replace(/\s+/g, ' ').trim();
+    }
+    return '';
+  }
+  function memoMetaText(m) {
+    var parts = [];
+    if (m.createdAt) parts.push('작성 ' + formatDate(m.createdAt));
+    if (m.updatedAt && m.updatedAt !== m.createdAt) parts.push('수정 ' + formatDate(m.updatedAt));
+    if (m.files && m.files.length) parts.push('📎 ' + m.files.length + '개');
+    return parts.join(' · ');
+  }
+  function memoIcon(m) {
+    if (m.files && m.files.length) return iconFor(m.files[0]);
+    return '📝';
+  }
+  function memoWaveKey(m) {
+    return [m.id, m.title || '', (m.content || '').length, m.updatedAt || '', (m.files || []).length].join('|');
+  }
+
+  function filteredMemos() {
     var q = state.query.trim().toLowerCase();
     var list = state.memos.slice().sort(function (a, b) {
       return memoTime(b) - memoTime(a);
@@ -801,49 +1013,76 @@
         return (m.title + ' ' + m.content + ' ' + names).toLowerCase().indexOf(q) !== -1;
       });
     }
-    els.list.innerHTML = '';
-    if (!list.length) {
-      var msg = state.memos.length ? '🔍 찾는 메모가 없어요.' : '아직 메모가 없어요. 위에 첫 메모를 적어 보세요.';
-      els.list.appendChild(el('div', 'empty', msg));
-    } else {
-      list.forEach(function (m) { els.list.appendChild(renderMemo(m)); });
-    }
+    return list;
+  }
+
+  function renderList(opts) {
+    opts = opts || {};
+    var q = state.query.trim().toLowerCase();
+    var list = filteredMemos();
     els.count.textContent = q
       ? ('검색 결과 ' + list.length + '개 / 전체 ' + state.memos.length + '개')
       : ('메모 ' + state.memos.length + '개');
+    if (!list.length) {
+      hideWave();
+      waveBuiltKey = '';
+      waveList = []; waveSlots = []; waveTrack.innerHTML = ''; waveShownIdx = -1;
+      updateWaveArrows();
+      els.list.hidden = false;
+      els.list.innerHTML = '';
+      var msg = state.memos.length ? '🔍 찾는 메모가 없어요.' : '아직 메모가 없어요. 위에 첫 메모를 적어 보세요.';
+      els.list.appendChild(el('div', 'empty', msg));
+      return;
+    }
+    if (viewMode === 'wave') {
+      els.list.hidden = true;
+      els.list.innerHTML = '';
+      waveWrap.hidden = false;
+      var wkey = list.map(memoWaveKey).join('\n');
+      if (opts.reset || wkey !== waveBuiltKey || !waveSlots.length) {
+        waveBuiltKey = wkey;
+        updateWaveMetrics();
+        buildWave(list, !!opts.reset);
+      }
+      startWaveLoop();
+    } else {
+      hideWave();
+      els.list.hidden = false;
+      els.list.innerHTML = '';
+      list.forEach(function (m) { els.list.appendChild(renderMemo(m)); });
+    }
   }
 
   function renderMemo(m) {
     var card = el('article', 'memo-card');
     card.dataset.id = m.id;
 
-    // 제목 없는 간단 메모. 예전에 제목을 넣어 저장한 메모만 제목을 본문 위에 보여 준다.
-    if (m.title) {
-      card.appendChild(el('h3', 'memo-title', m.title));
-    }
-
-    if (m.content) {
-      card.appendChild(el('p', 'memo-content', m.content));
-    }
-
-    if (m.files && m.files.length) {
-      var filesBox = el('div', 'memo-files');
-      m.files.forEach(function (f) { filesBox.appendChild(renderMemoFile(f)); });
-      card.appendChild(filesBox);
-    }
-
-    var metaText = '작성 ' + formatDate(m.createdAt);
-    if (m.updatedAt && m.updatedAt !== m.createdAt) metaText += ' · 수정 ' + formatDate(m.updatedAt);
-    card.appendChild(el('div', 'memo-meta', metaText));
+    var main = el('button', 'memo-main');
+    main.type = 'button';
+    main.setAttribute('aria-label', memoHeading(m) + ' 열기');
+    main.appendChild(el('span', 'memo-ico', memoIcon(m)));
+    var txt = el('span', 'memo-txt');
+    txt.appendChild(el('span', 'memo-name', memoHeading(m)));
+    var rest = memoRest(m);
+    if (rest) txt.appendChild(el('span', 'memo-snip', rest));
+    var metaText = memoMetaText(m);
+    if (metaText) txt.appendChild(el('span', 'memo-meta', metaText));
+    main.appendChild(txt);
+    main.addEventListener('click', function () { openDetail(m.id); });
+    card.appendChild(main);
 
     var actions = el('div', 'memo-actions');
-    var editBtn = el('button', 'btn small', '✏️ 수정');
+    var editBtn = el('button', 'memo-icon-btn', '✏️');
     editBtn.type = 'button';
+    editBtn.title = '메모 수정';
+    editBtn.setAttribute('aria-label', memoHeading(m) + ' 수정');
     editBtn.addEventListener('click', function () { startEdit(m.id); });
     actions.appendChild(editBtn);
 
-    var delBtn = el('button', 'btn small danger', '🗑 삭제');
+    var delBtn = el('button', 'memo-icon-btn danger', '🗑');
     delBtn.type = 'button';
+    delBtn.title = '메모 삭제';
+    delBtn.setAttribute('aria-label', memoHeading(m) + ' 삭제');
     delBtn.addEventListener('click', function () {
       // 삭제 비밀번호 확인 모달을 띄운다
       openDeleteModal(m.id, true);
@@ -898,6 +1137,474 @@
     }
     return row;
   }
+
+  /* ---------- 메모 펼쳐 보기 모달 ---------- */
+  function detailOpen() { return !!(els.detailModal && !els.detailModal.hidden); }
+  function openDetail(id) {
+    var m = findMemo(id);
+    if (!m) return;
+    state.detailId = id;
+    els.detailTitle.textContent = m.title ? m.title : '📝 메모';
+    els.detailBody.innerHTML = '';
+    if (m.content) els.detailBody.appendChild(el('p', 'memo-content', m.content));
+    if (m.files && m.files.length) {
+      var filesBox = el('div', 'memo-files');
+      m.files.forEach(function (f) { filesBox.appendChild(renderMemoFile(f)); });
+      els.detailBody.appendChild(filesBox);
+    }
+    var mt = memoMetaText(m);
+    if (mt) els.detailBody.appendChild(el('div', 'memo-meta', mt));
+    els.detailModal.hidden = false;
+  }
+  function closeDetail() {
+    if (!els.detailModal) return;
+    els.detailModal.hidden = true;
+    state.detailId = null;
+  }
+
+  /* ---------- 보기 모드 (🌊 물결 기본 / ▦ 격자) ---------- */
+  var VIEW_KEY = 'sheetMemo.view.v1';
+  var viewMode = 'wave';
+  try {
+    var savedView = localStorage.getItem(VIEW_KEY);
+    if (savedView === 'grid' || savedView === 'wave') viewMode = savedView;
+  } catch (e) {}
+  var reduceMotion = false;
+  try { reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+  var viewToggle = $('viewToggle'), waveWrap = $('waveWrap'), waveStage = $('waveStage'), waveTrack = $('waveTrack');
+  var wavePrev = $('wavePrev'), waveNext = $('waveNext');
+  var wavePos = $('wavePos'), waveMeta = $('waveMeta'), waveName = $('waveName'), waveDesc = $('waveDesc'), waveOpen = $('waveOpen');
+  var waveBuiltKey = '';
+
+  var WAVE_HALF = 3;
+  var WAVE = {
+    s: 1, cw: 462, ch: 88, spacing: 78, amp: 46, lift: 8,
+    freq: Math.PI / 2.5, scaleCenter: 1.06, scaleStep: 0.16,
+    rotX: 14, rotZ: 1.3, depth: 42, fadeStart: 2.1, fadeEnd: 2.8
+  };
+  var WAVE_TAU = 0.12, WAVE_V_STOP = 0.15, WAVE_FLING_MS = 220;
+  var waveFloat = 0;
+  var waveList = [];
+  var waveSlots = [];
+  var waveShownIdx = -1;
+  var waveCenterId = null;
+  var waveAnim = null;
+  var waveDrag = null;
+  var waveSuppressClick = false;
+  var waveIdleRaf = null;
+
+  function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function modIdx(i, n) { return ((i % n) + n) % n; }
+  function shortestOffset(i, cur, n) {
+    var d = i - cur;
+    while (d > n / 2) d -= n;
+    while (d < -n / 2) d += n;
+    return d;
+  }
+
+  function waveCardNode(m) {
+    var card = document.createElement('div');
+    card.className = 'wcard';
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', memoHeading(m) + ' 열기');
+    card.dataset.id = m.id;
+    card.appendChild(el('span', 'memo-ico', memoIcon(m)));
+    var txt = el('span', 'wtxt');
+    txt.appendChild(el('span', 'wname', memoHeading(m)));
+    var rest = memoRest(m);
+    var meta = memoMetaText(m);
+    var sub = rest || meta;
+    if (sub) txt.appendChild(el('span', 'wsub', sub));
+    if (rest && meta) txt.appendChild(el('span', 'wmeta', meta));
+    card.appendChild(txt);
+    var go = el('span', 'wgo', '›');
+    go.setAttribute('aria-hidden', 'true');
+    card.appendChild(go);
+    return card;
+  }
+
+  function updateWaveMetrics() {
+    var r = waveStage.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var W = r.width, H = r.height;
+    var s = clampN(Math.min(H / 400, W / 720), 0.72, 1);
+    var amp = clampN(W * 0.07, 22, 46);
+    var cw = Math.min(462, W - 2 * amp - 10);
+    var ch = clampN(H * 0.225, 82, 90);
+    var spacing = Math.min(ch * 0.87, (H / 2 - 4 - ch * 0.34) / 2);
+    spacing = Math.max(spacing, ch * 0.62);
+    WAVE.s = s;
+    WAVE.cw = cw;
+    WAVE.ch = ch;
+    WAVE.spacing = spacing;
+    WAVE.amp = amp;
+    WAVE.lift = 8 * s;
+    WAVE.depth = 42 * s;
+    waveStage.style.setProperty('--wcw', cw.toFixed(1) + 'px');
+    waveStage.style.setProperty('--wch', ch.toFixed(1) + 'px');
+  }
+
+  function makeSlot(index, m) {
+    var slotEl = document.createElement('div');
+    slotEl.className = 'wslot';
+    slotEl.dataset.index = String(index);
+    slotEl.dataset.id = m.id;
+    slotEl.appendChild(waveCardNode(m));
+    waveTrack.appendChild(slotEl);
+    return { el: slotEl, index: index, id: m.id };
+  }
+
+  function buildWave(list, reset) {
+    cancelWaveAnim();
+    waveDrag = null;
+    var prevId = reset ? null : waveCenterId;
+    waveList = list;
+    var n = list.length;
+    if (!n) {
+      waveSlots = []; waveTrack.innerHTML = ''; waveShownIdx = -1;
+      updateWaveArrows();
+      return;
+    }
+    var target = 0;
+    if (prevId) {
+      for (var i = 0; i < n; i++) { if (list[i].id === prevId) { target = i; break; } }
+    }
+    waveFloat = target;
+    waveShownIdx = -1;
+    waveTrack.innerHTML = '';
+    waveSlots = [];
+    var P = Math.min(7, n);
+    var base = modIdx(target, n);
+    var wanted = [];
+    if (n <= 7) { for (var a = 0; a < n; a++) wanted.push(a); }
+    else { for (var b = 0; b < P; b++) wanted.push(modIdx(base - WAVE_HALF + b, n)); }
+    for (var k = 0; k < P; k++) waveSlots.push(makeSlot(wanted[k], list[wanted[k]]));
+    waveSlots._base = (n > P) ? base : null;
+    waveSlots._n = n;
+    renderWave();
+    updateWaveArrows();
+  }
+
+  function maintainWaveWindow() {
+    var n = waveList.length, P = waveSlots.length;
+    if (n <= P) return;
+    var base = modIdx(Math.round(waveFloat), n);
+    if (waveSlots._base === base && waveSlots._n === n) return;
+    waveSlots._base = base;
+    waveSlots._n = n;
+    var desired = [], wantedSet = {};
+    for (var k = 0; k < P; k++) {
+      var ti = modIdx(base - WAVE_HALF + k, n);
+      desired.push(ti); wantedSet[ti] = 1;
+    }
+    var present = {}, free = [];
+    for (var j = 0; j < P; j++) {
+      var ix = waveSlots[j].index;
+      if (wantedSet[ix] && !present[ix]) present[ix] = 1;
+      else free.push(j);
+    }
+    var fi = 0;
+    for (var d = 0; d < desired.length && fi < free.length; d++) {
+      if (present[desired[d]]) continue;
+      var so = waveSlots[free[fi++]];
+      var m = waveList[desired[d]];
+      so.index = desired[d];
+      so.id = m.id;
+      so.el.dataset.index = String(desired[d]);
+      so.el.dataset.id = m.id;
+      so.el.innerHTML = '';
+      so.el.appendChild(waveCardNode(m));
+    }
+  }
+
+  function renderWave(now) {
+    var n = waveList.length;
+    if (!n || !waveSlots.length) return;
+    if (n > waveSlots.length) maintainWaveWindow();
+    var t = (typeof now === 'number') ? now : performance.now();
+    var idleOn = !reduceMotion && !waveDrag && !waveAnim;
+    for (var k = 0; k < waveSlots.length; k++) {
+      var so = waveSlots[k], elx = so.el;
+      var o = shortestOffset(so.index, waveFloat, n);
+      var ao = Math.abs(o);
+      /* 세로 리본: y = o * 간격, 좌우 사인 물결 x = amp * sin(o * π / 2.5) */
+      var y = o * WAVE.spacing - WAVE.lift * Math.max(0, 1 - ao);
+      var x = WAVE.amp * Math.sin(o * WAVE.freq);
+      if (idleOn) x += WAVE.amp * 0.10 * Math.sin(t * 0.0016 + o * 1.15) * Math.min(1, ao);
+      var z = -Math.min(ao, 2.6) * WAVE.depth;
+      var sc = WAVE.scaleCenter - WAVE.scaleStep * Math.min(ao, 2.6);
+      var rotX = clampN(o, -2.4, 2.4) * WAVE.rotX;
+      var rotZ = Math.sin(o * WAVE.freq) * WAVE.rotZ;
+      var op = 1;
+      if (ao > 0.5) op = Math.max(0.42, 1 - 0.24 * (ao - 0.5));
+      if (ao > WAVE.fadeStart) op = op * (ao >= WAVE.fadeEnd ? 0 : (WAVE.fadeEnd - ao) / (WAVE.fadeEnd - WAVE.fadeStart));
+      elx.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,' + z.toFixed(1) + 'px) rotateX(' + rotX.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
+      elx.style.opacity = op.toFixed(3);
+      var zi = String(400 - Math.round(ao * 20));
+      if (elx._z !== zi) { elx._z = zi; elx.style.zIndex = zi; }
+      var pe = op <= 0.05 ? 'none' : 'auto';
+      if (elx._pe !== pe) { elx._pe = pe; elx.style.pointerEvents = pe; }
+      var isCenter = ao < 0.5;
+      if (elx._center !== isCenter) { elx._center = isCenter; elx.classList.toggle('center', isCenter); }
+    }
+    syncWaveInfo();
+  }
+
+  function syncWaveInfo() {
+    var n = waveList.length;
+    if (!n) return;
+    var i = modIdx(Math.round(waveFloat), n);
+    if (i === waveShownIdx) return;
+    waveShownIdx = i;
+    var m = waveList[i];
+    waveCenterId = m.id;
+    wavePos.textContent = (i + 1) + ' / ' + n;
+    waveMeta.textContent = memoMetaText(m);
+    waveName.textContent = memoHeading(m);
+    var rest = memoRest(m);
+    waveDesc.textContent = rest || ((m.files && m.files.length) ? ('📎 첨부 ' + m.files.length + '개') : '');
+    waveOpen.setAttribute('aria-label', memoHeading(m) + ' 열기');
+  }
+
+  function updateWaveArrows() {
+    var off = waveList.length <= 1;
+    wavePrev.disabled = off;
+    waveNext.disabled = off;
+  }
+
+  function waveTick(now) {
+    if (viewMode !== 'wave' || waveWrap.hidden || document.hidden) { waveIdleRaf = null; return; }
+    renderWave(now);
+    waveIdleRaf = requestAnimationFrame(waveTick);
+  }
+  function startWaveLoop() {
+    if (waveIdleRaf == null && viewMode === 'wave' && !waveWrap.hidden) waveIdleRaf = requestAnimationFrame(waveTick);
+  }
+  function cancelWaveAnim() {
+    if (waveAnim) { cancelAnimationFrame(waveAnim); waveAnim = null; }
+  }
+  function hideWave() {
+    waveWrap.hidden = true;
+    cancelWaveAnim();
+    waveDrag = null;
+    waveStage.classList.remove('dragging');
+  }
+
+  function animateWaveTo(target, dur, done) {
+    cancelWaveAnim();
+    var n = waveList.length;
+    if (!n) return;
+    var t = target;
+    while (t - waveFloat > n / 2) t -= n;
+    while (t - waveFloat < -n / 2) t += n;
+    if (dur <= 0 || Math.abs(t - waveFloat) < 0.001) {
+      waveFloat = modIdx(t, n);
+      waveAnim = null;
+      renderWave();
+      if (done) done();
+      return;
+    }
+    var start = waveFloat, t0 = performance.now();
+    var ease = function (p) { return 1 - Math.pow(1 - p, 3); };
+    function frame(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      waveFloat = modIdx(start + (t - start) * ease(p), n);
+      renderWave(now);
+      if (p < 1) {
+        waveAnim = requestAnimationFrame(frame);
+      } else {
+        waveAnim = null;
+        waveFloat = modIdx(t, n);
+        renderWave(now);
+        if (done) done();
+      }
+    }
+    waveAnim = requestAnimationFrame(frame);
+  }
+
+  function startWaveInertia(v0, done) {
+    cancelWaveAnim();
+    var n = waveList.length;
+    if (!n) return;
+    var v = v0;
+    var last = performance.now();
+    function frame(now) {
+      var dt = Math.min(0.05, Math.max(0.0005, (now - last) / 1000));
+      last = now;
+      var f = waveFloat + v * dt;
+      v *= Math.exp(-dt / WAVE_TAU);
+      waveFloat = modIdx(f, n);
+      renderWave(now);
+      if (Math.abs(v) > WAVE_V_STOP) {
+        waveAnim = requestAnimationFrame(frame);
+      } else {
+        waveAnim = null;
+        animateWaveTo(Math.round(waveFloat), 170, done);
+      }
+    }
+    waveAnim = requestAnimationFrame(frame);
+  }
+
+  function stepWave(dir) {
+    if (viewMode !== 'wave' || waveWrap.hidden || !waveList.length) return;
+    var n = waveList.length;
+    if (n <= 1) return;
+    animateWaveTo(Math.round(waveFloat) + dir, 280);
+  }
+
+  function waveCenterItem() {
+    var n = waveList.length;
+    if (!n) return null;
+    return waveList[modIdx(Math.round(waveFloat), n)];
+  }
+
+  /* 포인터 드래그(터치 위·아래 스와이프 · PC 마우스 위·아래 드래그) */
+  waveStage.addEventListener('pointerdown', function (e) {
+    if (viewMode !== 'wave' || !waveList.length) return;
+    if (e.target.closest && e.target.closest('.navArrow')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    cancelWaveAnim();
+    waveDrag = {
+      id: e.pointerId, startX: e.clientX, startY: e.clientY,
+      startFloat: waveFloat, lastY: e.clientY, lastT: performance.now(),
+      vy: 0, moved: false, captured: false
+    };
+  });
+  waveStage.addEventListener('pointermove', function (e) {
+    if (!waveDrag || e.pointerId !== waveDrag.id) return;
+    var dx = e.clientX - waveDrag.startX;
+    var dy = e.clientY - waveDrag.startY;
+    if (!waveDrag.moved) {
+      if (Math.abs(dy) > 5 && Math.abs(dy) >= Math.abs(dx)) {
+        waveDrag.moved = true;
+        waveStage.classList.add('dragging');
+        try { waveStage.setPointerCapture(e.pointerId); waveDrag.captured = true; } catch (x) {}
+      } else if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        waveDrag = null;
+        waveStage.classList.remove('dragging');
+        return;
+      } else {
+        return;
+      }
+    }
+    var now = performance.now();
+    var dt = Math.max(1, now - waveDrag.lastT);
+    waveDrag.vy = (e.clientY - waveDrag.lastY) / dt;
+    waveDrag.lastY = e.clientY;
+    waveDrag.lastT = now;
+    var n = waveList.length;
+    waveFloat = modIdx(waveDrag.startFloat - dy / WAVE.spacing, n);
+    renderWave(now);
+  });
+  function endWaveDrag(e) {
+    if (!waveDrag || (e && e.pointerId !== undefined && e.pointerId !== waveDrag.id)) return;
+    var d = waveDrag;
+    waveDrag = null;
+    waveStage.classList.remove('dragging');
+    if (d.captured) { try { waveStage.releasePointerCapture(d.id); } catch (x) {} }
+    if (!d.moved) return;
+    waveSuppressClick = true;
+    setTimeout(function () { waveSuppressClick = false; }, 80);
+    if (Math.abs(d.vy) > 0.15) {
+      var v0 = -(d.vy * WAVE_FLING_MS) / (WAVE.spacing * WAVE_TAU);
+      v0 = clampN(v0, -30, 30);
+      startWaveInertia(v0);
+    } else {
+      animateWaveTo(Math.round(waveFloat), 220);
+    }
+  }
+  waveStage.addEventListener('pointerup', endWaveDrag);
+  waveStage.addEventListener('pointercancel', function (e) {
+    if (!waveDrag) return;
+    var d = waveDrag;
+    waveDrag = null;
+    waveStage.classList.remove('dragging');
+    if (d.captured) { try { waveStage.releasePointerCapture(d.id); } catch (x) {} }
+    animateWaveTo(Math.round(waveFloat), 200);
+  });
+
+  /* 카드 탭/클릭: 옆 카드 → 중앙으로 물결 타고 이동 · 중앙 카드 → 메모 펼치기 */
+  waveStage.addEventListener('click', function (e) {
+    if (viewMode !== 'wave' || waveSuppressClick) return;
+    if (e.target.closest && e.target.closest('.navArrow')) return;
+    var slot = e.target.closest ? e.target.closest('.wslot') : null;
+    if (!slot) return;
+    var ti = parseInt(slot.dataset.index, 10);
+    var n = waveList.length;
+    if (!n || isNaN(ti)) return;
+    var o = shortestOffset(ti, waveFloat, n);
+    if (Math.abs(o) < 0.5) {
+      var m = waveList[ti];
+      if (m) openDetail(m.id);
+    } else {
+      animateWaveTo(ti, 320);
+    }
+  });
+  waveStage.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var card = e.target.closest ? e.target.closest('.wcard') : null;
+    if (!card || e.target !== card) return;
+    e.preventDefault();
+    var slot = card.closest('.wslot');
+    if (slot) slot.click();
+  });
+
+  /* 마우스 휠(세로 → 위·아래 이동) */
+  var waveWheelTimer = null;
+  waveStage.addEventListener('wheel', function (e) {
+    if (viewMode !== 'wave' || !waveList.length) return;
+    e.preventDefault();
+    cancelWaveAnim();
+    var d = e.deltaY;
+    if (e.deltaMode === 1) d *= 32;
+    d = clampN(d, -160, 160);
+    var n = waveList.length;
+    waveFloat = modIdx(waveFloat + d / (WAVE.spacing * 1.1), n);
+    renderWave();
+    clearTimeout(waveWheelTimer);
+    waveWheelTimer = setTimeout(function () {
+      animateWaveTo(Math.round(waveFloat), 220);
+    }, 130);
+  }, { passive: false });
+
+  wavePrev.addEventListener('click', function () { stepWave(-1); });
+  waveNext.addEventListener('click', function () { stepWave(1); });
+  waveOpen.addEventListener('click', function () {
+    var m = waveCenterItem();
+    if (m) openDetail(m.id);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (viewMode !== 'wave' || waveWrap.hidden) return;
+    if (deleteModalOpen() || detailOpen()) return;
+    var tg = e.target;
+    if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowUp') { e.preventDefault(); stepWave(-1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); stepWave(1); }
+  });
+
+  window.addEventListener('resize', function () {
+    if (viewMode !== 'wave' || waveWrap.hidden || !waveList.length) return;
+    updateWaveMetrics();
+    renderWave();
+  });
+
+  function setViewMode(m) {
+    viewMode = (m === 'grid') ? 'grid' : 'wave';
+    try { localStorage.setItem(VIEW_KEY, viewMode); } catch (e) {}
+    updateViewToggle();
+    renderList();
+  }
+  function updateViewToggle() {
+    var isWave = viewMode === 'wave';
+    viewToggle.textContent = isWave ? '▦ 격자' : '🌊 물결';
+    viewToggle.setAttribute('aria-label', isWave ? '격자 보기로 전환' : '물결 보기로 전환');
+    viewToggle.title = isWave ? '격자로 보기' : '물결로 보기';
+  }
+  viewToggle.addEventListener('click', function () {
+    setViewMode(viewMode === 'wave' ? 'grid' : 'wave');
+  });
 
   /* ---------- 목록 불러오기 ---------- */
   function refreshList(showToast) {
@@ -1287,7 +1994,7 @@
     clearLegacyDeletePwHash();
     clearLegacyUrl();
 
-    els.search.addEventListener('input', function () { state.query = els.search.value || ''; renderList(); });
+    els.search.addEventListener('input', function () { state.query = els.search.value || ''; renderList({ reset: true }); });
     els.refresh.addEventListener('click', function () { refreshList(true); });
     els.pick.addEventListener('click', function () { els.fileInput.click(); });
     els.fileInput.addEventListener('change', onFilesPicked);
@@ -1297,14 +2004,24 @@
     els.btnCancelDelete.addEventListener('click', closeDeleteModal);
     els.deleteModal.addEventListener('click', function (e) { if (e.target === els.deleteModal) closeDeleteModal(); });
     els.deletePwInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); confirmDelete(); } });
+    els.btnDetailEdit.addEventListener('click', function () {
+      var id = state.detailId; closeDetail(); if (id) startEdit(id);
+    });
+    els.btnDetailDelete.addEventListener('click', function () {
+      var id = state.detailId; closeDetail(); if (id) openDeleteModal(id, true);
+    });
+    els.btnDetailClose.addEventListener('click', closeDetail);
+    els.detailModal.addEventListener('click', function (e) { if (e.target === els.detailModal) closeDetail(); });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (deleteModalOpen()) closeDeleteModal();
+      else if (detailOpen()) closeDetail();
     });
 
     // 주소 설정 없이 코드에 고정된 Google 시트(/exec)로 바로 연결한다.
     state.execUrl = DEFAULT_EXEC_URL;
     setConnection('', '연결 중…');
+    updateViewToggle();
     state.memos = [];
     renderAll();
     refreshList(false);
