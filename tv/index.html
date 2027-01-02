@@ -51,9 +51,7 @@ body {
   -webkit-user-select: none; user-select: none;
   -webkit-font-smoothing: antialiased;
 }
-button, input { font-family: inherit; color: inherit; }
-button { cursor: pointer; }
-input { -webkit-user-select: text; user-select: text; }
+button { font-family: inherit; color: inherit; cursor: pointer; }
 
 #app {
   position: relative;
@@ -64,71 +62,16 @@ input { -webkit-user-select: text; user-select: text; }
     radial-gradient(120% 70% at 15% -10%, rgba(255, 255, 255, .20), transparent 55%),
     radial-gradient(90% 60% at 100% 110%, rgba(43, 74, 36, .22), transparent 60%),
     var(--bg);
-  padding-top: env(safe-area-inset-top);
+  padding-top: 0;
   overflow: hidden;
 }
-#top, #searchWrap, #chipsRow, #scroll { width: 100%; max-width: 1060px; }
+#chipsRow, #scroll { width: 100%; max-width: 1060px; }
 
-/* ───────── header ───────── */
-#top {
-  flex: 0 0 auto;
-  display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
-  padding: 13px 16px 6px;
-}
-#brand { min-width: 0; }
-#title {
-  margin: 0;
-  font-size: clamp(27px, 6.8vw, 34px);
-  line-height: 1.04; letter-spacing: -0.01em; font-weight: normal;
-  color: var(--olive-deep); white-space: nowrap;
-  display: flex; align-items: center; gap: 8px;
-}
-#title .tvIco { font-size: .82em; line-height: 1; }
-#sub {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px;
-  font-size: clamp(10.5px, 2.7vw, 12px);
-  color: var(--ink-soft); letter-spacing: .01em; margin-top: 5px;
-}
-.badge {
-  display: inline-flex; align-items: center; gap: 5px;
-  height: 21px; padding: 0 9px 0 7px; border-radius: 999px;
-  font-size: 11px; line-height: 1; white-space: nowrap;
-  background: rgba(43, 67, 37, .10); color: var(--olive-deep);
-  border: 1px solid var(--line);
-}
-.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
-
-/* ───────── search ───────── */
-#searchWrap { position: relative; margin: 4px auto 8px; padding: 0 16px; flex: 0 0 auto; }
-#search {
-  width: 100%; height: 46px; border-radius: 16px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .62);
-  padding: 0 44px 0 40px;
-  font-size: 16px; color: var(--ink);
-  outline: none;
-  box-shadow: inset 0 1px 2px rgba(26, 40, 20, .06);
-  transition: background .15s, border-color .15s;
-}
-#search::placeholder { color: var(--ink-faint); }
-#search:focus { background: rgba(255, 255, 255, .9); border-color: rgba(43, 67, 37, .42); }
-#search::-webkit-search-cancel-button { display: none; }
-.sIcon { position: absolute; left: 29px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--ink-soft); pointer-events: none; }
-.sIcon svg { width: 20px; height: 20px; fill: currentColor; display: block; }
-#searchClear {
-  position: absolute; right: 25px; top: 50%; transform: translateY(-50%);
-  width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0;
-  background: rgba(43, 67, 37, .13); color: var(--olive-deep);
-  font-size: 13px; line-height: 1;
-  display: inline-flex; align-items: center; justify-content: center;
-}
-#searchClear:active { background: rgba(43, 67, 37, .24); }
-
-/* ───────── filter chips · view toggle ───────── */
+/* ───────── filter chips · view toggle (맨 위 줄) ───────── */
 #chipsRow {
   flex: 0 0 auto;
   display: flex; align-items: center; gap: 6px;
-  width: 100%; max-width: 1060px; padding: 0 16px 9px;
+  width: 100%; max-width: 1060px; padding: calc(10px + env(safe-area-inset-top)) 16px 9px;
 }
 #chips {
   flex: 1 1 auto; min-width: 0;
@@ -188,7 +131,8 @@ input { -webkit-user-select: text; user-select: text; }
   .player { position: sticky; top: 4px; z-index: 6; }
 }
 .pHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pInfo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.pInfo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.pTop { display: flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; }
 .pLive {
   display: inline-flex; align-items: center; gap: 5px;
   height: 21px; padding: 0 8px; border-radius: 999px;
@@ -199,8 +143,8 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .pLive .ld { width: 6px; height: 6px; border-radius: 50%; background: #d63030; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.82); } }
-#pName { font-size: 17px; line-height: 1.2; color: var(--ink); font-weight: normal; }
-#pDesc { font-size: 11.5px; color: var(--ink-soft); }
+#pName { font-size: 17px; line-height: 1.2; color: var(--ink); font-weight: normal; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pDesc { font-size: 11.5px; line-height: 1.35; color: var(--ink-soft); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pBtns { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
 .pBtn {
   height: 32px; padding: 0 11px; border-radius: 999px;
@@ -239,15 +183,15 @@ input { -webkit-user-select: text; user-select: text; }
 .pFoot { display: flex; gap: 7px; margin-top: 9px; }
 .pNote { margin: 7px 2px 0; font-size: 11px; line-height: 1.5; color: var(--ink-soft); text-align: center; }
 .pLink {
-  flex: 1 1 0; min-width: 0;
-  height: 41px; border-radius: 12px;
+  flex: 1 1 auto; min-width: max-content;
+  height: 41px; padding: 0 12px; border-radius: 12px;
   border: 1px solid var(--line); background: rgba(255, 255, 255, .58);
   color: var(--olive-deep); font-size: 13px; text-decoration: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; flex-wrap: nowrap;
 }
 .pLink:active { background: #fff; }
-.pLink.yt { flex: 1.5 1 0; background: var(--olive-deep); color: var(--olive-ink); border-color: transparent; box-shadow: 0 4px 12px rgba(43, 67, 37, .24); }
+.pLink.yt { flex: 1.5 1 auto; background: var(--olive-deep); color: var(--olive-ink); border-color: transparent; box-shadow: 0 4px 12px rgba(43, 67, 37, .24); }
 .player.collapsed .pFrameWrap, .player.collapsed .pFoot, .player.collapsed .pNote { display: none; }
 
 /* ───────── count line ───────── */
@@ -494,38 +438,19 @@ input { -webkit-user-select: text; user-select: text; }
   .wslot .star { width: 30px; height: 30px; font-size: 19px; }
 }
 @media (max-width: 420px) {
-  #top { padding: 12px 14px 5px; }
-  #searchWrap, #scroll { padding-left: 14px; padding-right: 14px; }
-  #chipsRow { padding: 0 14px 9px; }
-  #searchWrap { padding-left: 14px; padding-right: 14px; }
-  #search { padding-left: 38px; }
-  .sIcon { left: 26px; }
-  #searchClear { right: 22px; }
+  #scroll { padding-left: 14px; padding-right: 14px; }
+  #chipsRow { padding: calc(9px + env(safe-area-inset-top)) 14px 9px; }
   .card { padding: 11px 10px 10px; border-radius: 16px; }
   .cBadge { width: 42px; height: 42px; border-radius: 13px; }
   .cName { font-size: 15px; }
-  .pLink { font-size: 12px; }
+  .pLink { font-size: 12.5px; padding: 0 9px; }
+  #pName { font-size: 16px; }
+  #pDesc { font-size: 11px; }
 }
 </style>
 </head>
 <body>
 <div id="app">
-  <header id="top">
-    <div id="brand">
-      <h1 id="title"><span class="tvIco" aria-hidden="true">📺</span>무료 TV</h1>
-      <div id="sub">
-        <span class="badge"><span class="dot"></span>공식 무료 방송 <span id="totalBadge">30</span>채널</span>
-        <span>유튜브 라이브 · 방송사 공식 온에어</span>
-      </div>
-    </div>
-  </header>
-
-  <div id="searchWrap">
-    <span class="sIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></span>
-    <input id="search" type="search" placeholder="채널 이름 · 초성 검색" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="채널 검색">
-    <button id="searchClear" type="button" aria-label="검색어 지우기" hidden>✕</button>
-  </div>
-
   <div id="chipsRow">
   <nav id="chips" aria-label="카테고리 필터">
     <button class="chip on" type="button" data-filter="all" aria-pressed="true">전체 <span class="cnt" data-cnt="all">0</span></button>
@@ -543,8 +468,10 @@ input { -webkit-user-select: text; user-select: text; }
     <section id="playerCard" class="player" hidden aria-label="내장 플레이어">
       <div class="pHead">
         <div class="pInfo">
-          <span class="pLive"><span class="ld"></span>LIVE</span>
-          <span id="pName">채널</span>
+          <div class="pTop">
+            <span class="pLive"><span class="ld"></span>LIVE</span>
+            <span id="pName">채널</span>
+          </div>
           <span id="pDesc"></span>
         </div>
         <div class="pBtns">
@@ -558,14 +485,14 @@ input { -webkit-user-select: text; user-select: text; }
           <div class="pfTitle" id="pfTitle">내장 재생이 지금 안 돼요</div>
           <div class="pfDesc" id="pfDesc"></div>
           <div class="pfBtns">
-            <a class="pfBtn yt" id="pfYt" href="#" target="_blank" rel="noopener noreferrer">▶ 유튜브 라이브 직접 열기</a>
+            <a class="pfBtn yt" id="pfYt" href="#" target="_blank" rel="noopener noreferrer">▶ 유튜브 열기</a>
             <a class="pfBtn" id="pfSite" href="#" target="_blank" rel="noopener noreferrer">↗ 공식 사이트</a>
           </div>
         </div>
       </div>
       <div class="pFoot">
-        <a id="pYt" class="pLink yt" href="#" target="_blank" rel="noopener noreferrer">▶ 유튜브 라이브 직접 열기</a>
-        <a id="pSite" class="pLink" href="#" target="_blank" rel="noopener noreferrer">↗ 공식 사이트 열기</a>
+        <a id="pYt" class="pLink yt" href="#" target="_blank" rel="noopener noreferrer">▶ 유튜브 열기</a>
+        <a id="pSite" class="pLink" href="#" target="_blank" rel="noopener noreferrer">↗ 공식 사이트</a>
       </div>
       <div class="pNote" id="pNote" hidden></div>
     </section>
@@ -591,7 +518,7 @@ input { -webkit-user-select: text; user-select: text; }
 
     <div id="grid"></div>
     <div id="empty" class="empty" hidden>
-      찾는 채널이 없어요.<br>다른 이름이나 초성으로 찾아보세요.
+      표시할 채널이 없어요.<br>별표(☆)를 눌러 즐겨찾기에 추가해 보세요.
       <div><button id="resetBtn" class="pill" type="button">전체 보기</button></div>
     </div>
     <footer id="hint">공식 유튜브 라이브와 방송사 공식 온에어만 모았어요.<br>편성·로그인·지역 제한은 방송사 사정에 따라 달라질 수 있어요.</footer>
@@ -658,7 +585,7 @@ input { -webkit-user-select: text; user-select: text; }
 
   var $ = function (id) { return document.getElementById(id); };
   var gridEl = $('grid'), emptyEl = $('empty'), countEl = $('count'), chipsEl = $('chips');
-  var searchEl = $('search'), clearEl = $('searchClear'), toastEl = $('toast');
+  var toastEl = $('toast');
   var scrollEl = $('scroll');
   var playerCard = $('playerCard'), pName = $('pName'), pDesc = $('pDesc');
   var pFrameWrap = $('pFrameWrap'), pFallback = $('pFallback'), pfTitle = $('pfTitle'), pfDesc = $('pfDesc');
@@ -708,26 +635,7 @@ input { -webkit-user-select: text; user-select: text; }
     render();
   }
 
-  /* ───────── 검색 (이름 · 초성) ───────── */
-  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
-  function chosung(s) {
-    var out = '';
-    Array.from(String(s || '')).forEach(function (ch) {
-      var c = ch.codePointAt(0);
-      if (c >= 0xAC00 && c <= 0xD7A3) out += CHO[Math.floor((c - 0xAC00) / 588)];
-      else out += ch.toLowerCase();
-    });
-    return out.replace(/\s+/g, '');
-  }
-  function normQ(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
-  function matches(c, nq) {
-    if (normQ(c.name).indexOf(nq) >= 0) return true;
-    if (c.keys && normQ(c.keys).indexOf(nq) >= 0) return true;
-    if (c.badge && normQ(c.badge).indexOf(nq) >= 0) return true;
-    if (/^[ㄱ-ㅎ]+$/.test(nq) && chosung(c.name).indexOf(nq) >= 0) return true;
-    return false;
-  }
-
+  /* ───────── esc ───────── */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
@@ -764,11 +672,9 @@ input { -webkit-user-select: text; user-select: text; }
   }
 
   function visibleList() {
-    var nq = normQ(searchEl.value);
     return CHANNELS.filter(function (c) {
       if (filter === 'fav') { if (!isFav(c.id)) return false; }
       else if (filter !== 'all' && c.cat !== filter) return false;
-      if (nq && !matches(c, nq)) return false;
       return true;
     });
   }
@@ -793,8 +699,7 @@ input { -webkit-user-select: text; user-select: text; }
     opts = opts || {};
     var reset = !!opts.reset;
     var list = visibleList();
-    var searching = normQ(searchEl.value).length > 0;
-    var narrowed = searching || filter !== 'all';
+    var narrowed = filter !== 'all';
     countEl.textContent = narrowed
       ? '찾은 ' + list.length + '개 / 전체 ' + CHANNELS.length + '개'
       : '전체 ' + CHANNELS.length + '개 채널';
@@ -1194,8 +1099,6 @@ input { -webkit-user-select: text; user-select: text; }
 
   document.addEventListener('keydown', function (e) {
     if (viewMode !== 'wave') return;
-    var tag = (e.target && e.target.tagName) || '';
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
     if (e.key === 'ArrowUp') { e.preventDefault(); stepWave(-1); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); stepWave(1); }
   });
@@ -1250,7 +1153,7 @@ input { -webkit-user-select: text; user-select: text; }
      (2027-01-02 확인: embed/live_stream?channel= 는 12개 중 8개 채널에서
       ERROR 150 / '이 동영상은 볼 수 없습니다' 로 실패 → videoId 방식으로 교체)
      · 고정 24시간 라이브 4개(한경TV·MTN·CBS·아리랑)는 실패 시 live_stream?channel= 폴백
-     · IFRAME API 로 오류를 감지하면 안내 패널 + '유튜브 라이브 직접 열기' 1탭 버튼 표시 */
+     · IFRAME API 로 오류를 감지하면 안내 패널 + '▶ 유튜브 열기' 1탭 버튼 표시 */
   var player = null;            // YT.Player 인스턴스
   var mountSeq = 0;             // 지금 iframe 세대 (늦게 온 콜백 무시)
   var liveFallbackTried = false;
@@ -1365,8 +1268,8 @@ input { -webkit-user-select: text; user-select: text; }
     pSite.href = ch.site;
     pNote.hidden = false;
     pNote.textContent = ch.rolling
-      ? '이 채널은 방송이 바뀌면 라이브 영상이 달라져요. 최신 라이브는 ‘▶ 유튜브 라이브 직접 열기’로 언제든 바로 볼 수 있어요.'
-      : '24시간 고정 라이브 채널이에요. 화면이 안 나오면 ‘▶ 유튜브 라이브 직접 열기’를 눌러 주세요.';
+      ? '이 채널은 방송이 바뀌면 라이브 영상이 달라져요. 최신 라이브는 ‘▶ 유튜브 열기’로 언제든 바로 볼 수 있어요.'
+      : '24시간 고정 라이브 채널이에요. 화면이 안 나오면 ‘▶ 유튜브 열기’를 눌러 주세요.';
     collapseBtn.textContent = '접기';
     collapseBtn.setAttribute('aria-label', '플레이어 접기');
     collapseBtn.setAttribute('aria-expanded', 'true');
@@ -1437,24 +1340,7 @@ input { -webkit-user-select: text; user-select: text; }
     if (chip) setFilter(chip.dataset.filter);
   });
 
-  var searchTimer = null;
-  searchEl.addEventListener('input', function () {
-    clearEl.hidden = searchEl.value.length === 0;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () { render({ reset: true }); }, 60);
-  });
-  searchEl.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { searchEl.value = ''; clearEl.hidden = true; render({ reset: true }); }
-  });
-  clearEl.addEventListener('click', function () {
-    searchEl.value = '';
-    clearEl.hidden = true;
-    render({ reset: true });
-    searchEl.focus();
-  });
   $('resetBtn').addEventListener('click', function () {
-    searchEl.value = '';
-    clearEl.hidden = true;
     filter = 'all';
     render({ reset: true });
   });
@@ -1471,7 +1357,6 @@ input { -webkit-user-select: text; user-select: text; }
   }
 
   loadFavs();
-  $('totalBadge').textContent = CHANNELS.length;
   updateViewToggle();
   render({ reset: true });
 })();
