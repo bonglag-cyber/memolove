@@ -39,6 +39,7 @@
     line-height: 1.5;
     max-width: 100%;
     overflow-x: hidden;
+    overflow-x: clip; /* 가로 넘침을 스크롤 영역에서도 완전히 제거(심플런처 swipe_back_probe 의 페이지 넘침 검사 차단 방지) */
   }
   [hidden] { display: none !important; }
   button { font: inherit; color: inherit; cursor: pointer; }
@@ -51,7 +52,8 @@
     padding: 0 12px calc(40px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* 상단 바 */
+  /* 상단 바 — 글자 200%(런처·브라우저 Aa)에서도 가로로 넘치지 않게: 안 맞으면 상태 줄이 다음 줄로 내려가고,
+     한 줄에 남는 요소는 말줄임으로 줄어든다. (가로 넘침이 생기면 swipe_back_probe 가 페이지 전체 스와이프를 막는다) */
   .topbar {
     position: sticky;
     top: 0;
@@ -59,7 +61,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+    max-width: 100%;
     margin: 0 -12px;
     padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
     background: rgba(220, 227, 207, 0.96);
@@ -67,23 +72,31 @@
     backdrop-filter: blur(6px);
   }
   .brand {
+    flex: 0 1 auto;
+    min-width: 0;
     font-size: 19px;
     font-weight: 800;
     letter-spacing: -0.02em;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .conn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    flex: 0 1 auto;
     min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
     font-size: 13px;
     font-weight: 700;
     color: var(--muted);
     white-space: nowrap;
   }
+  #connLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conn-dot { flex: 0 0 9px; }
   .conn-dot {
-    flex: 0 0 9px;
     width: 9px;
     height: 9px;
     border-radius: 50%;
@@ -265,6 +278,40 @@
     display: flex;
     gap: 8px;
     margin-top: 8px;
+  }
+
+  /* 새 메모 — TV무료·물결 메모와 같은 1줄 가로 슬림 카드. 탭하면 아래 작성 모달이 열린다. */
+  .compose-slim {
+    width: 100%;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+    column-gap: 10px;
+    margin-top: 10px;
+    padding: 9px 8px 9px 10px;
+    border-radius: 18px; border: 1px solid var(--border);
+    background: var(--card-soft); color: var(--text); text-align: left;
+    box-shadow: 0 2px 8px rgba(31, 42, 31, .06);
+    transition: background .15s, border-color .15s;
+  }
+  .compose-slim:active { background: #e3e9da; }
+  .compose-slim.editing { background: #fbfcf5; border-color: rgba(63, 90, 56, .55); }
+  .compose-slim .memo-ico { width: 42px; height: 42px; border-radius: 13px; font-size: 20px; }
+  .compose-slim .wtxt { min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+  .compose-slim .wname { font-size: 15px; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .compose-slim .wsub { font-size: 11.5px; font-weight: 600; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .compose-slim .wgo {
+    width: 30px; height: 30px; border-radius: 50%; flex: none;
+    display: grid; place-items: center;
+    background: rgba(255, 255, 255, .62); border: 1px solid var(--border);
+    color: var(--accent-dark); font-size: 17px; line-height: 1;
+  }
+  .compose-modal .compose-heading { margin: 0 0 8px; }
+  .compose-modal .actions-row .btn { flex: 1 1 auto; }
+  .compose-modal .actions-row { flex-wrap: wrap; }
+  @media (max-width: 520px) {
+    .compose-slim { padding: 8px 6px 8px 9px; column-gap: 8px; border-radius: 16px; }
+    .compose-slim .memo-ico { width: 38px; height: 38px; font-size: 18px; }
+    .compose-slim .wname { font-size: 14px; }
+    .compose-slim .wsub { font-size: 11px; }
   }
 
   /* 목록 */
@@ -509,6 +556,7 @@
     max-width: 480px;
     max-height: 90vh;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 18px 16px 22px;
     border-radius: 20px 20px 0 0;
     background: var(--card);
@@ -519,6 +567,7 @@
     .modal { border-radius: 20px; }
   }
   .modal h2 { margin: 0 0 6px; font-size: 18px; }
+  .compose-modal .btn { white-space: normal; }
   .modal p { margin: 0 0 10px; font-size: 14px; color: var(--muted); line-height: 1.55; }
   .modal label { display: block; font-size: 13px; font-weight: 800; margin-bottom: 4px; }
   .modal .field { margin-bottom: 8px; font-size: 14px; }
@@ -609,21 +658,15 @@
     <button type="button" id="btnRefresh" class="refresh-btn" aria-label="새로고침" title="새로고침">🔄</button>
   </div>
 
-  <section class="card" id="composeCard">
-    <div class="compose-heading" id="composeHeading">✏️ 새 메모</div>
-    <textarea id="contentInput" class="field" placeholder="내용을 적어 주세요 (파일만 첨부해도 저장돼요)"></textarea>
-    <div class="attach-row">
-      <button type="button" id="btnPickFiles" class="btn">📎 파일 첨부</button>
-      <span class="size-info" id="sizeInfo"></span>
-    </div>
-    <input type="file" id="fileInput" multiple hidden>
-    <div id="pendingFiles" class="pending-list"></div>
-    <div id="sizeWarning" class="warning" hidden></div>
-    <div class="actions-row">
-      <button type="button" id="btnSave" class="btn primary">💾 저장</button>
-      <button type="button" id="btnCancelEdit" class="btn ghost" hidden>취소</button>
-    </div>
-  </section>
+  <!-- 새 메모 — 1줄 슬림 카드(탭하면 작성 모달이 열린다). 화면을 넓게 쓰고 물결 메모 리본이 바로 크게 보이게. -->
+  <button type="button" class="compose-slim" id="composeOpen" aria-label="새 메모 작성">
+    <span class="memo-ico">✏️</span>
+    <span class="wtxt">
+      <span class="wname" id="composeCardTitle">새 메모 작성</span>
+      <span class="wsub" id="composeCardSub">탭해서 내용 · 📎 파일 첨부</span>
+    </span>
+    <span class="wgo" aria-hidden="true">＋</span>
+  </button>
 
   <div class="list-head">
     <span id="countLabel">메모 0개</span>
@@ -649,6 +692,26 @@
   <noscript>
     <div class="empty">JavaScript를 켜야 메모장을 쓸 수 있어요.</div>
   </noscript>
+</div>
+
+<!-- 새 메모 작성 모달 (슬림 카드 탭으로 열림 · 내용 입력 + 📎 파일 첨부 + 💾 저장) -->
+<div class="modal-backdrop" id="composeModal" hidden>
+  <div class="modal compose-modal" role="dialog" aria-modal="true" aria-labelledby="composeHeading">
+    <h2 class="compose-heading" id="composeHeading">✏️ 새 메모</h2>
+    <textarea id="contentInput" class="field" placeholder="내용을 적어 주세요 (파일만 첨부해도 저장돼요)"></textarea>
+    <div class="attach-row">
+      <button type="button" id="btnPickFiles" class="btn">📎 파일 첨부</button>
+      <span class="size-info" id="sizeInfo"></span>
+    </div>
+    <input type="file" id="fileInput" multiple hidden>
+    <div id="pendingFiles" class="pending-list"></div>
+    <div id="sizeWarning" class="warning" hidden></div>
+    <div class="actions-row">
+      <button type="button" id="btnSave" class="btn primary">💾 저장</button>
+      <button type="button" id="btnCancelEdit" class="btn ghost" hidden>취소</button>
+      <button type="button" id="btnComposeClose" class="btn ghost">닫기</button>
+    </div>
+  </div>
 </div>
 
 <!-- 메모 펼쳐 보기 모달 -->
@@ -746,6 +809,12 @@
     els.btnDetailEdit = $('btnDetailEdit');
     els.btnDetailDelete = $('btnDetailDelete');
     els.btnDetailClose = $('btnDetailClose');
+    // 새 메모 슬림 카드 · 작성 모달
+    els.composeOpen = $('composeOpen');
+    els.composeModal = $('composeModal');
+    els.composeClose = $('btnComposeClose');
+    els.composeCardTitle = $('composeCardTitle');
+    els.composeCardSub = $('composeCardSub');
   }
 
   /* ---------- 작은 도우미 ---------- */
@@ -911,6 +980,40 @@
   function renderAll() {
     renderPending();
     renderList();
+    updateComposeCard();
+  }
+
+  /* ---------- 새 메모 슬림 카드 · 작성 모달 ---------- */
+  function composeModalOpen() { return !!(els.composeModal && !els.composeModal.hidden); }
+  function updateComposeCard() {
+    if (!els.composeCardTitle || !els.composeCardSub) return;
+    var draft = (els.content && els.content.value ? els.content.value : '').replace(/^\s+|\s+$/g, '');
+    var editing = !!state.editingId;
+    if (els.composeOpen) els.composeOpen.classList.toggle('editing', editing);
+    if (editing) {
+      els.composeCardTitle.textContent = '✏️ 메모 수정 중';
+      els.composeCardSub.textContent = '탭해서 이어서 고치고 저장하기';
+    } else if (draft || state.pending.length) {
+      var first = draft ? draft.split(/\r?\n/)[0].slice(0, 40) : ('📎 첨부 ' + state.pending.length + '개');
+      els.composeCardTitle.textContent = '✏️ 새 메모 작성 중';
+      els.composeCardSub.textContent = first;
+    } else {
+      els.composeCardTitle.textContent = '새 메모 작성';
+      els.composeCardSub.textContent = '탭해서 내용 · 📎 파일 첨부';
+    }
+  }
+  function openCompose() {
+    if (!els.composeModal) return;
+    els.composeModal.hidden = false;
+    renderPending();
+    updateComposeCard();
+    // 탭(사용자 동작) 안에서 바로 포커스해야 안드로이드 WebView 에서도 소프트 키보드가 올라온다
+    try { els.content.focus(); } catch (e) {}
+  }
+  function closeCompose() {
+    if (!els.composeModal) return;
+    els.composeModal.hidden = true;
+    updateComposeCard();
   }
 
   // 상단 상태 점: 구글 시트 연결 상태를 간단히 보여 준다.
@@ -963,6 +1066,7 @@
       els.warning.hidden = true;
       els.warning.textContent = '';
     }
+    updateComposeCard();
   }
 
   function memoTime(m) {
@@ -1030,7 +1134,7 @@
       updateWaveArrows();
       els.list.hidden = false;
       els.list.innerHTML = '';
-      var msg = state.memos.length ? '🔍 찾는 메모가 없어요.' : '아직 메모가 없어요. 위에 첫 메모를 적어 보세요.';
+      var msg = state.memos.length ? '🔍 찾는 메모가 없어요.' : '아직 메모가 없어요. 위 ✏️ 새 메모 작성 카드를 눌러 첫 메모를 적어 보세요.';
       els.list.appendChild(el('div', 'empty', msg));
       return;
     }
@@ -1663,8 +1767,7 @@
     els.save.textContent = '✅ 수정 저장';
     els.cancelEdit.hidden = false;
     renderPending();
-    if (els.content.scrollIntoView) els.content.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    try { els.content.focus({ preventScroll: true }); } catch (e) { els.content.focus(); }
+    openCompose();   // 작성 모달을 열고 내용칸으로 포커스
   }
 
   function resetForm() {
@@ -1676,6 +1779,7 @@
     els.save.textContent = '💾 저장';
     els.cancelEdit.hidden = true;
     renderPending();
+    updateComposeCard();
   }
 
   function readFileAsDataUrl(file) {
@@ -1767,6 +1871,7 @@
       else state.memos.push(memo);
       resetForm();
       renderAll();
+      closeCompose();
       toast(wasEdit ? '수정해서 Google 시트에 저장했어요.' : 'Google 시트에 저장했어요.');
     }).catch(function (err) {
       toast('저장하지 못했어요: ' + err.message, 'error');
@@ -1981,7 +2086,7 @@
 
   function finishDelete(id) {
     state.memos = state.memos.filter(function (m) { return m.id !== id; });
-    if (state.editingId === id) resetForm();
+    if (state.editingId === id) { resetForm(); closeCompose(); }
     state.deleting = false;
     state.deleteTargetId = null;
     state.deleteLocalCheck = false;
@@ -2004,8 +2109,12 @@
     els.refresh.addEventListener('click', function () { refreshList(true); });
     els.pick.addEventListener('click', function () { els.fileInput.click(); });
     els.fileInput.addEventListener('change', onFilesPicked);
+    els.content.addEventListener('input', updateComposeCard);
     els.save.addEventListener('click', onSave);
-    els.cancelEdit.addEventListener('click', function () { resetForm(); renderAll(); toast('수정을 취소했어요.'); });
+    els.composeOpen.addEventListener('click', openCompose);
+    els.composeClose.addEventListener('click', closeCompose);
+    els.composeModal.addEventListener('click', function (e) { if (e.target === els.composeModal) closeCompose(); });
+    els.cancelEdit.addEventListener('click', function () { resetForm(); renderAll(); closeCompose(); toast('수정을 취소했어요.'); });
     els.btnConfirmDelete.addEventListener('click', confirmDelete);
     els.btnCancelDelete.addEventListener('click', closeDeleteModal);
     els.deleteModal.addEventListener('click', function (e) { if (e.target === els.deleteModal) closeDeleteModal(); });
@@ -2022,6 +2131,7 @@
       if (e.key !== 'Escape') return;
       if (deleteModalOpen()) closeDeleteModal();
       else if (detailOpen()) closeDetail();
+      else if (composeModalOpen()) closeCompose();
     });
 
     // 주소 설정 없이 코드에 고정된 Google 시트(/exec)로 바로 연결한다.
